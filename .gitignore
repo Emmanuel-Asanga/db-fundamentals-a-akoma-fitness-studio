@@ -6,3 +6,10 @@
 .agents/
 .claude/
 skills-lock.json
+
+# ---- Java data-access layer (Phase 8) ----
+java/target/
+*.class
+# Local secrets: never commit. Only the placeholder template is tracked.
+.env
+!.env.example
