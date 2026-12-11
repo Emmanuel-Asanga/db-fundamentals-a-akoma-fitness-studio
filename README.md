@@ -48,5 +48,5 @@ See the lab brief for the full list. In short:
 | 3 Baseline investigation | [`BASELINE_INVESTIGATION.md`](BASELINE_INVESTIGATION.md) |
 | 4 Root cause and business rules | [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](ROOT_CAUSE_AND_BUSINESS_RULES.md) |
 | 5 Data model, ERDs, ambiguity log | [`MODEL.md`](MODEL.md), [`erd/`](erd/) |
-| 6 Physical database | [`db/README.md`](db/README.md) (setup, run order, verification), [`PHASE6_IMPLEMENTATION_NOTES.md`](PHASE6_IMPLEMENTATION_NOTES.md) |
+| 6 Physical database | [`db/README.md`](db/README.md) (setup, run order, verification), [`IMPLEMENTATION_NOTES.md`](IMPLEMENTATION_NOTES.md) |
 

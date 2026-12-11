@@ -1,7 +1,7 @@
 # Akoma Fitness Studio - Database (Phase 6)
 
 PostgreSQL implementation of the data model in [`../MODEL.md`](../MODEL.md).
-Design decisions, evidence and deviations: [`../PHASE6_IMPLEMENTATION_NOTES.md`](../PHASE6_IMPLEMENTATION_NOTES.md).
+Design decisions, evidence and deviations: [`../IMPLEMENTATION_NOTES.md`](../IMPLEMENTATION_NOTES.md).
 Latest verification result: [`tests/results/verification_2026-12-11_1713.txt`](tests/results/verification_2026-12-11_1713.txt) (15/15 PASS).
 
 ## 1. Requirements
