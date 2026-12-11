@@ -1,0 +1,29 @@
+﻿Akoma Fitness Studio - Phase 6 verification
+Started: 2026-12-11 17:11:13 +00:00
+psql: C:\Program Files\PostgreSQL\18\bin\psql.exe
+
+================ Drop old verification DB (if any)  [database: postgres] ================
+
+================ Create verification DB  [database: postgres] ================
+
+================ Build schema (00_build_all.sql)  [database: akoma_verify] ================
+
+================ Drop verification DB  [database: postgres] ================
+
+================ A1-A4 real database (READ ONLY)  [database: akoma] ================
+
+================ SUMMARY ================
+
+Step                              Database     Result
+----                              --------     ------
+Drop old verification DB (if any) postgres     FAIL  
+Create verification DB            postgres     FAIL  
+Build schema (00_build_all.sql)   akoma_verify FAIL  
+Drop verification DB              postgres     FAIL  
+A1-A4 real database (READ ONLY)   akoma        FAIL  
+
+
+
+Steps: 5   Failed: 5
+Finished: 2026-12-11 17:11:14 +00:00
+Log: db\tests\results\verification_2026-12-11_1711.txt
