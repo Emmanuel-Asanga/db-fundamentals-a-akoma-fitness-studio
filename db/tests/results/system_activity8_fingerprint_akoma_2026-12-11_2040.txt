@@ -1,0 +1,315 @@
+column|akoma.audit_log.action|text|nullable=NO|default=|identity=NO
+column|akoma.audit_log.audit_id|bigint 64,0|nullable=NO|default=|identity=YES
+column|akoma.audit_log.changed_at|timestamp with time zone|nullable=NO|default=now()|identity=NO
+column|akoma.audit_log.changed_by_member_id|bigint 64,0|nullable=YES|default=|identity=NO
+column|akoma.audit_log.changed_by_staff_id|bigint 64,0|nullable=YES|default=|identity=NO
+column|akoma.audit_log.entity_name|text|nullable=NO|default=|identity=NO
+column|akoma.audit_log.new_values|jsonb|nullable=YES|default=|identity=NO
+column|akoma.audit_log.old_values|jsonb|nullable=YES|default=|identity=NO
+column|akoma.audit_log.record_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.booking.booked_at|timestamp with time zone|nullable=NO|default=now()|identity=NO
+column|akoma.booking.booked_by_member_id|bigint 64,0|nullable=YES|default=|identity=NO
+column|akoma.booking.booked_by_staff_id|bigint 64,0|nullable=YES|default=|identity=NO
+column|akoma.booking.booking_id|bigint 64,0|nullable=NO|default=|identity=YES
+column|akoma.booking.cancelled_at|timestamp with time zone|nullable=YES|default=|identity=NO
+column|akoma.booking.cancelled_by_member_id|bigint 64,0|nullable=YES|default=|identity=NO
+column|akoma.booking.cancelled_by_staff_id|bigint 64,0|nullable=YES|default=|identity=NO
+column|akoma.booking.legacy_booking_id|integer 32,0|nullable=YES|default=|identity=NO
+column|akoma.booking.member_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.booking.session_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.booking.status|text|nullable=NO|default='booked'::text|identity=NO
+column|akoma.class_session.cancelled_at|timestamp with time zone|nullable=YES|default=|identity=NO
+column|akoma.class_session.cancelled_by_staff_id|bigint 64,0|nullable=YES|default=|identity=NO
+column|akoma.class_session.capacity|integer 32,0|nullable=NO|default=|identity=NO
+column|akoma.class_session.class_type_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.class_session.created_at|timestamp with time zone|nullable=NO|default=now()|identity=NO
+column|akoma.class_session.created_by_staff_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.class_session.delivery_mode|text|nullable=NO|default=|identity=NO
+column|akoma.class_session.ends_at|timestamp with time zone|nullable=NO|default=|identity=NO
+column|akoma.class_session.join_details|text|nullable=YES|default=|identity=NO
+column|akoma.class_session.session_id|bigint 64,0|nullable=NO|default=|identity=YES
+column|akoma.class_session.starts_at|timestamp with time zone|nullable=NO|default=|identity=NO
+column|akoma.class_session.status|text|nullable=NO|default='scheduled'::text|identity=NO
+column|akoma.class_session.trainer_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.class_type.class_type_id|bigint 64,0|nullable=NO|default=|identity=YES
+column|akoma.class_type.default_capacity|integer 32,0|nullable=YES|default=|identity=NO
+column|akoma.class_type.default_duration_minutes|integer 32,0|nullable=YES|default=|identity=NO
+column|akoma.class_type.description|text|nullable=YES|default=|identity=NO
+column|akoma.class_type.name|text|nullable=NO|default=|identity=NO
+column|akoma.member.created_at|timestamp with time zone|nullable=NO|default=now()|identity=NO
+column|akoma.member.email|text|nullable=YES|default=|identity=NO
+column|akoma.member.full_name|text|nullable=NO|default=|identity=NO
+column|akoma.member.member_id|bigint 64,0|nullable=NO|default=|identity=YES
+column|akoma.member.phone|text|nullable=YES|default=|identity=NO
+column|akoma.member.status|text|nullable=NO|default='active'::text|identity=NO
+column|akoma.membership_period.end_date|date|nullable=YES|default=|identity=NO
+column|akoma.membership_period.member_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.membership_period.period_id|bigint 64,0|nullable=NO|default=|identity=YES
+column|akoma.membership_period.plan_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.membership_period.recorded_at|timestamp with time zone|nullable=NO|default=now()|identity=NO
+column|akoma.membership_period.recorded_by_staff_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.membership_period.start_date|date|nullable=NO|default=|identity=NO
+column|akoma.membership_plan.billing_unit|text|nullable=NO|default=|identity=NO
+column|akoma.membership_plan.is_active|boolean|nullable=NO|default=true|identity=NO
+column|akoma.membership_plan.plan_code|text|nullable=NO|default=|identity=NO
+column|akoma.membership_plan.plan_id|bigint 64,0|nullable=NO|default=|identity=YES
+column|akoma.membership_plan.plan_name|text|nullable=NO|default=|identity=NO
+column|akoma.plan_price.amount_ghs|numeric 10,2|nullable=NO|default=|identity=NO
+column|akoma.plan_price.effective_from|date|nullable=NO|default=|identity=NO
+column|akoma.plan_price.plan_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.plan_price.plan_price_id|bigint 64,0|nullable=NO|default=|identity=YES
+column|akoma.plan_price.recorded_at|timestamp with time zone|nullable=NO|default=now()|identity=NO
+column|akoma.plan_price.recorded_by_staff_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma.staff.created_at|timestamp with time zone|nullable=NO|default=now()|identity=NO
+column|akoma.staff.full_name|text|nullable=NO|default=|identity=NO
+column|akoma.staff.is_active|boolean|nullable=NO|default=true|identity=NO
+column|akoma.staff.role|text|nullable=NO|default=|identity=NO
+column|akoma.staff.staff_id|bigint 64,0|nullable=NO|default=|identity=YES
+column|akoma.trainer.is_active|boolean|nullable=NO|default=true|identity=NO
+column|akoma.trainer.trainer_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma_private.member_note.category|text|nullable=NO|default=|identity=NO
+column|akoma_private.member_note.content|text|nullable=NO|default=|identity=NO
+column|akoma_private.member_note.member_id|bigint 64,0|nullable=NO|default=|identity=NO
+column|akoma_private.member_note.note_id|bigint 64,0|nullable=NO|default=|identity=YES
+column|akoma_private.member_note.supersedes_note_id|bigint 64,0|nullable=YES|default=|identity=NO
+column|akoma_private.member_note.written_at|timestamp with time zone|nullable=NO|default=now()|identity=NO
+column|akoma_private.member_note.written_by_staff_id|bigint 64,0|nullable=NO|default=|identity=NO
+constraint|akoma.audit_log.audit_log_action_not_null|NOT NULL action|validated=true
+constraint|akoma.audit_log.audit_log_audit_id_not_null|NOT NULL audit_id|validated=true
+constraint|akoma.audit_log.audit_log_changed_at_not_null|NOT NULL changed_at|validated=true
+constraint|akoma.audit_log.audit_log_entity_name_not_null|NOT NULL entity_name|validated=true
+constraint|akoma.audit_log.audit_log_record_id_not_null|NOT NULL record_id|validated=true
+constraint|akoma.audit_log.ck_audit_log_action|CHECK ((action = ANY (ARRAY['insert'::text, 'update'::text, 'delete'::text])))|validated=true
+constraint|akoma.audit_log.ck_audit_log_entity_name|CHECK ((entity_name = ANY (ARRAY['staff'::text, 'trainer'::text, 'member'::text, 'membership_plan'::text, 'plan_price'::text, 'membership_period'::text, 'class_type'::text, 'class_session'::text, 'booking'::text, 'member_note'::text])))|validated=true
+constraint|akoma.audit_log.ck_audit_log_exactly_one_actor|CHECK ((num_nonnulls(changed_by_staff_id, changed_by_member_id) = 1))|validated=true
+constraint|akoma.audit_log.ck_audit_log_values_match_action|CHECK ((((entity_name = 'member_note'::text) AND (old_values IS NULL) AND (new_values IS NULL)) OR ((entity_name <> 'member_note'::text) AND (((action = 'insert'::text) AND (old_values IS NULL) AND (new_values IS NOT NULL)) OR ((action = 'update'::text) AND (old_values IS NOT NULL) AND (new_values IS NOT NULL)) OR ((action = 'delete'::text) AND (old_values IS NOT NULL) AND (new_values IS NULL))))))|validated=true
+constraint|akoma.audit_log.fk_audit_log_changed_by_member|FOREIGN KEY (changed_by_member_id) REFERENCES akoma.member(member_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.audit_log.fk_audit_log_changed_by_staff|FOREIGN KEY (changed_by_staff_id) REFERENCES akoma.staff(staff_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.audit_log.pk_audit_log|PRIMARY KEY (audit_id)|validated=true
+constraint|akoma.booking.booking_booked_at_not_null|NOT NULL booked_at|validated=true
+constraint|akoma.booking.booking_booking_id_not_null|NOT NULL booking_id|validated=true
+constraint|akoma.booking.booking_member_id_not_null|NOT NULL member_id|validated=true
+constraint|akoma.booking.booking_session_id_not_null|NOT NULL session_id|validated=true
+constraint|akoma.booking.booking_status_not_null|NOT NULL status|validated=true
+constraint|akoma.booking.ck_booking_cancellation_consistent|CHECK ((((status = 'booked'::text) AND (cancelled_at IS NULL) AND (cancelled_by_staff_id IS NULL) AND (cancelled_by_member_id IS NULL)) OR ((status = 'cancelled'::text) AND (cancelled_at IS NOT NULL) AND (num_nonnulls(cancelled_by_staff_id, cancelled_by_member_id) = 1))))|validated=true
+constraint|akoma.booking.ck_booking_cancelled_after_booked|CHECK ((cancelled_at >= booked_at))|validated=true
+constraint|akoma.booking.ck_booking_exactly_one_booker|CHECK ((num_nonnulls(booked_by_staff_id, booked_by_member_id) = 1))|validated=true
+constraint|akoma.booking.ck_booking_legacy_booking_id_positive|CHECK ((legacy_booking_id > 0))|validated=true
+constraint|akoma.booking.ck_booking_member_books_only_self|CHECK (((booked_by_member_id IS NULL) OR (booked_by_member_id = member_id)))|validated=true
+constraint|akoma.booking.ck_booking_member_cancels_only_self|CHECK (((cancelled_by_member_id IS NULL) OR (cancelled_by_member_id = member_id)))|validated=true
+constraint|akoma.booking.ck_booking_status|CHECK ((status = ANY (ARRAY['booked'::text, 'cancelled'::text])))|validated=true
+constraint|akoma.booking.fk_booking_booked_by_member|FOREIGN KEY (booked_by_member_id) REFERENCES akoma.member(member_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.booking.fk_booking_booked_by_staff|FOREIGN KEY (booked_by_staff_id) REFERENCES akoma.staff(staff_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.booking.fk_booking_cancelled_by_member|FOREIGN KEY (cancelled_by_member_id) REFERENCES akoma.member(member_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.booking.fk_booking_cancelled_by_staff|FOREIGN KEY (cancelled_by_staff_id) REFERENCES akoma.staff(staff_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.booking.fk_booking_member|FOREIGN KEY (member_id) REFERENCES akoma.member(member_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.booking.fk_booking_session|FOREIGN KEY (session_id) REFERENCES akoma.class_session(session_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.booking.pk_booking|PRIMARY KEY (booking_id)|validated=true
+constraint|akoma.booking.uq_booking_legacy_booking_id|UNIQUE (legacy_booking_id)|validated=true
+constraint|akoma.class_session.ck_class_session_cancellation_consistent|CHECK ((((status = 'scheduled'::text) AND (cancelled_at IS NULL) AND (cancelled_by_staff_id IS NULL)) OR ((status = 'cancelled'::text) AND (cancelled_at IS NOT NULL) AND (cancelled_by_staff_id IS NOT NULL))))|validated=true
+constraint|akoma.class_session.ck_class_session_capacity_positive|CHECK ((capacity >= 1))|validated=true
+constraint|akoma.class_session.ck_class_session_delivery_mode|CHECK ((delivery_mode = ANY (ARRAY['in_person'::text, 'virtual'::text])))|validated=true
+constraint|akoma.class_session.ck_class_session_ends_after_starts|CHECK ((ends_at > starts_at))|validated=true
+constraint|akoma.class_session.ck_class_session_join_details_match_mode|CHECK (((delivery_mode = 'virtual'::text) = (join_details IS NOT NULL)))|validated=true
+constraint|akoma.class_session.ck_class_session_join_details_not_blank|CHECK ((btrim(join_details) <> ''::text))|validated=true
+constraint|akoma.class_session.ck_class_session_status|CHECK ((status = ANY (ARRAY['scheduled'::text, 'cancelled'::text])))|validated=true
+constraint|akoma.class_session.class_session_capacity_not_null|NOT NULL capacity|validated=true
+constraint|akoma.class_session.class_session_class_type_id_not_null|NOT NULL class_type_id|validated=true
+constraint|akoma.class_session.class_session_created_at_not_null|NOT NULL created_at|validated=true
+constraint|akoma.class_session.class_session_created_by_staff_id_not_null|NOT NULL created_by_staff_id|validated=true
+constraint|akoma.class_session.class_session_delivery_mode_not_null|NOT NULL delivery_mode|validated=true
+constraint|akoma.class_session.class_session_ends_at_not_null|NOT NULL ends_at|validated=true
+constraint|akoma.class_session.class_session_session_id_not_null|NOT NULL session_id|validated=true
+constraint|akoma.class_session.class_session_starts_at_not_null|NOT NULL starts_at|validated=true
+constraint|akoma.class_session.class_session_status_not_null|NOT NULL status|validated=true
+constraint|akoma.class_session.class_session_trainer_id_not_null|NOT NULL trainer_id|validated=true
+constraint|akoma.class_session.ex_class_session_trainer_no_overlap|EXCLUDE USING gist (trainer_id WITH =, tstzrange(starts_at, ends_at, '[)'::text) WITH &&) WHERE ((status = 'scheduled'::text))|validated=true
+constraint|akoma.class_session.fk_class_session_cancelled_by|FOREIGN KEY (cancelled_by_staff_id) REFERENCES akoma.staff(staff_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.class_session.fk_class_session_class_type|FOREIGN KEY (class_type_id) REFERENCES akoma.class_type(class_type_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.class_session.fk_class_session_created_by|FOREIGN KEY (created_by_staff_id) REFERENCES akoma.staff(staff_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.class_session.fk_class_session_trainer|FOREIGN KEY (trainer_id) REFERENCES akoma.trainer(trainer_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.class_session.pk_class_session|PRIMARY KEY (session_id)|validated=true
+constraint|akoma.class_type.ck_class_type_default_capacity|CHECK ((default_capacity >= 1))|validated=true
+constraint|akoma.class_type.ck_class_type_default_duration|CHECK (((default_duration_minutes >= 1) AND (default_duration_minutes <= 600)))|validated=true
+constraint|akoma.class_type.ck_class_type_description_not_blank|CHECK ((btrim(description) <> ''::text))|validated=true
+constraint|akoma.class_type.ck_class_type_name_not_blank|CHECK ((btrim(name) <> ''::text))|validated=true
+constraint|akoma.class_type.class_type_class_type_id_not_null|NOT NULL class_type_id|validated=true
+constraint|akoma.class_type.class_type_name_not_null|NOT NULL name|validated=true
+constraint|akoma.class_type.pk_class_type|PRIMARY KEY (class_type_id)|validated=true
+constraint|akoma.member.ck_member_anonymised_has_no_contact|CHECK (((status <> 'anonymised'::text) OR ((email IS NULL) AND (phone IS NULL))))|validated=true
+constraint|akoma.member.ck_member_email_format|CHECK ((email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'::text))|validated=true
+constraint|akoma.member.ck_member_email_normalised|CHECK ((email = lower(btrim(email))))|validated=true
+constraint|akoma.member.ck_member_email_required_unless_anonymised|CHECK (((status = 'anonymised'::text) OR (email IS NOT NULL)))|validated=true
+constraint|akoma.member.ck_member_full_name_not_blank|CHECK ((btrim(full_name) <> ''::text))|validated=true
+constraint|akoma.member.ck_member_phone_format|CHECK ((phone ~ '^\+?[0-9]{7,15}$'::text))|validated=true
+constraint|akoma.member.ck_member_status|CHECK ((status = ANY (ARRAY['active'::text, 'anonymised'::text])))|validated=true
+constraint|akoma.member.member_created_at_not_null|NOT NULL created_at|validated=true
+constraint|akoma.member.member_full_name_not_null|NOT NULL full_name|validated=true
+constraint|akoma.member.member_member_id_not_null|NOT NULL member_id|validated=true
+constraint|akoma.member.member_status_not_null|NOT NULL status|validated=true
+constraint|akoma.member.pk_member|PRIMARY KEY (member_id)|validated=true
+constraint|akoma.member.uq_member_email|UNIQUE (email)|validated=true
+constraint|akoma.membership_period.ck_membership_period_end_after_start|CHECK (((end_date IS NULL) OR (end_date > start_date)))|validated=true
+constraint|akoma.membership_period.ex_membership_period_no_overlap|EXCLUDE USING gist (member_id WITH =, daterange(start_date, end_date, '[)'::text) WITH &&)|validated=true
+constraint|akoma.membership_period.fk_membership_period_member|FOREIGN KEY (member_id) REFERENCES akoma.member(member_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.membership_period.fk_membership_period_plan|FOREIGN KEY (plan_id) REFERENCES akoma.membership_plan(plan_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.membership_period.fk_membership_period_recorded_by|FOREIGN KEY (recorded_by_staff_id) REFERENCES akoma.staff(staff_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.membership_period.membership_period_member_id_not_null|NOT NULL member_id|validated=true
+constraint|akoma.membership_period.membership_period_period_id_not_null|NOT NULL period_id|validated=true
+constraint|akoma.membership_period.membership_period_plan_id_not_null|NOT NULL plan_id|validated=true
+constraint|akoma.membership_period.membership_period_recorded_at_not_null|NOT NULL recorded_at|validated=true
+constraint|akoma.membership_period.membership_period_recorded_by_staff_id_not_null|NOT NULL recorded_by_staff_id|validated=true
+constraint|akoma.membership_period.membership_period_start_date_not_null|NOT NULL start_date|validated=true
+constraint|akoma.membership_period.pk_membership_period|PRIMARY KEY (period_id)|validated=true
+constraint|akoma.membership_plan.ck_membership_plan_billing_unit_not_blank|CHECK ((btrim(billing_unit) <> ''::text))|validated=true
+constraint|akoma.membership_plan.ck_membership_plan_code_format|CHECK ((plan_code ~ '^[A-Z][A-Z0-9_]*$'::text))|validated=true
+constraint|akoma.membership_plan.ck_membership_plan_name_not_blank|CHECK ((btrim(plan_name) <> ''::text))|validated=true
+constraint|akoma.membership_plan.membership_plan_billing_unit_not_null|NOT NULL billing_unit|validated=true
+constraint|akoma.membership_plan.membership_plan_is_active_not_null|NOT NULL is_active|validated=true
+constraint|akoma.membership_plan.membership_plan_plan_code_not_null|NOT NULL plan_code|validated=true
+constraint|akoma.membership_plan.membership_plan_plan_id_not_null|NOT NULL plan_id|validated=true
+constraint|akoma.membership_plan.membership_plan_plan_name_not_null|NOT NULL plan_name|validated=true
+constraint|akoma.membership_plan.pk_membership_plan|PRIMARY KEY (plan_id)|validated=true
+constraint|akoma.membership_plan.uq_membership_plan_code|UNIQUE (plan_code)|validated=true
+constraint|akoma.plan_price.ck_plan_price_amount_positive|CHECK ((amount_ghs > (0)::numeric))|validated=true
+constraint|akoma.plan_price.fk_plan_price_plan|FOREIGN KEY (plan_id) REFERENCES akoma.membership_plan(plan_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.plan_price.fk_plan_price_recorded_by|FOREIGN KEY (recorded_by_staff_id) REFERENCES akoma.staff(staff_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.plan_price.pk_plan_price|PRIMARY KEY (plan_price_id)|validated=true
+constraint|akoma.plan_price.plan_price_amount_ghs_not_null|NOT NULL amount_ghs|validated=true
+constraint|akoma.plan_price.plan_price_effective_from_not_null|NOT NULL effective_from|validated=true
+constraint|akoma.plan_price.plan_price_plan_id_not_null|NOT NULL plan_id|validated=true
+constraint|akoma.plan_price.plan_price_plan_price_id_not_null|NOT NULL plan_price_id|validated=true
+constraint|akoma.plan_price.plan_price_recorded_at_not_null|NOT NULL recorded_at|validated=true
+constraint|akoma.plan_price.plan_price_recorded_by_staff_id_not_null|NOT NULL recorded_by_staff_id|validated=true
+constraint|akoma.plan_price.uq_plan_price_plan_effective_from|UNIQUE (plan_id, effective_from)|validated=true
+constraint|akoma.staff.ck_staff_full_name_not_blank|CHECK ((btrim(full_name) <> ''::text))|validated=true
+constraint|akoma.staff.ck_staff_role|CHECK ((role = ANY (ARRAY['owner'::text, 'manager'::text, 'front_desk'::text, 'general'::text, 'system'::text])))|validated=true
+constraint|akoma.staff.pk_staff|PRIMARY KEY (staff_id)|validated=true
+constraint|akoma.staff.staff_created_at_not_null|NOT NULL created_at|validated=true
+constraint|akoma.staff.staff_full_name_not_null|NOT NULL full_name|validated=true
+constraint|akoma.staff.staff_is_active_not_null|NOT NULL is_active|validated=true
+constraint|akoma.staff.staff_role_not_null|NOT NULL role|validated=true
+constraint|akoma.staff.staff_staff_id_not_null|NOT NULL staff_id|validated=true
+constraint|akoma.trainer.fk_trainer_staff|FOREIGN KEY (trainer_id) REFERENCES akoma.staff(staff_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma.trainer.pk_trainer|PRIMARY KEY (trainer_id)|validated=true
+constraint|akoma.trainer.trainer_is_active_not_null|NOT NULL is_active|validated=true
+constraint|akoma.trainer.trainer_trainer_id_not_null|NOT NULL trainer_id|validated=true
+constraint|akoma_private.member_note.ck_member_note_category|CHECK ((category = ANY (ARRAY['health'::text, 'preference'::text, 'goal'::text])))|validated=true
+constraint|akoma_private.member_note.ck_member_note_content_not_blank|CHECK ((btrim(content) <> ''::text))|validated=true
+constraint|akoma_private.member_note.ck_member_note_not_self_superseding|CHECK ((supersedes_note_id <> note_id))|validated=true
+constraint|akoma_private.member_note.fk_member_note_member|FOREIGN KEY (member_id) REFERENCES akoma.member(member_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma_private.member_note.fk_member_note_supersedes_same_member|FOREIGN KEY (member_id, supersedes_note_id) REFERENCES akoma_private.member_note(member_id, note_id) ON UPDATE RESTRICT|validated=true
+constraint|akoma_private.member_note.fk_member_note_written_by|FOREIGN KEY (written_by_staff_id) REFERENCES akoma.staff(staff_id) ON UPDATE RESTRICT ON DELETE RESTRICT|validated=true
+constraint|akoma_private.member_note.member_note_category_not_null|NOT NULL category|validated=true
+constraint|akoma_private.member_note.member_note_content_not_null|NOT NULL content|validated=true
+constraint|akoma_private.member_note.member_note_member_id_not_null|NOT NULL member_id|validated=true
+constraint|akoma_private.member_note.member_note_note_id_not_null|NOT NULL note_id|validated=true
+constraint|akoma_private.member_note.member_note_written_at_not_null|NOT NULL written_at|validated=true
+constraint|akoma_private.member_note.member_note_written_by_staff_id_not_null|NOT NULL written_by_staff_id|validated=true
+constraint|akoma_private.member_note.pk_member_note|PRIMARY KEY (note_id)|validated=true
+constraint|akoma_private.member_note.uq_member_note_member_note|UNIQUE (member_id, note_id)|validated=true
+constraint|akoma_private.member_note.uq_member_note_supersedes|UNIQUE (supersedes_note_id)|validated=true
+database_setting|TimeZone=Africa/Accra
+extension|btree_gist
+function|akoma.assert_safe_isolation()|body_md5=edfd7f9f04d3bdd9223a33ad6ba8cd59|security_definer=false|config=
+function|akoma.current_actor_member_id()|body_md5=a83f3b5c69f76f6a5167386b65a2a844|security_definer=false|config=
+function|akoma.current_actor_staff_id()|body_md5=ff47452abe9f966f9a0a7a39221fbc00|security_definer=false|config=
+function|akoma.is_legacy_import_staff(p_staff_id bigint)|body_md5=9df3184fb3aa1381405e1748208057d3|security_definer=false|config=
+function|akoma.set_actor_member(p_member_id bigint)|body_md5=b3b031621dd6162c2eecec8038f5bfb1|security_definer=false|config=
+function|akoma.set_actor_staff(p_staff_id bigint)|body_md5=72dbb7c1865affe77b9aa9b6b03bc72b|security_definer=false|config=
+function|akoma.trg_audit()|body_md5=cd37e5afc08b3695da6e5ceadfd9196f|security_definer=true|config=search_path=pg_catalog, akoma
+function|akoma.trg_audit_log_protect()|body_md5=659febe2706c528a6140f4643e4c01b8|security_definer=false|config=
+function|akoma.trg_booking_rules()|body_md5=9cc218d30e3af9b15b6741beba810e52|security_definer=false|config=
+function|akoma.trg_class_session_capacity()|body_md5=44d9486397301af16125d74f0b1fb1f6|security_definer=false|config=
+function|akoma.trg_class_session_rules()|body_md5=9bc8116b454787f876687aadcd0e5277|security_definer=false|config=
+function|akoma.trg_member_note_append_only()|body_md5=2b30e421ef0b47617522d39e4b3695dc|security_definer=false|config=
+function|akoma.trg_member_rules()|body_md5=bc6fcb02c3b6bec5d0b02e56777f3c09|security_definer=false|config=
+function|akoma.trg_membership_period_rules()|body_md5=ac225f2900b8a354170059959b6e064c|security_definer=false|config=
+function|akoma.trg_plan_price_rules()|body_md5=5bbf7c0c1d7c1eca8da7725c339f400f|security_definer=false|config=
+function|akoma.trg_refuse_delete()|body_md5=9e1aa5469dce9aa543d67ea2b9ecb5d7|security_definer=false|config=
+grant|akoma.audit_log|akoma_app_role|SELECT
+grant|akoma.booking|akoma_app_role|INSERT
+grant|akoma.booking|akoma_app_role|SELECT
+grant|akoma.booking|akoma_app_role|UPDATE
+grant|akoma.class_session|akoma_app_role|INSERT
+grant|akoma.class_session|akoma_app_role|SELECT
+grant|akoma.class_session|akoma_app_role|UPDATE
+grant|akoma.class_type|akoma_app_role|INSERT
+grant|akoma.class_type|akoma_app_role|SELECT
+grant|akoma.class_type|akoma_app_role|UPDATE
+grant|akoma.membership_period|akoma_app_role|INSERT
+grant|akoma.membership_period|akoma_app_role|SELECT
+grant|akoma.membership_period|akoma_app_role|UPDATE
+grant|akoma.membership_plan|akoma_app_role|INSERT
+grant|akoma.membership_plan|akoma_app_role|SELECT
+grant|akoma.membership_plan|akoma_app_role|UPDATE
+grant|akoma.member|akoma_app_role|INSERT
+grant|akoma.member|akoma_app_role|SELECT
+grant|akoma.member|akoma_app_role|UPDATE
+grant|akoma.member|akoma_notes_role|SELECT
+grant|akoma.plan_price|akoma_app_role|INSERT
+grant|akoma.plan_price|akoma_app_role|SELECT
+grant|akoma.staff|akoma_app_role|INSERT
+grant|akoma.staff|akoma_app_role|SELECT
+grant|akoma.staff|akoma_app_role|UPDATE
+grant|akoma.staff|akoma_notes_role|SELECT
+grant|akoma.trainer|akoma_app_role|INSERT
+grant|akoma.trainer|akoma_app_role|SELECT
+grant|akoma.trainer|akoma_app_role|UPDATE
+grant|akoma_private.member_note|akoma_notes_role|DELETE
+grant|akoma_private.member_note|akoma_notes_role|INSERT
+grant|akoma_private.member_note|akoma_notes_role|SELECT
+index|akoma.ex_class_session_trainer_no_overlap|CREATE INDEX ex_class_session_trainer_no_overlap ON akoma.class_session USING gist (trainer_id, tstzrange(starts_at, ends_at, '[)'::text)) WHERE (status = 'scheduled'::text)
+index|akoma.ex_membership_period_no_overlap|CREATE INDEX ex_membership_period_no_overlap ON akoma.membership_period USING gist (member_id, daterange(start_date, end_date, '[)'::text))
+index|akoma.ix_audit_log_entity_record|CREATE INDEX ix_audit_log_entity_record ON akoma.audit_log USING btree (entity_name, record_id, changed_at)
+index|akoma.ix_booking_member_booked_at|CREATE INDEX ix_booking_member_booked_at ON akoma.booking USING btree (member_id, booked_at)
+index|akoma.ix_booking_session_status|CREATE INDEX ix_booking_session_status ON akoma.booking USING btree (session_id, status)
+index|akoma.ix_class_session_starts_at|CREATE INDEX ix_class_session_starts_at ON akoma.class_session USING btree (starts_at)
+index|akoma.pk_audit_log|CREATE UNIQUE INDEX pk_audit_log ON akoma.audit_log USING btree (audit_id)
+index|akoma.pk_booking|CREATE UNIQUE INDEX pk_booking ON akoma.booking USING btree (booking_id)
+index|akoma.pk_class_session|CREATE UNIQUE INDEX pk_class_session ON akoma.class_session USING btree (session_id)
+index|akoma.pk_class_type|CREATE UNIQUE INDEX pk_class_type ON akoma.class_type USING btree (class_type_id)
+index|akoma.pk_membership_period|CREATE UNIQUE INDEX pk_membership_period ON akoma.membership_period USING btree (period_id)
+index|akoma.pk_membership_plan|CREATE UNIQUE INDEX pk_membership_plan ON akoma.membership_plan USING btree (plan_id)
+index|akoma.pk_member|CREATE UNIQUE INDEX pk_member ON akoma.member USING btree (member_id)
+index|akoma.pk_plan_price|CREATE UNIQUE INDEX pk_plan_price ON akoma.plan_price USING btree (plan_price_id)
+index|akoma.pk_staff|CREATE UNIQUE INDEX pk_staff ON akoma.staff USING btree (staff_id)
+index|akoma.pk_trainer|CREATE UNIQUE INDEX pk_trainer ON akoma.trainer USING btree (trainer_id)
+index|akoma.uq_booking_legacy_booking_id|CREATE UNIQUE INDEX uq_booking_legacy_booking_id ON akoma.booking USING btree (legacy_booking_id)
+index|akoma.uq_booking_one_active_per_member_session|CREATE UNIQUE INDEX uq_booking_one_active_per_member_session ON akoma.booking USING btree (member_id, session_id) WHERE (status = 'booked'::text)
+index|akoma.uq_class_type_name_ci|CREATE UNIQUE INDEX uq_class_type_name_ci ON akoma.class_type USING btree (lower(btrim(name)))
+index|akoma.uq_member_email|CREATE UNIQUE INDEX uq_member_email ON akoma.member USING btree (email)
+index|akoma.uq_membership_plan_code|CREATE UNIQUE INDEX uq_membership_plan_code ON akoma.membership_plan USING btree (plan_code)
+index|akoma.uq_plan_price_plan_effective_from|CREATE UNIQUE INDEX uq_plan_price_plan_effective_from ON akoma.plan_price USING btree (plan_id, effective_from)
+index|akoma.uq_staff_single_system_row|CREATE UNIQUE INDEX uq_staff_single_system_row ON akoma.staff USING btree (role) WHERE (role = 'system'::text)
+index|akoma_private.pk_member_note|CREATE UNIQUE INDEX pk_member_note ON akoma_private.member_note USING btree (note_id)
+index|akoma_private.uq_member_note_member_note|CREATE UNIQUE INDEX uq_member_note_member_note ON akoma_private.member_note USING btree (member_id, note_id)
+index|akoma_private.uq_member_note_supersedes|CREATE UNIQUE INDEX uq_member_note_supersedes ON akoma_private.member_note USING btree (supersedes_note_id)
+schema_grant|akoma_private|akoma_app_role|usage=false
+schema_grant|akoma_private|akoma_notes_role|usage=true
+schema_grant|akoma|akoma_app_role|usage=true
+schema_grant|akoma|akoma_notes_role|usage=true
+trigger|akoma.audit_log.trg_audit_log_no_truncate|enabled=O|CREATE TRIGGER trg_audit_log_no_truncate BEFORE TRUNCATE ON akoma.audit_log FOR EACH STATEMENT EXECUTE FUNCTION akoma.trg_audit_log_protect()
+trigger|akoma.audit_log.trg_audit_log_no_update_delete|enabled=O|CREATE TRIGGER trg_audit_log_no_update_delete BEFORE DELETE OR UPDATE ON akoma.audit_log FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit_log_protect()
+trigger|akoma.booking.trg_audit_booking|enabled=O|CREATE TRIGGER trg_audit_booking AFTER INSERT OR DELETE OR UPDATE ON akoma.booking FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('booking_id')
+trigger|akoma.booking.trg_booking_no_delete|enabled=O|CREATE TRIGGER trg_booking_no_delete BEFORE DELETE ON akoma.booking FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('cancel the booking instead')
+trigger|akoma.booking.trg_booking_rules|enabled=O|CREATE TRIGGER trg_booking_rules BEFORE INSERT OR UPDATE ON akoma.booking FOR EACH ROW EXECUTE FUNCTION akoma.trg_booking_rules()
+trigger|akoma.class_session.trg_audit_class_session|enabled=O|CREATE TRIGGER trg_audit_class_session AFTER INSERT OR DELETE OR UPDATE ON akoma.class_session FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('session_id')
+trigger|akoma.class_session.trg_class_session_capacity|enabled=O|CREATE TRIGGER trg_class_session_capacity BEFORE UPDATE OF capacity ON akoma.class_session FOR EACH ROW EXECUTE FUNCTION akoma.trg_class_session_capacity()
+trigger|akoma.class_session.trg_class_session_no_delete|enabled=O|CREATE TRIGGER trg_class_session_no_delete BEFORE DELETE ON akoma.class_session FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('cancel the session instead')
+trigger|akoma.class_session.trg_class_session_rules|enabled=O|CREATE TRIGGER trg_class_session_rules BEFORE UPDATE ON akoma.class_session FOR EACH ROW EXECUTE FUNCTION akoma.trg_class_session_rules()
+trigger|akoma.class_type.trg_audit_class_type|enabled=O|CREATE TRIGGER trg_audit_class_type AFTER INSERT OR DELETE OR UPDATE ON akoma.class_type FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('class_type_id')
+trigger|akoma.member.trg_audit_member|enabled=O|CREATE TRIGGER trg_audit_member AFTER INSERT OR DELETE OR UPDATE ON akoma.member FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('member_id')
+trigger|akoma.member.trg_member_no_delete|enabled=O|CREATE TRIGGER trg_member_no_delete BEFORE DELETE ON akoma.member FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('anonymise the member instead')
+trigger|akoma.member.trg_member_rules|enabled=O|CREATE TRIGGER trg_member_rules BEFORE UPDATE ON akoma.member FOR EACH ROW EXECUTE FUNCTION akoma.trg_member_rules()
+trigger|akoma.membership_period.trg_audit_membership_period|enabled=O|CREATE TRIGGER trg_audit_membership_period AFTER INSERT OR DELETE OR UPDATE ON akoma.membership_period FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('period_id')
+trigger|akoma.membership_period.trg_membership_period_no_delete|enabled=O|CREATE TRIGGER trg_membership_period_no_delete BEFORE DELETE ON akoma.membership_period FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('close the period instead')
+trigger|akoma.membership_period.trg_membership_period_rules|enabled=O|CREATE TRIGGER trg_membership_period_rules BEFORE INSERT OR UPDATE ON akoma.membership_period FOR EACH ROW EXECUTE FUNCTION akoma.trg_membership_period_rules()
+trigger|akoma.membership_plan.trg_audit_membership_plan|enabled=O|CREATE TRIGGER trg_audit_membership_plan AFTER INSERT OR DELETE OR UPDATE ON akoma.membership_plan FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('plan_id')
+trigger|akoma.plan_price.trg_audit_plan_price|enabled=O|CREATE TRIGGER trg_audit_plan_price AFTER INSERT OR DELETE OR UPDATE ON akoma.plan_price FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('plan_price_id')
+trigger|akoma.plan_price.trg_plan_price_no_delete|enabled=O|CREATE TRIGGER trg_plan_price_no_delete BEFORE DELETE ON akoma.plan_price FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('add a new price row instead')
+trigger|akoma.plan_price.trg_plan_price_rules|enabled=O|CREATE TRIGGER trg_plan_price_rules BEFORE INSERT OR UPDATE ON akoma.plan_price FOR EACH ROW EXECUTE FUNCTION akoma.trg_plan_price_rules()
+trigger|akoma.staff.trg_audit_staff|enabled=O|CREATE TRIGGER trg_audit_staff AFTER INSERT OR DELETE OR UPDATE ON akoma.staff FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('staff_id')
+trigger|akoma.trainer.trg_audit_trainer|enabled=O|CREATE TRIGGER trg_audit_trainer AFTER INSERT OR DELETE OR UPDATE ON akoma.trainer FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('trainer_id')
+trigger|akoma_private.member_note.trg_audit_member_note|enabled=O|CREATE TRIGGER trg_audit_member_note AFTER INSERT OR DELETE OR UPDATE ON akoma_private.member_note FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('note_id')
+trigger|akoma_private.member_note.trg_member_note_append_only|enabled=O|CREATE TRIGGER trg_member_note_append_only BEFORE UPDATE ON akoma_private.member_note FOR EACH ROW EXECUTE FUNCTION akoma.trg_member_note_append_only()

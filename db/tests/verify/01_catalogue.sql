@@ -63,8 +63,10 @@ BEGIN
     -- S6 triggers present
     SELECT count(*) INTO n FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace ns ON ns.oid = c.relnamespace
     WHERE ns.nspname IN ('akoma','akoma_private') AND NOT t.tgisinternal;
-    IF n <> 24 THEN RAISE EXCEPTION 'FAIL S6: % triggers (expected 24: 10 audit, 5 delete guards, 7 rule triggers, 2 audit-log guards)', n; END IF;
-    RAISE NOTICE 'PASS S6: 24 triggers (10 audit, 5 delete guards, 7 rule triggers, 2 audit-log guards)';
+    -- Phase 9 Activity 9: +8 triggers from the defect fixes (DEF-01: trainer availability + 2
+    -- deactivation guards; DEF-02: 5 actor-accountability triggers). Was 24.
+    IF n <> 32 THEN RAISE EXCEPTION 'FAIL S6: % triggers (expected 32: 10 audit, 5 delete guards, 10 rule triggers, 5 actor checks, 2 audit-log guards)', n; END IF;
+    RAISE NOTICE 'PASS S6: 32 triggers (10 audit, 5 delete guards, 10 rule triggers, 5 actor checks, 2 audit-log guards)';
 
     -- S7 roles, extension, time zone, system identity
     IF (SELECT count(*) FROM pg_roles WHERE rolname IN ('akoma_admin','akoma_app_role','akoma_notes_role') AND NOT rolcanlogin) <> 3 THEN

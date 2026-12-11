@@ -117,6 +117,75 @@ BEGIN
 END;
 $$;
 
+-- ---------------------------------------------------------------------
+-- Phase 9 fix DEF-02 (owner decision 2026-12-11, option "refuse system +
+-- inactive"): the staff member a row names as its actor must be someone who
+-- can be held to account.
+--   * the system "Legacy import" identity: administrators only (migration);
+--     the application can no longer attribute a booking, a cancellation, a
+--     price, a plan period, a session or a note to it
+--   * an inactive (former) staff member: never - consistent with
+--     set_actor_staff(), which already refuses them
+-- Why a separate trigger and not inside trg_audit: trg_audit is SECURITY
+-- DEFINER, so inside it current_user is always its owner and it cannot tell
+-- the application from an administrator. This function runs with the
+-- caller's rights (SECURITY INVOKER), BEFORE the row is written.
+-- The actor columns checked are the same ones trg_audit trusts (step 1).
+-- ---------------------------------------------------------------------
+CREATE FUNCTION akoma.trg_actor_accountable()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_new    jsonb := to_jsonb(NEW);
+    v_col    text;
+    v_staff  bigint;
+    v_role   text;
+    v_active boolean;
+BEGIN
+    v_col := CASE
+        WHEN TG_TABLE_NAME = 'booking' AND TG_OP = 'INSERT' THEN 'booked_by_staff_id'
+        WHEN TG_TABLE_NAME IN ('booking', 'class_session') AND TG_OP = 'UPDATE'
+             AND (to_jsonb(OLD) ->> 'status') IS DISTINCT FROM (v_new ->> 'status') THEN 'cancelled_by_staff_id'
+        WHEN TG_TABLE_NAME = 'class_session' AND TG_OP = 'INSERT' THEN 'created_by_staff_id'
+        WHEN TG_TABLE_NAME IN ('plan_price', 'membership_period') AND TG_OP = 'INSERT' THEN 'recorded_by_staff_id'
+        WHEN TG_TABLE_NAME = 'member_note' AND TG_OP = 'INSERT' THEN 'written_by_staff_id'
+    END;
+    v_staff := (v_new ->> v_col)::bigint;
+    IF v_staff IS NULL THEN
+        RETURN NEW;            -- no staff named on the row: the transaction actor applies
+    END IF;
+
+    SELECT role, is_active INTO v_role, v_active FROM akoma.staff WHERE staff_id = v_staff;
+    IF NOT FOUND THEN
+        RETURN NEW;            -- let the foreign key report a missing staff member
+    END IF;
+    IF v_role = 'system' AND NOT pg_has_role(current_user, 'akoma_admin', 'MEMBER') THEN
+        RAISE EXCEPTION 'Only an administrator may record % as the system (Legacy import) identity', v_col
+            USING ERRCODE = 'AK008',
+                  HINT    = 'Name the staff member who is actually making the change.';
+    END IF;
+    IF NOT v_active THEN
+        RAISE EXCEPTION '% names staff member %, who is no longer active', v_col, v_staff
+            USING ERRCODE = 'AK008',
+                  HINT    = 'Name the staff member who is actually making the change.';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_actor_accountable BEFORE INSERT OR UPDATE ON akoma.booking
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_actor_accountable();
+CREATE TRIGGER trg_actor_accountable BEFORE INSERT OR UPDATE ON akoma.class_session
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_actor_accountable();
+CREATE TRIGGER trg_actor_accountable BEFORE INSERT ON akoma.plan_price
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_actor_accountable();
+CREATE TRIGGER trg_actor_accountable BEFORE INSERT ON akoma.membership_period
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_actor_accountable();
+CREATE TRIGGER trg_actor_accountable BEFORE INSERT ON akoma_private.member_note
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_actor_accountable();
+COMMENT ON FUNCTION akoma.trg_actor_accountable() IS 'DEF-02: a row may not name the system identity (non-admins) or an inactive staff member as its actor (AK008).';
+
 -- Attach to every audited table (argument = its primary key column).
 CREATE TRIGGER trg_audit_staff             AFTER INSERT OR UPDATE OR DELETE ON akoma.staff
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('staff_id');

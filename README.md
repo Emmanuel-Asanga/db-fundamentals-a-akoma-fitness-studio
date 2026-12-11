@@ -49,4 +49,6 @@ See the lab brief for the full list. In short:
 | 4 Root cause and business rules | [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](ROOT_CAUSE_AND_BUSINESS_RULES.md) |
 | 5 Data model, ERDs, ambiguity log | [`MODEL.md`](MODEL.md), [`erd/`](erd/) |
 | 6 Physical database | [`db/README.md`](db/README.md) (setup, run order, verification), [`IMPLEMENTATION_NOTES.md`](IMPLEMENTATION_NOTES.md) |
+| 7 SQL business queries | [`BUSINESS_QUERIES.md`](BUSINESS_QUERIES.md), [`sql/`](sql/) |
+| 8 Java JDBC data-access layer | [`java/README.md`](java/README.md) (setup, run, design, evidence) |
 

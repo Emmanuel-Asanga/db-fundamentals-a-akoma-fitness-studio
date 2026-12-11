@@ -1,0 +1,40 @@
+BEGIN
+ current_user | read_only 
+--------------+-----------
+ akoma_java   | on
+
+ members | sessions | bookings 
+---------+----------+----------
+      13 |       22 |       93
+
+ test_members | test_member_names | test_sessions_10y_ahead | audit_rows_for_missing_members 
+--------------+-------------------+-------------------------+--------------------------------
+            0 |                 0 |                       0 |                              0
+
+ seeded_sessions | bookings 
+-----------------+----------
+              21 |       93
+
+ member_id |     full_name     | email | phone |   status   
+-----------+-------------------+-------+-------+------------
+       633 | Anonymised member |       |       | anonymised
+
+ session_id | class_type_id | trainer_id |       starts_at        | capacity | delivery_mode |  status   | cancelled_by_staff_id 
+------------+---------------+------------+------------------------+----------+---------------+-----------+-----------------------
+       2069 |            24 |         67 | 2025-02-28 18:00:00+00 |       10 | in_person     | scheduled |                      
+       2141 |            24 |         67 | 2027-12-11 20:00:00+00 |       12 | virtual       | cancelled |                    65
+
+ audit_id |  entity_name  | record_id | action | changed_by_staff_id |          changed_at           
+----------+---------------+-----------+--------+---------------------+-------------------------------
+    23594 | member        |       633 | insert |                  65 | 2026-12-11 19:18:47.853185+00
+    23595 | member        |       633 | update |                  65 | 2026-12-11 19:18:48.226151+00
+    23596 | member        |       633 | update |                  65 | 2026-12-11 19:18:48.494007+00
+    23597 | class_session |      2141 | insert |                  65 | 2026-12-11 19:18:49.294663+00
+    23598 | class_session |      2141 | update |                  65 | 2026-12-11 19:18:49.566453+00
+    23599 | class_session |      2141 | update |                  65 | 2026-12-11 19:18:50.109616+00
+
+ can_delete_member | can_delete_session 
+-------------------+--------------------
+ f                 | f
+
+ROLLBACK

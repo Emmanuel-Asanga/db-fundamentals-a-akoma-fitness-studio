@@ -30,8 +30,8 @@ AMB-25 notes access/retention period, AMB-27 phone; IMP-01 (no family/guest book
 | DEV-02 | Staff role `general` for teaching-only trainers | 11 |
 | IMP-01 | Members book/cancel only their own place | 10 |
 | IMP-02 | Audit never stores member name/email/phone | 10 |
-| IMP-03 | `booked_at` / `recorded_at` stamped by the database | 10 |
-| AK001-AK009 | Business-rule error codes | `db/README.md` sec. 4 |
+| IMP-03 | `booked_at` / `recorded_at` stamped by the database; `cancelled_at` too since Phase 9 (DEF-05) | 10 |
+| AK001-AK010 | Business-rule error codes (AK010 added in Phase 9) | `db/README.md` sec. 4 |
 
 ## 0. Approval status – read first
 
@@ -396,6 +396,7 @@ cancellation window, one-way status, immutable bookings and capacity-lowering ru
 | `15_actor_context.sql` | `set_actor_staff(id)` / `set_actor_member(id)` store the acting person in a **transaction-local** setting; only an admin may act as the system identity. `is_legacy_import_staff` now also requires the connected user to be an admin (closes the Activity 4 limitation) |
 | `16_history_rules.sql` | Never delete booking / session / member / period / price (AK009). Period: only end_date may change, set once; correction owner/manager only (AMB-33); no new period before the member's latest start (AMB-35). Price: never edited (AK007), no back-dating (legacy exempt), recorded_at stamped by DB. Cancelled session and anonymised member are final. Notes append-only |
 | `17_audit.sql` | One SECURITY DEFINER AFTER trigger on all 10 audited tables; actor = fact on the row, else the transaction actor, else refuse (AK008). Note content never copied; member name/email/phone never copied (only `personal_details_changed`). audit_log UPDATE/DELETE/TRUNCATE refused. Bootstraps the single "Legacy import" system row |
+| Phase 9 corrections | `13`: `cancelled_at` stamped by the database, no pre-cancelled inserts except legacy (DEF-05). `16`: active trainer required for scheduled sessions, deactivation guard on trainer/staff (DEF-01, AK010). `17`: `trg_actor_accountable` – no row may name the system identity (non-admins) or inactive staff (DEF-02, AK008). Existing databases: `db/dev_changes/003_phase9_defect_fixes.sql`. Evidence: `VERIFICATION_REPORT.md` §11 |
 | `18_privileges.sql` | PUBLIC gets nothing. App: SELECT/INSERT/UPDATE, prices INSERT only, audit SELECT only, **no DELETE**, no notes. Notes role: notes SELECT/INSERT/DELETE (retention) |
 
 ### 5.2 Date boundaries (how history is read)

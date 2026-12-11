@@ -1,0 +1,441 @@
+﻿Akoma Fitness Studio - Phase 9 Activity 8 (integration and edge cases)
+Started: 2026-12-11 20:40:14 +00:00
+psql: C:\Program Files\PostgreSQL\18\bin\psql.exe
+Git commit: 315818a  branch: java/data-access
+
+================ Connection check + server version  [database: postgres] ================
+PostgreSQL 18.7 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+================ Drop old verification DB (if any)  [database: postgres] ================
+NOTICE:  database "akoma_verify" does not exist, skipping
+DROP DATABASE
+
+================ Create verification DB  [database: postgres] ================
+CREATE DATABASE
+
+================ Build schema (00_build_all.sql)  [database: akoma_verify] ================
+BEGIN
+CREATE EXTENSION
+CREATE SCHEMA
+COMMENT
+CREATE SCHEMA
+COMMENT
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+DO
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+COMMIT
+BEGIN
+INSERT 0 1
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+COMMIT
+BEGIN
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+COMMIT
+BEGIN
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+COMMIT
+>>> schema build complete
+
+================ Seed + checks C1-C11 (run_seed.sql)  [database: akoma_verify] ================
+commit   = true
+fixtures = true
+BEGIN
+CREATE SCHEMA
+COMMENT
+REVOKE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COPY 95
+COPY 3
+COPY 3
+CREATE TABLE
+COMMENT
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 2
+INSERT 0 3
+INSERT 0 3
+INSERT 0 5
+INSERT 0 3
+INSERT 0 3
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 11
+INSERT 0 11
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: akosua.m@example.com CLASS_PACK -> MONTHLY on 2025-01-25 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: kwame.o@example.com PAY_AS_YOU_GO -> MONTHLY on 2025-02-10 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: yaa.b@example.com MONTHLY -> CLASS_PACK on 2025-02-14 by staff 3
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 20
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 94 REFUSED by the database: [AK001] Session 6 is full (8 of 8 places taken)
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 95 REFUSED by the database: [23505] duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 6
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C1: staging holds 95 bookings, 3 plans, 3 plan changes (raw, as text)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C2: one name/phone/plan/note per member e-mail; one trainer/capacity per session
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C3: 11 members, 6 staff, 3 trainers, 5 class types, 3 plans, 3 prices, 14 periods, 20 sessions, 6 notes (+1 fixture rows each where applicable)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C4: 95 offered, 93 inserted, refused = 94:AK001, 95:23505 (94 session full, 95 duplicate)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C5: no session over capacity; Pilates 2025-02-04 12:00 = 5/8; Strength 2025-02-07 12:00 = 8/8
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C6: February bookings by trainer: Comfort A. 44, Daniel K. 27, Priscilla O. 20
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C7: Kwame (CSV id=plan at booking): 2=PAY_AS_YOU_GO, 6=PAY_AS_YOU_GO, 12=PAY_AS_YOU_GO, 87=PAY_AS_YOU_GO, 26=MONTHLY, 40=MONTHLY, 48=MONTHLY, 51=MONTHLY, 69=MONTHLY, 74=MONTHLY
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C8: Yaa 2025-02-01=MONTHLY, 2025-02-13=MONTHLY, 2025-02-14=CLASS_PACK
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C9: every member's open period matches current_plan in the export
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C10: notes goal 1, health 4, preference 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C11: bookings attributed to Legacy import at session start; 93 booking audit rows (none for refused attempts); plan changes audited as Esi / Owner
+DO
+
+--- Refused CSV bookings (kept as investigation evidence) ---
+ legacy_booking_id |    member_email     | class_name |  class_datetime  | sqlstate |                                          message                                          
+-------------------+---------------------+------------+------------------+----------+-------------------------------------------------------------------------------------------
+                94 | esi.q@example.com   | Strength   | 2025-02-07 12:00 | AK001    | Session 6 is full (8 of 8 places taken)
+                95 | KWAME.O@example.com | Pilates    | 2025-02-04 12:00 | 23505    | duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+(2 rows)
+
+--- Sessions: booked / capacity ---
+ session_id |            class             |      starts      |   trainer    | booked | capacity 
+------------+------------------------------+------------------+--------------+--------+----------
+          1 | Yoga                         | 2025-01-20 07:00 | Comfort A.   |      2 |       12
+          2 | HIIT                         | 2025-02-03 07:00 | Daniel K.    |      5 |       10
+          3 | Pilates                      | 2025-02-04 12:00 | Comfort A.   |      5 |        8
+          4 | Yoga                         | 2025-02-05 18:00 | Comfort A.   |      9 |       12
+          5 | Spin                         | 2025-02-06 07:00 | Daniel K.    |      5 |       10
+          6 | Strength                     | 2025-02-07 12:00 | Priscilla O. |      8 |        8
+          7 | Yoga                         | 2025-02-10 12:00 | Comfort A.   |      5 |       12
+          8 | Spin                         | 2025-02-11 18:00 | Daniel K.    |      2 |       10
+          9 | Strength                     | 2025-02-12 07:00 | Priscilla O. |      2 |        8
+         10 | HIIT                         | 2025-02-13 12:00 | Daniel K.    |      5 |       10
+         11 | Pilates                      | 2025-02-14 18:00 | Comfort A.   |      5 |        8
+         12 | Strength                     | 2025-02-17 18:00 | Priscilla O. |      5 |        8
+         13 | HIIT                         | 2025-02-18 07:00 | Daniel K.    |      4 |       10
+         14 | Pilates                      | 2025-02-19 12:00 | Comfort A.   |      4 |        8
+         15 | Yoga                         | 2025-02-20 18:00 | Comfort A.   |      4 |       12
+         16 | Spin                         | 2025-02-21 07:00 | Daniel K.    |      3 |       10
+         17 | Pilates                      | 2025-02-24 07:00 | Comfort A.   |      6 |        8
+         18 | Yoga                         | 2025-02-25 12:00 | Comfort A.   |      6 |       12
+         19 | Spin                         | 2025-02-26 18:00 | Daniel K.    |      3 |       10
+         20 | Strength                     | 2025-02-27 07:00 | Priscilla O. |      5 |        8
+         21 | TEST FIXTURE - empty session | 2025-02-28 18:00 | Comfort A.   |      0 |       10
+(21 rows)
+
+--- Plan history (members with a change) ---
+   full_name   |   plan_code   | start_date |  end_date  |        recorded_by        
+---------------+---------------+------------+------------+---------------------------
+ Akosua Mensah | CLASS_PACK    | 2025-01-20 | 2025-01-25 | Legacy import
+ Akosua Mensah | MONTHLY       | 2025-01-25 |            | Esi (front desk)
+ Kwame Owusu   | PAY_AS_YOU_GO | 2025-01-20 | 2025-02-10 | Legacy import
+ Kwame Owusu   | MONTHLY       | 2025-02-10 |            | Esi (front desk)
+ Yaa Boateng   | MONTHLY       | 2025-01-20 | 2025-02-14 | Legacy import
+ Yaa Boateng   | CLASS_PACK    | 2025-02-14 |            | Owner (name not recorded)
+(6 rows)
+
+--- Audit rows written by this seed ---
+    entity_name    | action | count 
+-------------------+--------+-------
+ booking           | insert |    93
+ class_session     | insert |    21
+ class_type        | insert |     6
+ member            | insert |    12
+ member_note       | insert |     6
+ membership_period | insert |    15
+ membership_period | update |     3
+ membership_plan   | insert |     3
+ plan_price        | insert |     3
+ staff             | insert |     5
+ trainer           | insert |     3
+(11 rows)
+
+COMMIT
+>>> SEED COMMITTED
+
+================ E-D01 schema of real 'akoma' = fresh build from db/schema (columns, constraints, indexes, triggers, function bodies, grants) -> FAIL ================
+fingerprint lines: fresh build 315, akoma 315; differences: 28
+files: C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\db\tests\results\phase9_activity8_fingerprint_fresh_build_2026-12-11_2040.txt
+       C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\db\tests\results\phase9_activity8_fingerprint_akoma_2026-12-11_2040.txt
+  only in akoma : function|akoma.assert_safe_isolation()|body_md5=edfd7f9f04d3bdd9223a33ad6ba8cd59|security_definer=false|config=
+  only in akoma : function|akoma.is_legacy_import_staff(p_staff_id bigint)|body_md5=9df3184fb3aa1381405e1748208057d3|security_definer=false|config=
+  only in akoma : function|akoma.set_actor_member(p_member_id bigint)|body_md5=b3b031621dd6162c2eecec8038f5bfb1|security_definer=false|config=
+  only in akoma : function|akoma.set_actor_staff(p_staff_id bigint)|body_md5=72dbb7c1865affe77b9aa9b6b03bc72b|security_definer=false|config=
+  only in akoma : function|akoma.trg_audit()|body_md5=cd37e5afc08b3695da6e5ceadfd9196f|security_definer=true|config=search_path=pg_catalog, akoma
+  only in akoma : function|akoma.trg_audit_log_protect()|body_md5=659febe2706c528a6140f4643e4c01b8|security_definer=false|config=
+  only in akoma : function|akoma.trg_booking_rules()|body_md5=9cc218d30e3af9b15b6741beba810e52|security_definer=false|config=
+  only in akoma : function|akoma.trg_class_session_capacity()|body_md5=44d9486397301af16125d74f0b1fb1f6|security_definer=false|config=
+  only in akoma : function|akoma.trg_class_session_rules()|body_md5=9bc8116b454787f876687aadcd0e5277|security_definer=false|config=
+  only in akoma : function|akoma.trg_member_note_append_only()|body_md5=2b30e421ef0b47617522d39e4b3695dc|security_definer=false|config=
+  only in akoma : function|akoma.trg_member_rules()|body_md5=bc6fcb02c3b6bec5d0b02e56777f3c09|security_definer=false|config=
+  only in akoma : function|akoma.trg_membership_period_rules()|body_md5=ac225f2900b8a354170059959b6e064c|security_definer=false|config=
+  only in akoma : function|akoma.trg_plan_price_rules()|body_md5=5bbf7c0c1d7c1eca8da7725c339f400f|security_definer=false|config=
+  only in akoma : function|akoma.trg_refuse_delete()|body_md5=9e1aa5469dce9aa543d67ea2b9ecb5d7|security_definer=false|config=
+  only in fresh build : function|akoma.assert_safe_isolation()|body_md5=51cb03c8e2a51c2615da4e81add183b9|security_definer=false|config=
+  only in fresh build : function|akoma.is_legacy_import_staff(p_staff_id bigint)|body_md5=9b62b3043ff5d5b3ae0a0dd83f723da5|security_definer=false|config=
+  only in fresh build : function|akoma.set_actor_member(p_member_id bigint)|body_md5=530185e3c325449f229c5761ee1c1447|security_definer=false|config=
+  only in fresh build : function|akoma.set_actor_staff(p_staff_id bigint)|body_md5=1dd5a91667cc36b98dfc69899a326fdb|security_definer=false|config=
+  only in fresh build : function|akoma.trg_audit()|body_md5=82c755bea99a52d71889d7e2fbc396b6|security_definer=true|config=search_path=pg_catalog, akoma
+  only in fresh build : function|akoma.trg_audit_log_protect()|body_md5=768f3cd38a481cfd01bb387171fabdf8|security_definer=false|config=
+  only in fresh build : function|akoma.trg_booking_rules()|body_md5=ca49afc1b6de32b75e0e13ecdb4b42f1|security_definer=false|config=
+  only in fresh build : function|akoma.trg_class_session_capacity()|body_md5=8ee3c3a886a0a03055ae2de5d3edafaa|security_definer=false|config=
+  only in fresh build : function|akoma.trg_class_session_rules()|body_md5=bca0794598d41004ac09f085598dbcf9|security_definer=false|config=
+  only in fresh build : function|akoma.trg_member_note_append_only()|body_md5=823b8a78aaac8a8b661d9f831b5e272b|security_definer=false|config=
+  only in fresh build : function|akoma.trg_member_rules()|body_md5=a41f3ce15b9ee6bdb68ec3d4cd43dc66|security_definer=false|config=
+  only in fresh build : function|akoma.trg_membership_period_rules()|body_md5=8e04e771be7037872ed1c3983b1d9585|security_definer=false|config=
+  only in fresh build : function|akoma.trg_plan_price_rules()|body_md5=3d9ef380e0998159a80e9d61ef912937|security_definer=false|config=
+  only in fresh build : function|akoma.trg_refuse_delete()|body_md5=11bb08d1cb53f3d29cbd0db67b6b632a|security_definer=false|config=
+
+================ N-01..N-10 notes privacy, E-01..E-08 edge cases (08_notes_and_edges.sql)  [database: akoma_verify] ================
+psql:db/tests/phase9/08_notes_and_edges.sql:15: error: db/tests/phase9/_harness.sql: No such file or directory
+
+================ Java environment for akoma_verify -> PASS ================
+AKOMA_DB_URL=jdbc:postgresql://localhost:5432/akoma_verify  (user and password still come from java/.env; never printed)
+AKOMA_DEMO_ACTOR_STAFF_ID=2  AKOMA_DEMO_TRAINER_ID=4  AKOMA_DEMO_CLASS_TYPE_ID=6
+
+================ mvn test - integration tests (Phase9IntegrationTest) ================
+[INFO] Scanning for projects...
+[INFO] Loaded 24839 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] ------------------------< com.akoma:akoma-dal >-------------------------
+[INFO] Building Akoma Fitness Studio - JDBC data-access layer 1.0.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.5.0:resources (default-resources) @ akoma-dal ---
+[INFO] skip non existing resourceDirectory C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\java\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ akoma-dal ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ akoma-dal ---
+[INFO] skip non existing resourceDirectory C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\java\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ akoma-dal ---
+[INFO] Recompiling the module because of added or removed source files.
+[INFO] Compiling 7 source files with javac [debug release 21] to target\test-classes
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ akoma-dal ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.akoma.fitness.phase9.Phase9IntegrationTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.500 s -- in com.akoma.fitness.phase9.Phase9IntegrationTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  9.384 s
+[INFO] Finished at: 2026-12-11T20:40:30Z
+[INFO] ------------------------------------------------------------------------
+
+================ Per-test results (from target/surefire-reports) ================
+
+Class                 Test                            Result Message
+-----                 ----                            ------ -------
+Phase9IntegrationTest capacityProtectsTheApplication  PASS          
+Phase9IntegrationTest javaThreadsCannotOverbook       PASS          
+Phase9IntegrationTest noActorNoChange                 PASS          
+Phase9IntegrationTest notesUnreachableFromApplication PASS          
+Phase9IntegrationTest textRoundTrip                   PASS          
+Phase9IntegrationTest virtualClassLifecycle           PASS          
+
+
+
+Totals per class:
+Phase9IntegrationTest: 6 PASS / 0 FAIL
+ALL: 6 tests, 6 PASS, 0 FAIL
+
+================ Lines printed by the tests ================
+[I-02] outcomes: [booked, AK001, AK001, booked, AK001, AK001, AK001, AK001]; final active bookings 3/3
+
+================ R-X01 after the JVM exited: application sessions left on the server -> PASS ================
+sessions: 0 (expected 0)
+
+================ R-X02 after the JVM exited: locks held by application sessions -> PASS ================
+locks: 0 (expected 0)
+
+================ Drop verification DB  [database: postgres] ================
+DROP DATABASE
+
+================ SUMMARY ================
+
+Step                                                                                                                         Database     Result ExitCode
+----                                                                                                                         --------     ------ --------
+Connection check + server version                                                                                            postgres     PASS          0
+Drop old verification DB (if any)                                                                                            postgres     PASS          0
+Create verification DB                                                                                                       postgres     PASS          0
+Build schema (00_build_all.sql)                                                                                              akoma_verify PASS          0
+Seed + checks C1-C11 (run_seed.sql)                                                                                          akoma_verify PASS          0
+E-D01 schema of real 'akoma' = fresh build from db/schema (columns, constraints, indexes, triggers, function bodies, grants) -            FAIL          0
+N-01..N-10 notes privacy, E-01..E-08 edge cases (08_notes_and_edges.sql)                                                     akoma_verify FAIL          3
+Java environment for akoma_verify                                                                                            -            PASS          0
+mvn test - integration tests (Phase9IntegrationTest)                                                                         akoma_verify PASS          0
+R-X01 after the JVM exited: application sessions left on the server                                                          -            PASS          0
+R-X02 after the JVM exited: locks held by application sessions                                                               -            PASS          0
+Drop verification DB                                                                                                         postgres     PASS          0
+
+
+
+Steps: 12   Not passed: 2
+Predicted: E-D01 PASS or a listed difference to review; SQL step 15 PASS + 3 REVIEW; Java 6/6 PASS.
+Finished: 2026-12-11 20:40:33 +00:00
+Log: C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\db\tests\results\phase9_activity8_2026-12-11_2040.txt

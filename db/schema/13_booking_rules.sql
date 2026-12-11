@@ -26,6 +26,7 @@
 --   AK001 session full            AK002 session not bookable / cancellable
 --   AK003 booking change refused  AK004 capacity below active bookings
 --   AK005 unsafe isolation level
+--   (Phase 9 fix DEF-05/OBS-16: the database also stamps cancelled_at.)
 -- =====================================================================
 BEGIN;
 
@@ -96,6 +97,15 @@ BEGIN
 
         -- AMB-22: cancelling is allowed only before the session starts.
         IF OLD.status = 'booked' AND NEW.status = 'cancelled' THEN
+            -- Phase 9 (OBS-16, owner decision 2026-12-11): like booked_at, the
+            -- database - not the client - records WHEN a booking was cancelled,
+            -- so a cancellation cannot be back- or forward-dated in a dispute.
+            -- Only the legacy import (administrator acting as the system
+            -- identity) keeps the historical time it supplies.
+            IF NOT (NEW.cancelled_by_staff_id IS NOT NULL
+                    AND akoma.is_legacy_import_staff(NEW.cancelled_by_staff_id)) THEN
+                NEW.cancelled_at := now();
+            END IF;
             SELECT * INTO v_session FROM akoma.class_session WHERE session_id = OLD.session_id;
             IF NEW.cancelled_at >= v_session.starts_at THEN
                 RAISE EXCEPTION 'Booking % cannot be cancelled: session % started at %', OLD.booking_id, v_session.session_id, v_session.starts_at
@@ -107,15 +117,24 @@ BEGIN
     END IF;
 
     -- ============================ INSERT ============================
-    -- A row inserted as already cancelled takes no place: nothing to check.
+    v_legacy := NEW.booked_by_staff_id IS NOT NULL
+                AND akoma.is_legacy_import_staff(NEW.booked_by_staff_id);
+
+    -- A row inserted as already cancelled takes no place. Only the legacy
+    -- import may insert one (historical rows); for everyone else a booking
+    -- starts as 'booked' and is cancelled later, so both of its times are
+    -- the database's (Phase 9, OBS-16).
+    -- (Only 'cancelled' is checked here: any other non-'booked' value is left
+    -- for ck_booking_status to reject with its own name.)
     IF NEW.status <> 'booked' THEN
+        IF NEW.status = 'cancelled' AND NOT v_legacy THEN
+            RAISE EXCEPTION 'A new booking must start as booked; cancel it afterwards so the database records when'
+                USING ERRCODE = 'AK003';
+        END IF;
         RETURN NEW;
     END IF;
 
     PERFORM akoma.assert_safe_isolation();
-
-    v_legacy := NEW.booked_by_staff_id IS NOT NULL
-                AND akoma.is_legacy_import_staff(NEW.booked_by_staff_id);
 
     -- Step 1: LOCK the session row. Concurrent bookings for this session
     -- queue here, one at a time, until the holder commits or rolls back.
@@ -200,7 +219,7 @@ CREATE TRIGGER trg_class_session_capacity
     FOR EACH ROW
     EXECUTE FUNCTION akoma.trg_class_session_capacity();
 
-COMMENT ON FUNCTION akoma.trg_booking_rules() IS 'Capacity (lock session + count), booking window, cancellation window, one-way status, immutable booking identity.';
+COMMENT ON FUNCTION akoma.trg_booking_rules() IS 'Capacity (lock session + count), booking window, cancellation window, one-way status, immutable booking identity; booked_at and cancelled_at stamped by the database (legacy import exempt).';
 COMMENT ON FUNCTION akoma.trg_class_session_capacity() IS 'CAP-06: capacity never below active bookings.';
 
 COMMIT;

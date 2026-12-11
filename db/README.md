@@ -76,6 +76,9 @@ drops it, then runs **read-only** checks on `akoma`. Output: `db/tests/results/v
 | Isolation level | READ COMMITTED (default) or SERIALIZABLE. REPEATABLE READ is refused for bookings (AK005). |
 | Nothing is deleted | Cancel bookings and sessions, anonymise members, close plan periods, add new prices. The app role has no DELETE right. |
 | Booking time | Set by the database (`booked_at = now()`); a value sent by the client is replaced. |
+| Cancellation time | Also set by the database (`cancelled_at = now()`, Phase 9). A booking is always created as `booked` and cancelled later; inserting an already-cancelled booking is refused (AK003). Only the legacy import keeps historical times. |
+| Who is named on a row | `booked_by` / `cancelled_by` / `created_by` / `recorded_by` / `written_by` must be an **active** staff member, and never the system identity unless you are an administrator (AK008, Phase 9). |
+| Trainers | A scheduled session needs an active trainer; a trainer who still leads future scheduled sessions cannot be deactivated (AK010, Phase 9). |
 | Plan change | One transaction: `UPDATE ... SET end_date = D` on the open period, then `INSERT` the new period starting `D`. |
 
 Error codes raised by the business rules (catch them by SQLSTATE, e.g. `SQLException.getSQLState()` in Java):
@@ -89,8 +92,9 @@ Error codes raised by the business rules (catch them by SQLSTATE, e.g. `SQLExcep
 | `AK005` | Unsafe isolation level (REPEATABLE READ) |
 | `AK006` | History change refused (plan period, anonymised member, note edit) |
 | `AK007` | Price edited or back-dated |
-| `AK008` | No identifiable actor / not allowed to act as the system identity |
+| `AK008` | No identifiable actor / not allowed to act as, or name, the system identity / names an inactive staff member |
 | `AK009` | Delete of history refused; audit log change refused |
+| `AK010` | Trainer not available: inactive trainer on a scheduled session, or deactivating a trainer with future scheduled sessions |
 
 Standard codes you will also see: `23505` unique, `23514` check, `23503` foreign key, `23P01` overlap (exclusion),
 `23001` RESTRICT, `42501` permission denied.

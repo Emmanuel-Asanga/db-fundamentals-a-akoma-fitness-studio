@@ -1,0 +1,125 @@
+﻿[INFO] Scanning for projects...
+[INFO] Loaded 24839 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] ------------------------< com.akoma:akoma-dal >-------------------------
+[INFO] Building Akoma Fitness Studio - JDBC data-access layer 1.0.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.5.0:resources (default-resources) @ akoma-dal ---
+[INFO] skip non existing resourceDirectory C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\java\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ akoma-dal ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ akoma-dal ---
+[INFO] skip non existing resourceDirectory C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\java\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ akoma-dal ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ akoma-dal ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.akoma.fitness.db.TransactionRunnerIntegrationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.699 s -- in com.akoma.fitness.db.TransactionRunnerIntegrationTest
+[INFO] Running com.akoma.fitness.phase9.Phase9ResourceManagementTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 22.72 s -- in com.akoma.fitness.phase9.Phase9ResourceManagementTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  26.901 s
+[INFO] Finished at: 2026-12-11T21:03:41Z
+[INFO] ------------------------------------------------------------------------
+
+================ Per-test results (from target/surefire-reports) ================
+
+Class                            Test                            Result Message
+-----                            ----                            ------ -------
+Phase9ResourceManagementTest     blockedCallHasNoTimeout         PASS          
+Phase9ResourceManagementTest     daosNeverManageTheConnection    PASS          
+Phase9ResourceManagementTest     everyResourceInTryWithResources PASS          
+Phase9ResourceManagementTest     failedTransactionReleasesLocks  PASS          
+Phase9ResourceManagementTest     failingMapperStillCloses        PASS          
+Phase9ResourceManagementTest     failingStatementsStillClosed    PASS          
+Phase9ResourceManagementTest     inspectionCatchesLeaks          PASS          
+Phase9ResourceManagementTest     memberDaoSuccessPaths           PASS          
+Phase9ResourceManagementTest     noGrowthOverManyCalls           PASS          
+Phase9ResourceManagementTest     runnerNeverLeaksConnections     PASS          
+Phase9ResourceManagementTest     sessionDaoSuccessPaths          PASS          
+TransactionRunnerIntegrationTest actorVisibleInsideWork          PASS          
+TransactionRunnerIntegrationTest atomicUnitOfWork                PASS          
+TransactionRunnerIntegrationTest autocommitOff                   PASS          
+TransactionRunnerIntegrationTest connectionClosedAfterSuccess    PASS          
+TransactionRunnerIntegrationTest exceptionRollsBack              PASS          
+TransactionRunnerIntegrationTest systemIdentityRefused           PASS          
+TransactionRunnerIntegrationTest unknownActorRefused             PASS          
+
+
+
+Totals per class:
+TransactionRunnerIntegrationTest: 7 PASS / 0 FAIL
+Phase9ResourceManagementTest: 11 PASS / 0 FAIL
+ALL: 18 tests, 18 PASS, 0 FAIL
+
+================ Resource lines printed by the tests ([R] / [REVIEW]) ================
+[R] R-S01 resource-creating call sites inspected: 13
+[R] member.create: statements 1/1 opened/closed, result sets 1/1, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] member.findById (found): statements 1/1 opened/closed, result sets 1/1, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] member.findById (not found): statements 1/1 opened/closed, result sets 1/1, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] member.findByEmail: statements 1/1 opened/closed, result sets 1/1, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] member.findAll: statements 1/1 opened/closed, result sets 1/1, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] member.update: statements 1/1 opened/closed, result sets 0/0, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] member.anonymise: statements 1/1 opened/closed, result sets 0/0, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[REVIEW R-D03] after 3 s: Java call still blocked = true, application sessions waiting on a lock = 1 (no statement_timeout / lock_timeout configured)
+[R] member.create duplicate e-mail (23505): statements 1/1 opened/closed, result sets 0/0, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] session.create unknown class type (23503): statements 1/1 opened/closed, result sets 0/0, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] member.update blank name (23514): statements 1/1 opened/closed, result sets 0/0, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] session.update of a cancelled session (AK003): statements 1/1 opened/closed, result sets 0/0, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] 1,000 iterations: statements 2500/2500 opened/closed, result sets 2000/2000, connection close() calls 0, commit/rollback/setAutoCommit calls 0; server-side prepared statements after 500: 2, after 1000: 2
+[R] R-D01 [25 successful and 125 failed transactions]; application sessions before 1, after 1; idle in transaction 1
+[R] session.create: statements 1/1 opened/closed, result sets 1/1, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] session.findById: statements 1/1 opened/closed, result sets 1/1, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] session.findStartingBetween: statements 1/1 opened/closed, result sets 1/1, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] session.update: statements 1/1 opened/closed, result sets 0/0, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] session.cancel: statements 1/1 opened/closed, result sets 0/0, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+[R] member.findById with corrupt status -> IllegalArgumentException: statements 1/1 opened/closed, result sets 1/1, connection close() calls 0, commit/rollback/setAutoCommit calls 0
+
+================ R-X01 after the JVM exited: application sessions left on the server -> PASS ================
+sessions: 0 (expected 0)
+
+================ R-X02 after the JVM exited: locks held by application sessions -> PASS ================
+locks: 0 (expected 0)
+
+================ Drop verification DB  [database: postgres] ================
+DROP DATABASE
+
+================ SUMMARY ================
+
+Step                                                                                        Database     Result ExitCode
+----                                                                                        --------     ------ --------
+Connection check + server version                                                           postgres     PASS          0
+Drop old verification DB (if any)                                                           postgres     PASS          0
+Create verification DB                                                                      postgres     PASS          0
+Build schema (00_build_all.sql)                                                             akoma_verify PASS          0
+Seed + checks C1-C11 (run_seed.sql)                                                         akoma_verify PASS          0
+Java environment for akoma_verify                                                           -            PASS          0
+mvn test - resource tests (TransactionRunnerIntegrationTest + Phase9ResourceManagementTest) akoma_verify PASS          0
+R-X01 after the JVM exited: application sessions left on the server                         -            PASS          0
+R-X02 after the JVM exited: locks held by application sessions                              -            PASS          0
+Drop verification DB                                                                        postgres     PASS          0
+
+
+
+Steps: 10   Not passed: 0
+Predicted: all 18 resource tests PASS (R-D03 is a REVIEW observation that passes and prints what it saw).
+Finished: 2026-12-11 21:03:45 +00:00
+Log: C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\db\tests\results\phase9_activity7_2026-12-11_2103.txt
