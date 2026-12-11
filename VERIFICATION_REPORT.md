@@ -14,7 +14,7 @@ Phase 9 · started 2026-12-11 · Branch inspected: `java/data-access` @ `315818a
 | 6 Java JDBC CRUD | **Executed – awaiting your review** (§8.4): 72 tests, 69 PASS, 3 FAIL (all predicted); demo and connection check PASS |
 | 7 Resource management | **Executed** (§8A.5): 18 / 18 PASS |
 | 8 Integration and edge cases | **Executed** (§9.4, §10.3, §11.0.6): run 2 12 / 12 PASS; re-run 21:08 after the fixes – all PASS except E-D01, which shows exactly the 13 differences expected while `003` is not applied to `akoma` |
-| 9 Defects and retests | **Run 1 executed** (§11.0.5): retests 34 / 34 on a fresh build and on the migrated rehearsal DB; change script rehearsed (0 fingerprint differences); regression Activities 2–7 PASS; Phase 6 one pre-existing FAIL (A1, OBS-20); Activity 8 **BLOCKED** (scripts moved during the run) – rerun pending, together with applying `003` to `akoma` (your approval) |
+| 9 Defects and retests | **Done**: DEF-01…DEF-05 fixed and retested (§11.0.5). Change script applied to `akoma` and verified, E-D01 0 differences (§11.0.9) |
 | 10 Final report | **Done – awaiting your review** (§12, §13) |
 
 ### Status rule used in this report
@@ -962,6 +962,20 @@ must show 0 differences. Until then, **the fixes are verified on fresh and migra
 Same result as 21:08: E-D01 **FAIL with the same 13 differences** (the fixes are not in `akoma`). N/E 17 PASS + E-06 REVIEW, E-07/E-08 PASS,
 Java 6 / 6, R-X01/02 PASS. This contradicts the 21:14 report that `003` was applied, and the log is the evidence: A-1 stays open.
 
+#### 11.0.8 Change script applied to the real `akoma` (2026-12-11 ~23:37, output pasted by the owner)
+
+- Pre-check on `akoma`: the 4 new trigger names → `0` (confirms 23:34: not applied before).
+- `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/dev_changes/003_verification_defect_fixes.sql` →
+  `BEGIN · DO · CREATE FUNCTION ×4 · CREATE TRIGGER ×8 · COMMENT ×4 · COMMIT`. This matches rehearsal B-2 exactly, with no error.
+- Backup `akoma_before_003.dump`: not confirmed in the conversation.
+- **Pending:** an Activity 8 re-run must show E-D01 with 0 differences. Only then does A-1 count as verified.
+
+#### 11.0.9 Activity 8 re-run 23:38 – A-1 verified (`system_activity8_2026-12-11_2338.txt`)
+
+**12 / 12 steps PASS.** **E-D01 PASS: fresh build 326, `akoma` 326, 0 differences.** The real database now has exactly the corrected
+schema: DEF-01, DEF-02 and DEF-05 are live. N/E 17 PASS + E-06 REVIEW (undecided), E-07/E-08 PASS, Java I-01…I-06 6 / 6 (I-02
+`[AK001, AK001, AK001, AK001, AK001, booked, booked, AK001]` → 3 / 3), R-X01/02 PASS.
+
 ### OBS-20 (new, Low) – Phase 6 check A1 has hard-coded row counts for the real database
 
 `db/tests/verify/90_akoma_readonly.sql` expects `members 12, sessions 21`. The real `akoma` has 13 and 22 since 19:18. That is the Phase 8
@@ -1071,7 +1085,7 @@ E-D01 did) will report differences that are not real. Suggested correction (opti
 
 | # | Item | Why it matters | Effort |
 |---|---|---|---|
-| A-1 | **Apply `db/dev_changes/003_verification_defect_fixes.sql` to `akoma`** (backup first, full-path commands in the conversation), then re-run Activity 8. E-D01 must show 0 differences. **Status 23:35: NOT applied.** The owner reported it applied at 21:14, but the Activity 8 re-run at 23:34 (`system_activity8_2026-12-11_2334.txt`, commit `063f42b`) still shows the same 13 differences, read directly from `akoma`. The script is all-or-nothing, so it did not run against `akoma` or it rolled back. Needs the psql output of the apply step | Until then the live database still has DEF-01, DEF-02 and DEF-05 (§11.0.6). A live-review demo on `akoma` would show the old behaviour | 2 min |
+| A-1 | **Apply `db/dev_changes/003_verification_defect_fixes.sql` to `akoma`** (backup first, full-path commands in the conversation), then re-run Activity 8. E-D01 must show 0 differences. ✅ **Status 23:38: APPLIED AND VERIFIED** – E-D01 0 differences (§11.0.9). Before that – **Status 23:35: NOT applied.** The owner reported it applied at 21:14, but the Activity 8 re-run at 23:34 (`system_activity8_2026-12-11_2334.txt`, commit `063f42b`) still shows the same 13 differences, read directly from `akoma`. The script is all-or-nothing, so it did not run against `akoma` or it rolled back. Needs the psql output of the apply step | Until then the live database still has DEF-01, DEF-02 and DEF-05 (§11.0.6). A live-review demo on `akoma` would show the old behaviour | 2 min |
 | A-2 | **Commit** the Phase 8/9 work (OBS-02 / VR-52): verification report, `db/tests/system/`, fixes, change script, logs. **Never** `java/.env` or the backup dump | The submission is a repository link: uncommitted work does not exist for the reviewer | 5 min |
 | A-3 | **Declare the one improvement beyond the brief** (OBS-05 / VR-50, 10 % of the grade) in the README, with its business value. Candidates already built and tested: (a) indexes with measured plans (`19_indexes.sql`, Phase 6 index test); (b) audit log with privacy rules; (c) the Phase 9 accountability rules (DEF-02) + trainer-deactivation guard. Your choice: you will defend it | Not declarable on your behalf: it is graded judgement | 15 min |
 | A-4 | **Short design rationale** (OBS-13 / VR-51): one page linking MODEL.md §10–§12, and README item 5 pointing to it | Rubric 17 %. The reviewer should not have to find it in a 560-line model | 30 min |
@@ -1105,13 +1119,13 @@ E-D01 did) will report differences that are not real. Suggested correction (opti
 |---|---|---|
 | **"A class can never be booked past capacity"** | **Ready** | Trigger lock + count, CAP-01…07, real psql races (CC-1…6), 8 Java threads (I-02, three runs, always 3 / 3), SERIALIZABLE path, Phase 6 two-connection race. Never overbooked in any run |
 | History (plan at any date, booking history, price history) | **Ready** | HIS-01…09, BQ-04/05 against an independent CSV oracle, nothing deletable (AK009) |
-| Audit ("who changed it and when") | **Ready on fresh builds; ready in `akoma` after A-1** | Every change has an accountable actor. DEF-02 closed every route to "Legacy import" or a former employee. Cancellation times can no longer be faked (DEF-05) |
+| Audit ("who changed it and when") | **Ready – also live in `akoma` (A-1 verified 23:38)** | Every change has an accountable actor. DEF-02 closed every route to "Legacy import" or a former employee. Cancellation times can no longer be faked (DEF-05) |
 | Business questions BQ1–BQ5 | **Ready** | 49 / 49 incl. CSV-oracle equality, time-zone invariance, edge cases, DEF-03 fixed |
 | Schema integrity / 3NF / FK actions | **Ready** | 167 PASS. DB-10d awaits a decision |
 | Java JDBC layer | **Ready** | 89 / 89 tests, parameterised-only scan with negative control, no leaked connections or locks (R-X01/02), mutation check |
 | Notes placement | **Ready** | Decision documented (VR-33), privacy enforced (N-01…N-10) |
 | Virtual classes | **Ready** | Same entity, no rebuild (I-03, DB-13) |
-| **Submission as a whole** | **Not yet – 4 items, about 1 hour** | A-1 (apply to `akoma`), A-2 (commit), A-3 (declare improvement), A-4 (short rationale). A-5 done. None needs new code |
+| **Submission as a whole** | **Not yet – 2 items** | A-1 done (verified 23:38), A-2 done (commits `063f42b`, `7ab734f` + this one; push pending), A-5 done. **Left: A-3 declare the improvement, A-4 short rationale** (plus the A-6 decisions). None needs new code |
 
 **Bottom line.** The database and Java layer do what the brief demands, and Phase 9 found and fixed five real defects. The most serious,
 DEF-05, allowed cancelling after a class had started. A reviewer would most likely have probed DEF-01 and DEF-02 in the live review. What
