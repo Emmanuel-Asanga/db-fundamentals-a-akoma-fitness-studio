@@ -1,0 +1,472 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2120" height="1580" viewBox="0 0 2120 1580" font-family="Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<rect width="100%" height="100%" fill="#fff"/>
+<polyline points="1100,130 950,130" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1092.0" y1="137.0" x2="1092.0" y2="123.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1079.0" cy="130.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="964.0" y1="130.0" x2="950.0" y2="122.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="964.0" y1="130.0" x2="950.0" y2="130.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="964.0" y1="130.0" x2="950.0" y2="138.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="972.0" cy="130.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="785,860 785,312" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="778.0" y1="852.0" x2="792.0" y2="852.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="785.0" cy="839.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="785.0" y1="326.0" x2="793.0" y2="312.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="785.0" y1="326.0" x2="785.0" y2="312.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="785.0" y1="326.0" x2="777.0" y2="312.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="785.0" cy="334.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="1265,202 1265,280" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1272.0" y1="210.0" x2="1258.0" y2="210.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1272.0" y1="216.0" x2="1258.0" y2="216.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1258.0" y1="272.0" x2="1272.0" y2="272.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1265.0" cy="259.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="1265,358 1265,440" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1272.0" y1="366.0" x2="1258.0" y2="366.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1272.0" y1="372.0" x2="1258.0" y2="372.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1265.0" y1="426.0" x2="1257.0" y2="440.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1265.0" y1="426.0" x2="1265.0" y2="440.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1265.0" y1="426.0" x2="1273.0" y2="440.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1265.0" cy="418.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="1265,760 1265,860" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1272.0" y1="768.0" x2="1258.0" y2="768.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1272.0" y1="774.0" x2="1258.0" y2="774.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1265.0" y1="846.0" x2="1257.0" y2="860.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1265.0" y1="846.0" x2="1265.0" y2="860.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1265.0" y1="846.0" x2="1273.0" y2="860.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1265.0" cy="838.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="1540,690 1430,690" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1532.0" y1="697.0" x2="1532.0" y2="683.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1526.0" y1="697.0" x2="1526.0" y2="683.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="690.0" x2="1430.0" y2="682.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="690.0" x2="1430.0" y2="690.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="690.0" x2="1430.0" y2="698.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1452.0" cy="690.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="950,900 1100,900" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="958.0" y1="893.0" x2="958.0" y2="907.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="964.0" y1="893.0" x2="964.0" y2="907.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1086.0" y1="900.0" x2="1100.0" y2="908.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1086.0" y1="900.0" x2="1100.0" y2="900.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1086.0" y1="900.0" x2="1100.0" y2="892.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1078.0" cy="900.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="950,980 1100,980" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="958.0" y1="973.0" x2="958.0" y2="987.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="971.0" cy="980.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1086.0" y1="980.0" x2="1100.0" y2="988.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1086.0" y1="980.0" x2="1100.0" y2="980.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1086.0" y1="980.0" x2="1100.0" y2="972.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1078.0" cy="980.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="785,1026 785,1120" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="792.0" y1="1034.0" x2="778.0" y2="1034.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="792.0" y1="1040.0" x2="778.0" y2="1040.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="785.0" y1="1106.0" x2="777.0" y2="1120.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="785.0" y1="1106.0" x2="785.0" y2="1120.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="785.0" y1="1106.0" x2="793.0" y2="1120.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="785.0" cy="1098.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="620,900 510,900" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="612.0" y1="907.0" x2="612.0" y2="893.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="606.0" y1="907.0" x2="606.0" y2="893.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="524.0" y1="900.0" x2="510.0" y2="892.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="524.0" y1="900.0" x2="510.0" y2="900.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="524.0" y1="900.0" x2="510.0" y2="908.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="532.0" cy="900.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="345,1140 345,1048" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="338.0" y1="1132.0" x2="352.0" y2="1132.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="338.0" y1="1126.0" x2="352.0" y2="1126.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="345.0" y1="1062.0" x2="353.0" y2="1048.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="345.0" y1="1062.0" x2="345.0" y2="1048.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="345.0" y1="1062.0" x2="337.0" y2="1048.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="345.0" cy="1070.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="345,1284 345,1370" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="352.0" y1="1292.0" x2="338.0" y2="1292.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="352.0" y1="1298.0" x2="338.0" y2="1298.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="345.0" y1="1356.0" x2="337.0" y2="1370.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="345.0" y1="1356.0" x2="345.0" y2="1370.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="345.0" y1="1356.0" x2="353.0" y2="1370.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="338.0" y1="1350.0" x2="352.0" y2="1350.0" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="620,1180 550,1180 550,1340 720,1340 720,1308" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="612.0" y1="1187.0" x2="612.0" y2="1173.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="599.0" cy="1180.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="727.0" y1="1316.0" x2="713.0" y2="1316.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="720.0" cy="1329.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="1160,80 1160,40 140,40 140,960 180,960" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1153.0" y1="72.0" x2="1167.0" y2="72.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1153.0" y1="66.0" x2="1167.0" y2="66.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="166.0" y1="960.0" x2="180.0" y2="968.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="166.0" y1="960.0" x2="180.0" y2="960.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="166.0" y1="960.0" x2="180.0" y2="952.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="158.0" cy="960.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="1220,80 1220,20 110,20 110,1440 180,1440" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1213.0" y1="72.0" x2="1227.0" y2="72.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1213.0" y1="66.0" x2="1227.0" y2="66.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="166.0" y1="1440.0" x2="180.0" y2="1448.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="166.0" y1="1440.0" x2="180.0" y2="1440.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="166.0" y1="1440.0" x2="180.0" y2="1432.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="158.0" cy="1440.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="1430,95 2060,95 2060,1200 950,1200" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1438.0" y1="88.0" x2="1438.0" y2="102.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="88.0" x2="1444.0" y2="102.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="964.0" y1="1200.0" x2="950.0" y2="1192.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="964.0" y1="1200.0" x2="950.0" y2="1200.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="964.0" y1="1200.0" x2="950.0" y2="1208.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="972.0" cy="1200.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="1430,120 1980,120 1980,1080 1430,1080" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1438.0" y1="113.0" x2="1438.0" y2="127.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1451.0" cy="120.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="1080.0" x2="1430.0" y2="1072.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="1080.0" x2="1430.0" y2="1080.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="1080.0" x2="1430.0" y2="1088.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1452.0" cy="1080.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="1430,150 1620,150 1620,540 1430,540" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1438.0" y1="143.0" x2="1438.0" y2="157.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1451.0" cy="150.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="540.0" x2="1430.0" y2="532.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="540.0" x2="1430.0" y2="540.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="540.0" x2="1430.0" y2="548.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1452.0" cy="540.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<polyline points="1430,180 1530,180 1530,480 1430,480" fill="none" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1438.0" y1="173.0" x2="1438.0" y2="187.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="173.0" x2="1444.0" y2="187.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="480.0" x2="1430.0" y2="472.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="480.0" x2="1430.0" y2="480.0" stroke="#6B7389" stroke-width="1.3"/>
+<line x1="1444.0" y1="480.0" x2="1430.0" y2="488.0" stroke="#6B7389" stroke-width="1.3"/>
+<circle cx="1452.0" cy="480.0" r="5" fill="#fff" stroke="#6B7389" stroke-width="1.3"/>
+<rect x="1100" y="80" width="330" height="122" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="1100" y="80" width="330" height="34" fill="#EEF2FB" stroke="#000" stroke-width="1"/>
+<text x="1265.0" y="102" font-size="14" font-weight="bold" text-anchor="middle">STAFF</text>
+<text x="1108" y="129" font-size="11" font-weight="bold" fill="#33407A">PK</text>
+<text x="1158" y="129" font-size="12">staff_id</text>
+<text x="1420" y="129" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="136" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="151" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="151" font-size="12">full_name</text>
+<text x="1420" y="151" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="1108" y="173" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="173" font-size="12">role (owner, manager, front desk, system)</text>
+<text x="1420" y="173" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="180" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="195" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="195" font-size="12">is_active</text>
+<text x="1420" y="195" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100" y="280" width="330" height="78" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="1100" y="280" width="330" height="34" fill="#EEF2FB" stroke="#000" stroke-width="1"/>
+<text x="1265.0" y="302" font-size="14" font-weight="bold" text-anchor="middle">TRAINER</text>
+<text x="1108" y="329" font-size="11" font-weight="bold" fill="#33407A">PK, FK</text>
+<text x="1158" y="329" font-size="12">trainer_id (= staff_id)</text>
+<text x="1420" y="329" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="336" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="351" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="351" font-size="12">is_active</text>
+<text x="1420" y="351" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100" y="440" width="330" height="320" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="1100" y="440" width="330" height="34" fill="#FDF1DC" stroke="#000" stroke-width="1"/>
+<text x="1265.0" y="462" font-size="14" font-weight="bold" text-anchor="middle">CLASS_SESSION</text>
+<text x="1108" y="489" font-size="11" font-weight="bold" fill="#33407A">PK</text>
+<text x="1158" y="489" font-size="12">session_id</text>
+<text x="1420" y="489" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="496" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="511" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="1158" y="511" font-size="12">class_type_id</text>
+<text x="1420" y="511" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="1108" y="533" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="1158" y="533" font-size="12">trainer_id (no overlapping times)</text>
+<text x="1420" y="533" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="540" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="555" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="555" font-size="12">starts_at (with time zone)</text>
+<text x="1420" y="555" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="1108" y="577" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="577" font-size="12">ends_at (after starts_at)</text>
+<text x="1420" y="577" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="584" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="599" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="599" font-size="12">capacity (at least 1)</text>
+<text x="1420" y="599" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="1108" y="621" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="621" font-size="12">delivery_mode (in person / virtual)</text>
+<text x="1420" y="621" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="628" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="643" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="643" font-size="12">join_details (required if virtual)</text>
+<text x="1420" y="643" font-size="11" text-anchor="end" fill="#555">O</text>
+<text x="1108" y="665" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="665" font-size="12">status (scheduled / cancelled)</text>
+<text x="1420" y="665" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="672" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="687" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="687" font-size="12">cancelled_at</text>
+<text x="1420" y="687" font-size="11" text-anchor="end" fill="#555">O</text>
+<text x="1108" y="709" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="1158" y="709" font-size="12">cancelled_by_staff_id</text>
+<text x="1420" y="709" font-size="11" text-anchor="end" fill="#555">O</text>
+<rect x="1100.5" y="716" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="731" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="1158" y="731" font-size="12">created_by_staff_id</text>
+<text x="1420" y="731" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="1108" y="753" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="753" font-size="12">created_at</text>
+<text x="1420" y="753" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100" y="860" width="330" height="276" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="1100" y="860" width="330" height="34" fill="#FDF1DC" stroke="#000" stroke-width="1"/>
+<text x="1265.0" y="882" font-size="14" font-weight="bold" text-anchor="middle">BOOKING</text>
+<text x="1108" y="909" font-size="11" font-weight="bold" fill="#33407A">PK</text>
+<text x="1158" y="909" font-size="12">booking_id</text>
+<text x="1420" y="909" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="916" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="931" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="1158" y="931" font-size="12">member_id</text>
+<text x="1420" y="931" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="1108" y="953" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="1158" y="953" font-size="12">session_id (never changed)</text>
+<text x="1420" y="953" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="960" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="975" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="975" font-size="12">booked_at</text>
+<text x="1420" y="975" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="1108" y="997" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="1158" y="997" font-size="12">booked_by_staff_id</text>
+<text x="1420" y="997" font-size="11" text-anchor="end" fill="#555">O</text>
+<rect x="1100.5" y="1004" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="1019" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="1158" y="1019" font-size="12">booked_by_member_id</text>
+<text x="1420" y="1019" font-size="11" text-anchor="end" fill="#555">O</text>
+<text x="1108" y="1041" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="1041" font-size="12">status (booked / cancelled)</text>
+<text x="1420" y="1041" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1100.5" y="1048" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="1063" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1158" y="1063" font-size="12">cancelled_at</text>
+<text x="1420" y="1063" font-size="11" text-anchor="end" fill="#555">O</text>
+<text x="1108" y="1085" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="1158" y="1085" font-size="12">cancelled_by_staff_id</text>
+<text x="1420" y="1085" font-size="11" text-anchor="end" fill="#555">O</text>
+<rect x="1100.5" y="1092" width="329" height="22" fill="#F6F7FA"/>
+<text x="1108" y="1107" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="1158" y="1107" font-size="12">cancelled_by_member_id</text>
+<text x="1420" y="1107" font-size="11" text-anchor="end" fill="#555">O</text>
+<text x="1108" y="1129" font-size="11" font-weight="bold" fill="#33407A">UK</text>
+<text x="1158" y="1129" font-size="12">legacy_booking_id (CSV id)</text>
+<text x="1420" y="1129" font-size="11" text-anchor="end" fill="#555">O</text>
+<rect x="1540" y="620" width="330" height="144" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="1540" y="620" width="330" height="34" fill="#EEF2FB" stroke="#000" stroke-width="1"/>
+<text x="1705.0" y="642" font-size="14" font-weight="bold" text-anchor="middle">CLASS_TYPE</text>
+<text x="1548" y="669" font-size="11" font-weight="bold" fill="#33407A">PK</text>
+<text x="1598" y="669" font-size="12">class_type_id</text>
+<text x="1860" y="669" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="1540.5" y="676" width="329" height="22" fill="#F6F7FA"/>
+<text x="1548" y="691" font-size="11" font-weight="bold" fill="#33407A">UK</text>
+<text x="1598" y="691" font-size="12">name</text>
+<text x="1860" y="691" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="1548" y="713" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1598" y="713" font-size="12">description</text>
+<text x="1860" y="713" font-size="11" text-anchor="end" fill="#555">O</text>
+<rect x="1540.5" y="720" width="329" height="22" fill="#F6F7FA"/>
+<text x="1548" y="735" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1598" y="735" font-size="12">default_capacity</text>
+<text x="1860" y="735" font-size="11" text-anchor="end" fill="#555">O</text>
+<text x="1548" y="757" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="1598" y="757" font-size="12">default_duration_minutes</text>
+<text x="1860" y="757" font-size="11" text-anchor="end" fill="#555">O</text>
+<rect x="620" y="80" width="330" height="232" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="620" y="80" width="330" height="34" fill="#FDF1DC" stroke="#000" stroke-width="1"/>
+<text x="785.0" y="102" font-size="14" font-weight="bold" text-anchor="middle">AUDIT_LOG</text>
+<text x="628" y="129" font-size="11" font-weight="bold" fill="#33407A">PK</text>
+<text x="678" y="129" font-size="12">audit_id</text>
+<text x="940" y="129" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="620.5" y="136" width="329" height="22" fill="#F6F7FA"/>
+<text x="628" y="151" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="151" font-size="12">entity_name</text>
+<text x="940" y="151" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="628" y="173" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="173" font-size="12">record_id (no FK by design)</text>
+<text x="940" y="173" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="620.5" y="180" width="329" height="22" fill="#F6F7FA"/>
+<text x="628" y="195" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="195" font-size="12">action (insert / update / delete)</text>
+<text x="940" y="195" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="628" y="217" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="217" font-size="12">changed_at</text>
+<text x="940" y="217" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="620.5" y="224" width="329" height="22" fill="#F6F7FA"/>
+<text x="628" y="239" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="678" y="239" font-size="12">changed_by_staff_id</text>
+<text x="940" y="239" font-size="11" text-anchor="end" fill="#555">O</text>
+<text x="628" y="261" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="678" y="261" font-size="12">changed_by_member_id</text>
+<text x="940" y="261" font-size="11" text-anchor="end" fill="#555">O</text>
+<rect x="620.5" y="268" width="329" height="22" fill="#F6F7FA"/>
+<text x="628" y="283" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="283" font-size="12">old_values (never note content)</text>
+<text x="940" y="283" font-size="11" text-anchor="end" fill="#555">O</text>
+<text x="628" y="305" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="305" font-size="12">new_values</text>
+<text x="940" y="305" font-size="11" text-anchor="end" fill="#555">O</text>
+<rect x="620" y="860" width="330" height="166" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="620" y="860" width="330" height="34" fill="#EEF2FB" stroke="#000" stroke-width="1"/>
+<text x="785.0" y="882" font-size="14" font-weight="bold" text-anchor="middle">MEMBER</text>
+<text x="628" y="909" font-size="11" font-weight="bold" fill="#33407A">PK</text>
+<text x="678" y="909" font-size="12">member_id</text>
+<text x="940" y="909" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="620.5" y="916" width="329" height="22" fill="#F6F7FA"/>
+<text x="628" y="931" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="931" font-size="12">full_name</text>
+<text x="940" y="931" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="628" y="953" font-size="11" font-weight="bold" fill="#33407A">UK</text>
+<text x="678" y="953" font-size="12">email (unique ignoring case)</text>
+<text x="940" y="953" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="620.5" y="960" width="329" height="22" fill="#F6F7FA"/>
+<text x="628" y="975" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="975" font-size="12">phone</text>
+<text x="940" y="975" font-size="11" text-anchor="end" fill="#555">O</text>
+<text x="628" y="997" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="997" font-size="12">status (active / anonymised)</text>
+<text x="940" y="997" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="620.5" y="1004" width="329" height="22" fill="#F6F7FA"/>
+<text x="628" y="1019" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="1019" font-size="12">created_at</text>
+<text x="940" y="1019" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="620" y="1120" width="330" height="188" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="620" y="1120" width="330" height="34" fill="#EEF2FB" stroke="#000" stroke-width="1"/>
+<text x="785.0" y="1142" font-size="14" font-weight="bold" text-anchor="middle">MEMBER_NOTE</text>
+<text x="628" y="1169" font-size="11" font-weight="bold" fill="#33407A">PK</text>
+<text x="678" y="1169" font-size="12">note_id</text>
+<text x="940" y="1169" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="620.5" y="1176" width="329" height="22" fill="#F6F7FA"/>
+<text x="628" y="1191" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="678" y="1191" font-size="12">member_id</text>
+<text x="940" y="1191" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="628" y="1213" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="1213" font-size="12">category (health / preference / goal)</text>
+<text x="940" y="1213" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="620.5" y="1220" width="329" height="22" fill="#F6F7FA"/>
+<text x="628" y="1235" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="1235" font-size="12">content</text>
+<text x="940" y="1235" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="628" y="1257" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="678" y="1257" font-size="12">written_by_staff_id</text>
+<text x="940" y="1257" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="620.5" y="1264" width="329" height="22" fill="#F6F7FA"/>
+<text x="628" y="1279" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="678" y="1279" font-size="12">written_at</text>
+<text x="940" y="1279" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="628" y="1301" font-size="11" font-weight="bold" fill="#33407A">FK, UK</text>
+<text x="678" y="1301" font-size="12">supersedes_note_id</text>
+<text x="940" y="1301" font-size="11" text-anchor="end" fill="#555">O</text>
+<rect x="180" y="860" width="330" height="188" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="180" y="860" width="330" height="34" fill="#FDF1DC" stroke="#000" stroke-width="1"/>
+<text x="345.0" y="882" font-size="14" font-weight="bold" text-anchor="middle">MEMBERSHIP_PERIOD</text>
+<text x="188" y="909" font-size="11" font-weight="bold" fill="#33407A">PK</text>
+<text x="238" y="909" font-size="12">period_id</text>
+<text x="500" y="909" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="180.5" y="916" width="329" height="22" fill="#F6F7FA"/>
+<text x="188" y="931" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="238" y="931" font-size="12">member_id</text>
+<text x="500" y="931" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="188" y="953" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="238" y="953" font-size="12">plan_id</text>
+<text x="500" y="953" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="180.5" y="960" width="329" height="22" fill="#F6F7FA"/>
+<text x="188" y="975" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="238" y="975" font-size="12">start_date</text>
+<text x="500" y="975" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="188" y="997" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="238" y="997" font-size="12">end_date (exclusive; empty = current)</text>
+<text x="500" y="997" font-size="11" text-anchor="end" fill="#555">O</text>
+<rect x="180.5" y="1004" width="329" height="22" fill="#F6F7FA"/>
+<text x="188" y="1019" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="238" y="1019" font-size="12">recorded_by_staff_id</text>
+<text x="500" y="1019" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="188" y="1041" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="238" y="1041" font-size="12">recorded_at</text>
+<text x="500" y="1041" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="180" y="1140" width="330" height="144" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="180" y="1140" width="330" height="34" fill="#EEF2FB" stroke="#000" stroke-width="1"/>
+<text x="345.0" y="1162" font-size="14" font-weight="bold" text-anchor="middle">MEMBERSHIP_PLAN</text>
+<text x="188" y="1189" font-size="11" font-weight="bold" fill="#33407A">PK</text>
+<text x="238" y="1189" font-size="12">plan_id</text>
+<text x="500" y="1189" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="180.5" y="1196" width="329" height="22" fill="#F6F7FA"/>
+<text x="188" y="1211" font-size="11" font-weight="bold" fill="#33407A">UK</text>
+<text x="238" y="1211" font-size="12">plan_code</text>
+<text x="500" y="1211" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="188" y="1233" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="238" y="1233" font-size="12">plan_name</text>
+<text x="500" y="1233" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="180.5" y="1240" width="329" height="22" fill="#F6F7FA"/>
+<text x="188" y="1255" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="238" y="1255" font-size="12">billing_unit</text>
+<text x="500" y="1255" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="188" y="1277" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="238" y="1277" font-size="12">is_active</text>
+<text x="500" y="1277" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="180" y="1370" width="330" height="166" fill="#fff" stroke="#000" stroke-width="1"/>
+<rect x="180" y="1370" width="330" height="34" fill="#FDF1DC" stroke="#000" stroke-width="1"/>
+<text x="345.0" y="1392" font-size="14" font-weight="bold" text-anchor="middle">PLAN_PRICE</text>
+<text x="188" y="1419" font-size="11" font-weight="bold" fill="#33407A">PK</text>
+<text x="238" y="1419" font-size="12">plan_price_id</text>
+<text x="500" y="1419" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="180.5" y="1426" width="329" height="22" fill="#F6F7FA"/>
+<text x="188" y="1441" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="238" y="1441" font-size="12">plan_id</text>
+<text x="500" y="1441" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="188" y="1463" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="238" y="1463" font-size="12">amount_ghs (greater than 0)</text>
+<text x="500" y="1463" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="180.5" y="1470" width="329" height="22" fill="#F6F7FA"/>
+<text x="188" y="1485" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="238" y="1485" font-size="12">effective_from (no back-dating)</text>
+<text x="500" y="1485" font-size="11" text-anchor="end" fill="#555">M</text>
+<text x="188" y="1507" font-size="11" font-weight="bold" fill="#33407A">FK</text>
+<text x="238" y="1507" font-size="12">recorded_by_staff_id</text>
+<text x="500" y="1507" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="180.5" y="1514" width="329" height="22" fill="#F6F7FA"/>
+<text x="188" y="1529" font-size="11" font-weight="bold" fill="#33407A"></text>
+<text x="238" y="1529" font-size="12">recorded_at</text>
+<text x="500" y="1529" font-size="11" text-anchor="end" fill="#555">M</text>
+<rect x="988.0" y="108.0" width="74.0" height="18" fill="#fff"/>
+<text x="1025.0" y="121.0" font-size="12" fill="#444" text-anchor="middle">changed_by</text>
+<rect x="715.0" y="577.0" width="140.0" height="18" fill="#fff"/>
+<text x="785.0" y="590.0" font-size="12" fill="#444" text-anchor="middle">changed_by_member_id</text>
+<rect x="1191.7" y="232.0" width="146.6" height="18" fill="#fff"/>
+<text x="1265.0" y="245.0" font-size="12" fill="#444" text-anchor="middle">trainer_id = staff_id</text>
+<rect x="1228.0" y="390.0" width="74.0" height="18" fill="#fff"/>
+<text x="1265.0" y="403.0" font-size="12" fill="#444" text-anchor="middle">trainer_id</text>
+<rect x="1228.0" y="801.0" width="74.0" height="18" fill="#fff"/>
+<text x="1265.0" y="814.0" font-size="12" fill="#444" text-anchor="middle">session_id</text>
+<rect x="1438.1" y="668.0" width="93.8" height="18" fill="#fff"/>
+<text x="1485.0" y="681.0" font-size="12" fill="#444" text-anchor="middle">class_type_id</text>
+<rect x="991.3" y="878.0" width="67.4" height="18" fill="#fff"/>
+<text x="1025.0" y="891.0" font-size="12" fill="#444" text-anchor="middle">member_id</text>
+<rect x="958.3" y="958.0" width="133.4" height="18" fill="#fff"/>
+<text x="1025.0" y="971.0" font-size="12" fill="#444" text-anchor="middle">booked/cancelled_by</text>
+<rect x="751.3" y="1064.0" width="67.4" height="18" fill="#fff"/>
+<text x="785.0" y="1077.0" font-size="12" fill="#444" text-anchor="middle">member_id</text>
+<rect x="531.3" y="878.0" width="67.4" height="18" fill="#fff"/>
+<text x="565.0" y="891.0" font-size="12" fill="#444" text-anchor="middle">member_id</text>
+<rect x="317.9" y="1085.0" width="54.2" height="18" fill="#fff"/>
+<text x="345.0" y="1098.0" font-size="12" fill="#444" text-anchor="middle">plan_id</text>
+<rect x="317.9" y="1318.0" width="54.2" height="18" fill="#fff"/>
+<text x="345.0" y="1331.0" font-size="12" fill="#444" text-anchor="middle">plan_id</text>
+<rect x="513.0" y="1251" width="74.0" height="18" fill="#fff"/>
+<text x="550" y="1264" font-size="12" fill="#444" text-anchor="middle">supersedes</text>
+<rect x="70.0" y="511" width="140.0" height="18" fill="#fff"/>
+<text x="140" y="524" font-size="12" fill="#444" text-anchor="middle">recorded_by_staff_id</text>
+<rect x="40.0" y="1191" width="140.0" height="18" fill="#fff"/>
+<text x="110" y="1204" font-size="12" fill="#444" text-anchor="middle">recorded_by_staff_id</text>
+<rect x="1433.3" y="1191" width="133.4" height="18" fill="#fff"/>
+<text x="1500" y="1204" font-size="12" fill="#444" text-anchor="middle">written_by_staff_id</text>
+<rect x="1913.3" y="891" width="133.4" height="18" fill="#fff"/>
+<text x="1980" y="904" font-size="12" fill="#444" text-anchor="middle">booked/cancelled_by</text>
+<rect x="1576.4" y="391" width="87.2" height="18" fill="#fff"/>
+<text x="1620" y="404" font-size="12" fill="#444" text-anchor="middle">cancelled_by</text>
+<rect x="1493.0" y="291" width="74.0" height="18" fill="#fff"/>
+<text x="1530" y="304" font-size="12" fill="#444" text-anchor="middle">created_by</text>
+<rect x="1540" y="1340" width="520" height="150" fill="#fff" stroke="#bbb"/>
+<text x="1554" y="1364" font-size="13" font-weight="bold">Key</text>
+<text x="1554" y="1388" font-size="12">PK primary key · FK foreign key · UK unique · M mandatory · O optional</text>
+<rect x="1554" y="1400" width="34" height="20" fill="#EEF2FB" stroke="#000"/>
+<text x="1596" y="1415" font-size="12">Thing</text>
+<rect x="1690" y="1400" width="34" height="20" fill="#FDF1DC" stroke="#000"/>
+<text x="1732" y="1415" font-size="12">Event or historical record</text>
+<text x="1554" y="1442" font-size="12">Rules not drawable here (capacity, no overlaps, exactly one actor,</text>
+<text x="1554" y="1460" font-size="12">virtual needs join details) are listed in MODEL.md.</text>
+<text x="1554" y="1480" font-size="12">Room is not modelled (AMB-01). No data types until Phase 6.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTowYmQ3ODNkNy04YmE2LTQ5MzUtOTcwYy1kMGEzYzEwZGI1MDgAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaNoGcVG1TBnqaps3TKcuHyEAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphZTAxM2JmNy04MjcxLTRhNzYtOGM3Ny0xZjNlNWI1ODU0M2NscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoHq4O+avmc7OvyyEN7wffegAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggGAdK1VsNVWG8bcgv9F0Mz2XIzslG4TP3Ua3LgFV6czKkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaKQGB+nj3EnZ02meeDAssjgAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINnV5NOx9OZ5/YStAA7huBrTOYwfb3tMWY9NMv28lfOtZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GZMFZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjBiZDc4M2Q3LThiYTYtNDkzNS05NzBjLWQwYTNjMTBkYjUwOC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmI4YThmYWVhLWUyNjUtNDc0My04OWI5LTE2OTJjYzQ0ZjFiZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAYB0rVWw1VYbxtyC/0XQzPZcjOyUbhM/dRrcuAVXpzMqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggmS5hQjuroaTK1t1tr0dnae47Ms0h3wj1KrIPAam6kFWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg38A3baOknq32mhOcJqQwsyucrsWVGIA30EyruqQqB6p0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQNBiB0zhAWab2pFpod9OC3wsFYtU5kw8PICMleP0fIbjl6GWEL1Faj5iLbfPfJlFzMp2wbEVF0Z82OgWpJ/KvGs=</c2pa:manifest></metadata></svg>
