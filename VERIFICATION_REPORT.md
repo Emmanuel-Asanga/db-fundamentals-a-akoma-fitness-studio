@@ -957,6 +957,11 @@ E-07/E-08 must show "stamped".
 **Open action (owner):** apply `db/dev_changes/003_verification_defect_fixes.sql` (renamed from `003_phase9_defect_fixes.sql` at about 21:13) to `akoma` (backup first), then re-run Activity 8. E-D01
 must show 0 differences. Until then, **the fixes are verified on fresh and migrated test databases, not live in `akoma`.**
 
+#### 11.0.7 Activity 8 re-run 23:34 (`system_activity8_2026-12-11_2334.txt`, commit `063f42b`)
+
+Same result as 21:08: E-D01 **FAIL with the same 13 differences** (the fixes are not in `akoma`). N/E 17 PASS + E-06 REVIEW, E-07/E-08 PASS,
+Java 6 / 6, R-X01/02 PASS. This contradicts the 21:14 report that `003` was applied, and the log is the evidence: A-1 stays open.
+
 ### OBS-20 (new, Low) – Phase 6 check A1 has hard-coded row counts for the real database
 
 `db/tests/verify/90_akoma_readonly.sql` expects `members 12, sessions 21`. The real `akoma` has 13 and 22 since 19:18. That is the Phase 8
@@ -1066,7 +1071,7 @@ E-D01 did) will report differences that are not real. Suggested correction (opti
 
 | # | Item | Why it matters | Effort |
 |---|---|---|---|
-| A-1 | **Apply `db/dev_changes/003_verification_defect_fixes.sql` to `akoma`** (backup first, full-path commands in the conversation), then re-run Activity 8. E-D01 must show 0 differences. **Status 21:14: owner reports it applied; not yet confirmed by a log** (no Activity 8 run since 21:08) | Until then the live database still has DEF-01, DEF-02 and DEF-05 (§11.0.6). A live-review demo on `akoma` would show the old behaviour | 2 min |
+| A-1 | **Apply `db/dev_changes/003_verification_defect_fixes.sql` to `akoma`** (backup first, full-path commands in the conversation), then re-run Activity 8. E-D01 must show 0 differences. **Status 23:35: NOT applied.** The owner reported it applied at 21:14, but the Activity 8 re-run at 23:34 (`system_activity8_2026-12-11_2334.txt`, commit `063f42b`) still shows the same 13 differences, read directly from `akoma`. The script is all-or-nothing, so it did not run against `akoma` or it rolled back. Needs the psql output of the apply step | Until then the live database still has DEF-01, DEF-02 and DEF-05 (§11.0.6). A live-review demo on `akoma` would show the old behaviour | 2 min |
 | A-2 | **Commit** the Phase 8/9 work (OBS-02 / VR-52): verification report, `db/tests/system/`, fixes, change script, logs. **Never** `java/.env` or the backup dump | The submission is a repository link: uncommitted work does not exist for the reviewer | 5 min |
 | A-3 | **Declare the one improvement beyond the brief** (OBS-05 / VR-50, 10 % of the grade) in the README, with its business value. Candidates already built and tested: (a) indexes with measured plans (`19_indexes.sql`, Phase 6 index test); (b) audit log with privacy rules; (c) the Phase 9 accountability rules (DEF-02) + trainer-deactivation guard. Your choice: you will defend it | Not declarable on your behalf: it is graded judgement | 15 min |
 | A-4 | **Short design rationale** (OBS-13 / VR-51): one page linking MODEL.md §10–§12, and README item 5 pointing to it | Rubric 17 %. The reviewer should not have to find it in a 560-line model | 30 min |
