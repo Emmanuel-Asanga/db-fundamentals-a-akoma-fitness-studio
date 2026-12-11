@@ -1,0 +1,177 @@
+-- =====================================================================
+-- 16_history_rules.sql   (Activity 5 - history is never lost)
+--
+--   membership_period  PLN-04  end_date set once (correction: owner/manager only, AMB-33)
+--                      AMB-35  no new period before the member's latest start
+--                              (legacy import exempt)
+--                      only end_date may ever change; never deleted
+--   plan_price         PLN-07/12  never edited, never deleted, no back-dating
+--                              (legacy import exempt); recorded_at set by the DB
+--   booking, class_session, member   never deleted (cancel / anonymise instead)
+--   class_session      a cancelled session is final
+--   member             an anonymised member is final
+--   member_note        append-only (corrections are new notes); deletion stays
+--                      possible for retention, controlled by privileges (script 18)
+-- SQLSTATE: AK006 history change refused, AK007 price change refused,
+--           AK009 delete refused, AK003 cancelled session change refused.
+-- =====================================================================
+BEGIN;
+
+-- ---------------- generic: refuse DELETE ----------------
+CREATE FUNCTION akoma.trg_refuse_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION '% rows are history and are never deleted: %', TG_TABLE_NAME, TG_ARGV[0]
+        USING ERRCODE = 'AK009';
+END;
+$$;
+
+CREATE TRIGGER trg_booking_no_delete           BEFORE DELETE ON akoma.booking
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('cancel the booking instead');
+CREATE TRIGGER trg_class_session_no_delete     BEFORE DELETE ON akoma.class_session
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('cancel the session instead');
+CREATE TRIGGER trg_member_no_delete            BEFORE DELETE ON akoma.member
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('anonymise the member instead');
+CREATE TRIGGER trg_membership_period_no_delete BEFORE DELETE ON akoma.membership_period
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('close the period instead');
+CREATE TRIGGER trg_plan_price_no_delete        BEFORE DELETE ON akoma.plan_price
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('add a new price row instead');
+
+-- ---------------- membership_period ----------------
+CREATE FUNCTION akoma.trg_membership_period_rules()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_latest     date;
+    v_actor_role text;
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        NEW.recorded_at := now();   -- when it was recorded is the database's fact
+        IF NOT akoma.is_legacy_import_staff(NEW.recorded_by_staff_id) THEN
+            SELECT max(start_date) INTO v_latest
+            FROM   akoma.membership_period WHERE member_id = NEW.member_id;
+            IF v_latest IS NOT NULL AND NEW.start_date < v_latest THEN
+                RAISE EXCEPTION 'A period for member % cannot start on %: history already exists from %. Plan changes can only be back-dated to the start of the current period (AMB-35).',
+                    NEW.member_id, NEW.start_date, v_latest
+                    USING ERRCODE = 'AK006';
+            END IF;
+        END IF;
+        RETURN NEW;
+    END IF;
+
+    -- UPDATE: only end_date may change.
+    IF NEW.member_id            IS DISTINCT FROM OLD.member_id
+    OR NEW.plan_id              IS DISTINCT FROM OLD.plan_id
+    OR NEW.start_date           IS DISTINCT FROM OLD.start_date
+    OR NEW.recorded_by_staff_id IS DISTINCT FROM OLD.recorded_by_staff_id
+    OR NEW.recorded_at          IS DISTINCT FROM OLD.recorded_at THEN
+        RAISE EXCEPTION 'Membership period %: only end_date may change; record a new period instead', OLD.period_id
+            USING ERRCODE = 'AK006';
+    END IF;
+
+    -- PLN-04: end_date is set once (from empty). Correcting a set end date is
+    -- an owner/manager action (AMB-33); the audit log records who did it.
+    IF OLD.end_date IS NOT NULL AND NEW.end_date IS DISTINCT FROM OLD.end_date THEN
+        SELECT role INTO v_actor_role FROM akoma.staff WHERE staff_id = akoma.current_actor_staff_id();
+        IF v_actor_role IS NULL OR v_actor_role NOT IN ('owner', 'manager') THEN
+            RAISE EXCEPTION 'Membership period % already ended on %; only an owner or manager may correct it',
+                OLD.period_id, OLD.end_date
+                USING ERRCODE = 'AK006';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_membership_period_rules
+    BEFORE INSERT OR UPDATE ON akoma.membership_period
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_membership_period_rules();
+
+-- ---------------- plan_price ----------------
+CREATE FUNCTION akoma.trg_plan_price_rules()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        RAISE EXCEPTION 'Plan price % is history and cannot be edited; add a new price with a new effective_from', OLD.plan_price_id
+            USING ERRCODE = 'AK007';
+    END IF;
+
+    NEW.recorded_at := now();
+    -- PLN-12 / AMB-38: a back-dated price would silently change "the price on a past date".
+    IF NEW.effective_from < current_date AND NOT akoma.is_legacy_import_staff(NEW.recorded_by_staff_id) THEN
+        RAISE EXCEPTION 'A price cannot take effect in the past (% is before today, %)', NEW.effective_from, current_date
+            USING ERRCODE = 'AK007';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_plan_price_rules
+    BEFORE INSERT OR UPDATE ON akoma.plan_price
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_plan_price_rules();
+
+-- ---------------- class_session: cancelled is final ----------------
+CREATE FUNCTION akoma.trg_class_session_rules()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF OLD.status = 'cancelled' THEN
+        RAISE EXCEPTION 'Session % is cancelled and cannot be changed; schedule a new session instead', OLD.session_id
+            USING ERRCODE = 'AK003';
+    END IF;
+    IF NEW.created_by_staff_id IS DISTINCT FROM OLD.created_by_staff_id
+    OR NEW.created_at          IS DISTINCT FROM OLD.created_at THEN
+        RAISE EXCEPTION 'Session %: who created it, and when, cannot change', OLD.session_id
+            USING ERRCODE = 'AK003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_class_session_rules
+    BEFORE UPDATE ON akoma.class_session
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_class_session_rules();
+
+-- ---------------- member: anonymised is final ----------------
+CREATE FUNCTION akoma.trg_member_rules()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF OLD.status = 'anonymised' THEN
+        RAISE EXCEPTION 'Member % is anonymised and cannot be changed', OLD.member_id
+            USING ERRCODE = 'AK006';
+    END IF;
+    IF NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+        RAISE EXCEPTION 'Member %: created_at cannot change', OLD.member_id USING ERRCODE = 'AK006';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_member_rules
+    BEFORE UPDATE ON akoma.member
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_member_rules();
+
+-- ---------------- member_note: append-only ----------------
+CREATE FUNCTION akoma.trg_member_note_append_only()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'Member note % cannot be edited; write a new note that supersedes it', OLD.note_id
+        USING ERRCODE = 'AK006';
+END;
+$$;
+
+CREATE TRIGGER trg_member_note_append_only
+    BEFORE UPDATE ON akoma_private.member_note
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_member_note_append_only();
+
+COMMIT;
