@@ -38,3 +38,15 @@ See the lab brief for the full list. In short:
    update and delete and a small runnable demo. Every query must use parameters: never
    build SQL by pasting values into a string.
 5. Your design rationale and one improvement beyond the brief.
+
+## Project work (this repository)
+
+| Phase | Document |
+|---|---|
+| 1 Requirements | [`REQUIREMENTS.md`](REQUIREMENTS.md) |
+| 2 Reconnaissance | [`RECONNAISSANCE.md`](RECONNAISSANCE.md) |
+| 3 Baseline investigation | [`BASELINE_INVESTIGATION.md`](BASELINE_INVESTIGATION.md) |
+| 4 Root cause and business rules | [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](ROOT_CAUSE_AND_BUSINESS_RULES.md) |
+| 5 Data model, ERDs, ambiguity log | [`MODEL.md`](MODEL.md), [`erd/`](erd/) |
+| 6 Physical database | [`db/README.md`](db/README.md) (setup, run order, verification), [`IMPLEMENTATION_NOTES.md`](IMPLEMENTATION_NOTES.md) |
+

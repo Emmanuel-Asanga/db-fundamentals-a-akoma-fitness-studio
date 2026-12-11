@@ -1,0 +1,139 @@
+# Akoma Fitness Studio - Database (Phase 6)
+
+PostgreSQL implementation of the data model in [`../MODEL.md`](../MODEL.md).
+Design decisions, evidence and deviations: [`../IMPLEMENTATION_NOTES.md`](../IMPLEMENTATION_NOTES.md).
+Latest verification result: [`tests/results/verification_2026-12-11_1713.txt`](tests/results/verification_2026-12-11_1713.txt) (15/15 PASS).
+
+## 1. Requirements
+
+- PostgreSQL 13 or later (built and verified on **PostgreSQL 18**). The `btree_gist` extension ships with the standard installers.
+- `psql` (included with PostgreSQL). On Windows it is in `C:\Program Files\PostgreSQL\<version>\bin`.
+- A superuser (e.g. `postgres`) for setup: the scripts create server roles and the seed acts as the *Legacy import* identity,
+  which only an administrator may do.
+- Run every command **from the repository root** (the seed reads `data/*.csv` by relative path).
+
+To avoid typing the password for every command, set it for the current PowerShell window only (never in a file):
+
+```powershell
+$env:PGPASSWORD = Read-Host "postgres password" -MaskInput      # PowerShell 7
+# Windows PowerShell 5.1: run the commands and type the password when asked
+```
+
+## 2. Set up from scratch
+
+```powershell
+# 1. Create the database
+psql -U postgres -c "CREATE DATABASE akoma;"
+
+# 2. Build the schema (19 scripts, each in its own transaction)
+psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/schema/00_build_all.sql
+
+# 3. Seed - DRY RUN first: loads, runs checks C1-C11, then rolls everything back
+psql -U postgres -d akoma -v fixtures=true -f db/seed/run_seed.sql
+
+# 4. Seed - for real (only after the dry run shows all PASS)
+psql -U postgres -d akoma -v commit=true -v fixtures=true -f db/seed/run_seed.sql
+```
+
+- `fixtures=true` also loads two rows labelled **TEST FIXTURE** (a session nobody booked, a member who never booked) so the
+  "no activity" business questions have something to show. Leave it out for CSV data only.
+- **Seeded rows cannot be deleted afterwards** (history is never deleted). To start again, drop and recreate the whole database:
+  `psql -U postgres -c "DROP DATABASE akoma;"` - this permanently removes **everything** in `akoma`.
+
+### Login for the Java application
+
+The scripts create permission groups but no login users or passwords (no secrets in the repository). Create the login once,
+typing the password interactively:
+
+```powershell
+psql -U postgres -d akoma
+```
+```sql
+CREATE ROLE akoma_java LOGIN;
+\password akoma_java
+GRANT akoma_app_role TO akoma_java;
+-- only for staff who may read health notes:
+-- GRANT akoma_notes_role TO <login>;
+```
+
+## 3. Verify
+
+```powershell
+powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1     # about 1-2 minutes
+powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1 -SkipIndexTest   # faster
+```
+
+Builds a **throw-away** database `akoma_verify` from these scripts, seeds it, runs the full suite (structure, valid/invalid
+rows, referential actions, capacity, a real two-connection race for the last place, history, audit, privileges, index plans),
+drops it, then runs **read-only** checks on `akoma`. Output: `db/tests/results/verification_<timestamp>.txt`.
+`akoma_verify` is the only database the script drops.
+
+## 4. Using the database from an application
+
+| Rule | What the application must do |
+|---|---|
+| Every change needs an identifiable actor (AUD-08) | Use a transaction (autocommit **off**) and first call `SELECT akoma.set_actor_staff(:staff_id)` or `SELECT akoma.set_actor_member(:member_id)`. The setting ends with the transaction. |
+| Isolation level | READ COMMITTED (default) or SERIALIZABLE. REPEATABLE READ is refused for bookings (AK005). |
+| Nothing is deleted | Cancel bookings and sessions, anonymise members, close plan periods, add new prices. The app role has no DELETE right. |
+| Booking time | Set by the database (`booked_at = now()`); a value sent by the client is replaced. |
+| Plan change | One transaction: `UPDATE ... SET end_date = D` on the open period, then `INSERT` the new period starting `D`. |
+
+Error codes raised by the business rules (catch them by SQLSTATE, e.g. `SQLException.getSQLState()` in Java):
+
+| SQLSTATE | Meaning |
+|---|---|
+| `AK001` | Session full |
+| `AK002` | Session cancelled or already started; cancellation after start |
+| `AK003` | Booking moved, edited or revived; cancelled session changed |
+| `AK004` | Capacity lowered below active bookings |
+| `AK005` | Unsafe isolation level (REPEATABLE READ) |
+| `AK006` | History change refused (plan period, anonymised member, note edit) |
+| `AK007` | Price edited or back-dated |
+| `AK008` | No identifiable actor / not allowed to act as the system identity |
+| `AK009` | Delete of history refused; audit log change refused |
+
+Standard codes you will also see: `23505` unique, `23514` check, `23503` foreign key, `23P01` overlap (exclusion),
+`23001` RESTRICT, `42501` permission denied.
+
+## 5. Files and run order
+
+```
+db/
+  schema/                     run in this order (00_build_all.sql does it)
+    00_build_all.sql          runs 01-19
+    01_extensions_and_schemas btree_gist; schemas akoma, akoma_private; database time zone Africa/Accra
+    02_staff .. 12_member_note  the 11 tables of the model: keys, FKs (RESTRICT), CHECK/UNIQUE/EXCLUDE rules
+    13_booking_rules          triggers: capacity (lock session + count), booking/cancellation window, one-way status
+    14_roles                  akoma_admin, akoma_app_role, akoma_notes_role (server-wide, created if missing)
+    15_actor_context          set_actor_staff / set_actor_member; legacy-import check
+    16_history_rules          never delete history; period end set once; no back-dated prices; final states
+    17_audit                  audit trigger on 10 tables; audit log append-only; bootstraps the "Legacy import" row
+    18_privileges             least privilege for the roles
+    19_indexes                4 indexes justified by queries (Activity 6)
+  seed/
+    run_seed.sql              one transaction; dry run by default; -v commit=true / -v fixtures=true
+    01..06                    staging (raw CSV as text), reference data, members + plan history, sessions,
+                              bookings (each offered to the DB, outcome logged), notes
+    90_test_fixtures.sql      optional labelled TEST rows
+    99_seed_checks.sql        C1-C11 assertions; failure = nothing committed
+  tests/
+    run_verification.ps1      final suite (section 3)
+    verify/                   01 catalogue, 02 constraints and keys, 03 race result, 90 read-only checks on akoma
+    13_*, 18_*, 19_*          rule, history/audit/privilege and index tests (used by the suite)
+    03_* .. 12_*, 13_concurrency_*.sql, run_concurrency_test.ps1
+                              per-stage tests kept as evidence of each build step; some no longer run against
+                              the finished schema by design (see notes sec. 5.4); the race now runs inside
+                              run_verification.ps1
+    results/                  saved verification output
+  dev_changes/                one-off fixes for databases built BEFORE the fix; NOT needed for a fresh build
+```
+
+## 6. Troubleshooting
+
+| Message | Cause / fix |
+|---|---|
+| `psql is not recognized` | Add PostgreSQL's `bin` folder to PATH, or use the full path to `psql.exe` |
+| `fe_sendauth: no password supplied` | The password prompt was left empty; nothing ran - run the command again |
+| `schema "legacy" already exists` | The seed is already loaded (protects against a double load) |
+| `AK008 No identifiable actor` | Call `akoma.set_actor_staff(...)` in the same transaction first |
+| `running scripts is disabled on this system` | Use `powershell -ExecutionPolicy Bypass -File ...` (affects only that run) |
