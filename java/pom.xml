@@ -15,7 +15,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Class run by "mvn exec:java"; override with -Dexec.mainClass=... -->
-        <exec.mainClass>com.akoma.fitness.demo.ConnectionCheck</exec.mainClass>
+        <exec.mainClass>com.akoma.fitness.demo.DaoDemo</exec.mainClass>
     </properties>
 
     <dependencyManagement>

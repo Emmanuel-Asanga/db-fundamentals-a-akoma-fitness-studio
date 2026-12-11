@@ -1,0 +1,45 @@
+=== Akoma Fitness Studio - Phase 8 DAO demo, run 20261211-191847 ===
+Database: DatabaseConfig[url=jdbc:postgresql://localhost:5432/akoma, user=akoma_java, password=****]
+Acting staff id 65, trainer id 67, class type id 24
+
+--- MEMBER  (delete = anonymise) ---
+M1 CREATE                                        id=633 name='DEMO Phase 8 run 20261211-191847' email=demo.20261211-191847@akoma.test phone=0244000000 status=ACTIVE created=2026-12-11 19:18 GMT
+                                                 CHECK OK: database generated id and created_at
+M2 READ by id                                    id=633 name='DEMO Phase 8 run 20261211-191847' email=demo.20261211-191847@akoma.test phone=0244000000 status=ACTIVE created=2026-12-11 19:18 GMT
+                                                 CHECK OK: row read back equals row created
+M3 UPDATE name and phone                         returned true
+                                                 CHECK OK: update found the row
+M4 READ after update                             id=633 name='DEMO Phase 8 run 20261211-191847 (updated)' email=demo.20261211-191847@akoma.test phone=+233244111222 status=ACTIVE created=2026-12-11 19:18 GMT
+                                                 CHECK OK: stored values equal the update
+M5 DELETE (anonymise)                            returned true
+M6 READ after anonymise                          id=633 name='Anonymised member' email=null phone=null status=ANONYMISED created=2026-12-11 19:18 GMT
+                                                 CHECK OK: personal details removed, row kept
+M7 READ unknown id                               Optional.empty
+                                                 CHECK OK: missing record gives Optional.empty
+M8 CREATE invalid email                          refused, SQLSTATE 23514 - rolled back, nothing saved
+
+--- CLASS SESSION  (delete = cancel) ---
+S1 CREATE in person                              id=2141 2027-12-11 19:00 GMT -> 20:00 GMT cap=10 IN_PERSON status=SCHEDULED
+S2 READ by id                                    id=2141 2027-12-11 19:00 GMT -> 20:00 GMT cap=10 IN_PERSON status=SCHEDULED
+                                                 CHECK OK: row read back equals row created
+S3 UPDATE: +1 hour, capacity 12, now virtual     returned true
+                                                 CHECK OK: update found the row
+S4 READ after update                             id=2141 2027-12-11 20:00 GMT -> 21:00 GMT cap=12 VIRTUAL join=https://meet.example/akoma-demo-20261211-191847 status=SCHEDULED
+                                                 CHECK OK: stored values equal the update
+S5 READ many: sessions starting in a 2-hour window 1 found
+                                                 CHECK OK: window contains the demo session
+S6 DELETE (cancel)                               returned true
+S7 READ after cancel                             id=2141 2027-12-11 20:00 GMT -> 21:00 GMT cap=12 VIRTUAL join=https://meet.example/akoma-demo-20261211-191847 status=CANCELLED cancelled 2026-12-11 19:18 GMT by staff 65
+                                                 CHECK OK: who and when recorded, row kept
+S8 READ unknown id                               Optional.empty
+                                                 CHECK OK: missing record gives Optional.empty
+
+--- AUDIT TRAIL written by the database for these two rows ---
+  member        633    insert by staff 65 at 2026-12-11 19:18 GMT
+  member        633    update by staff 65 at 2026-12-11 19:18 GMT
+  member        633    update by staff 65 at 2026-12-11 19:18 GMT
+  class_session 2141   insert by staff 65 at 2026-12-11 19:18 GMT
+  class_session 2141   update by staff 65 at 2026-12-11 19:18 GMT
+  class_session 2141   update by staff 65 at 2026-12-11 19:18 GMT
+
+RESULT: DEMO COMPLETED - all checks passed
