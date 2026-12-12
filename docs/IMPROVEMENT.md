@@ -29,7 +29,7 @@ improvement.
 
 ## 2. Why this improvement was chosen
 
-Other candidates were considered (`VERIFICATION_REPORT.md` §12.1, A-3):
+Other candidates were considered (`process/VERIFICATION_REPORT.md` §12.1, A-3):
 
 | Candidate | Why it was not chosen as *the* improvement |
 |---|---|
@@ -126,7 +126,7 @@ blank.
 | **AR-01…07:** reports | 7 | **Exact** values from both reports: places lost in a full class, the follow-up flags, and members and classes with **no** activity still listed |
 | **AX-01…03:** nothing else changed | 3 | A checked-in member still holds their place (4 of 4). All 93 migrated bookings are "not recorded". The booking rules are unchanged |
 
-**Results** (PostgreSQL 18.7, `VERIFICATION_REPORT.md` §11A–§11B):
+**Results** (PostgreSQL 18.7, `process/VERIFICATION_REPORT.md` §11A–§11B):
 - **49 / 49 PASS** on a fresh build, and **49 / 49** again on a database migrated with `004`.
 - **Mutation check (scratch PostgreSQL 16 run only, so a prediction, not evidence):** each of the 7 rule triggers was disabled in
   turn, and every one made at least one test fail. This was not repeated on PostgreSQL 18.

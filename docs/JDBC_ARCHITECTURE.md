@@ -1,7 +1,7 @@
 # Java JDBC data-access layer – architecture
 
 This document explains **how and why** the Java layer is built the way it is. To set it up, run it, and see the saved evidence, use
-[`java/README.md`](../java/README.md). The test results are in [`VERIFICATION_REPORT.md`](../VERIFICATION_REPORT.md) §8–§9.
+[`java/README.md`](../java/README.md). The test results are in [`VERIFICATION_REPORT.md`](process/VERIFICATION_REPORT.md) §8–§9.
 
 **Scope.** The brief asks for full create, read, update and delete for **two entities**, using parameterised queries only, handling
 resources safely, with a runnable demo. The layer covers **`Member`** and **`ClassSession`**. It is plain Java 21 with the PostgreSQL JDBC
@@ -289,7 +289,7 @@ then the `PreparedStatement`, then the `Connection`. Both mistakes are therefore
 
 **Evidence.** Phase 8 tests T03–T05. Phase 9 `ResourceManagementTest`, 11 tests, checked after each scenario that no extra connection was
 open and no lock was held (R-X01/02). A mutation check, run on a scratch copy only, confirmed these tests fail if a close is removed
-(`VERIFICATION_REPORT.md` §8A).
+(`process/VERIFICATION_REPORT.md` §8A).
 
 ## 11. Test evidence
 

@@ -1,9 +1,9 @@
 # Testing and verification – summary
 
 This is the short guide to how the Akoma system was tested, and what the evidence shows. The full record is
-[`VERIFICATION_REPORT.md`](../VERIFICATION_REPORT.md): test designs, predictions made before each run, every result, and every defect
+[`VERIFICATION_REPORT.md`](process/VERIFICATION_REPORT.md): test designs, predictions made before each run, every result, and every defect
 with its investigation. Each section below links to the relevant part. All results come from saved logs in
-[`db/tests/results/`](../db/tests/results/). Nothing here is claimed without a log.
+[`db/tests/results/`](../db/tests/results). Nothing here is claimed without a log.
 
 ---
 
@@ -48,15 +48,15 @@ overturn it. None of them was made by the business.
 
 ## 3. Overall status
 
-**52 requirements: 52 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 0 NEEDS REVIEW** (`VERIFICATION_REPORT.md` §3, latest totals).
+**52 requirements: 52 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 0 NEEDS REVIEW** (`process/VERIFICATION_REPORT.md` §3, latest totals).
 
 Over time: 39 PASS and 4 FAIL after the first Phase 9 runs, then 47 PASS after the defect fixes, 50 after the improvement and owner
 decisions, 51 after the design rationale, and 52 once the work was merged into `main` (VR-52, PRs #4 and #5).
 
 ## 4. Requirements traceability
 
-Requirement sources: `REQUIREMENTS.md` (FR, NFR, BR, TC, DL) and the rules in `MODEL.md`. The full matrix, with implementation and
-evidence for each row, is `VERIFICATION_REPORT.md` §3.
+Requirement sources: `process/REQUIREMENTS.md` (FR, NFR, BR, TC, DL) and the rules in `MODEL.md`. The full matrix, with implementation and
+evidence for each row, is `process/VERIFICATION_REPORT.md` §3.
 
 | Area | Requirements | Main tests | Status |
 |---|---|---|---|
@@ -70,11 +70,11 @@ evidence for each row, is `VERIFICATION_REPORT.md` §3.
 
 **A note on older evidence rows.** Some rows quote counts from before attendance was added: "11 tables" (VR-02), "21 FKs" (VR-04) and
 "20 RESTRICT + 1 NO ACTION" (VR-05). When attendance added 2 tables and 5 foreign keys, those test expectations were updated to
-**13 tables, 26 FKs, 43 triggers**, each change commented in the test file, and they passed again (`VERIFICATION_REPORT.md` §11A).
+**13 tables, 26 FKs, 43 triggers**, each change commented in the test file, and they passed again (`process/VERIFICATION_REPORT.md` §11A).
 
 ## 5. Results by area
 
-### 5.1 Database integrity (`VERIFICATION_REPORT.md` §4)
+### 5.1 Database integrity (`process/VERIFICATION_REPORT.md` §4)
 
 - **Build and seed from scratch.** Passed. The seed checks C1–C11 all pass (C12, added before submission, too). CSV booking 94 is refused with **AK001** (over capacity)
   and booking 95 with **23505** (duplicate). Both are kept in the `legacy` schema.
@@ -177,7 +177,7 @@ How each query works: [`SQL_QUERIES.md`](SQL_QUERIES.md).
 
 **Getting the fixes into the real database.** All five fixes are in the build scripts. For the existing `akoma`,
 `db/dev_changes/003_verification_defect_fixes.sql` was rehearsed (0 differences, second run refused), then applied. Activity 8 confirmed
-the real database then matched a fresh build (`VERIFICATION_REPORT.md` §11.0.9).
+the real database then matched a fresh build (`process/VERIFICATION_REPORT.md` §11.0.9).
 
 **Test-tooling faults.** These were faults in the test scripts, not in the product. They are logged so that no FAIL is left unexplained:
 
@@ -188,7 +188,7 @@ the real database then matched a fresh build (`VERIFICATION_REPORT.md` §11.0.9)
 | TD-03 | The `004` rehearsal ran against a commit that already contained `004` | The runner now reports that part as SKIPPED, pointing to the valid rehearsal run |
 
 **Changes to test expectations.** An expectation was changed only when an **owner decision changed the requirement**, never to make a
-failing test pass. Each change is commented in its file (`VERIFICATION_REPORT.md` §11.0.2, §11A).
+failing test pass. Each change is commented in its file (`process/VERIFICATION_REPORT.md` §11.0.2, §11A).
 
 **Decisions I took during testing** ("owner decisions", see §2):
 - **OBS-15:** naming another *active* staff member on a row is allowed.
@@ -200,7 +200,7 @@ failing test pass. Each change is commented in its file (`VERIFICATION_REPORT.md
 
 ## 7. Known issues and what was not tested
 
-**Open observations** (none is a defect, and each is recorded in `VERIFICATION_REPORT.md`):
+**Open observations** (none is a defect, and each is recorded in `process/VERIFICATION_REPORT.md`):
 
 | ID | Observation | Impact |
 |---|---|---|
@@ -308,3 +308,26 @@ refused, and the new suite passing on the migrated copy. The Activity 5 query su
 on PostgreSQL 16 with identical answers. Java main sources compile (`javac --release 21`); only comments changed in Java.
 **Still to run on PostgreSQL 18 (Windows):** apply `007` to `akoma`, then `run_attendance.ps1`, which now includes the new suite and the
 94 Java tests.
+
+## 11. Grading-review fixes (2026-12-12)
+
+What changed, in plain words, and the test that covers each change. The decisions are in `MODEL.md` §17.
+
+| Change | Rule | Tests |
+|---|---|---|
+| Rooms (AMB-01) | A room is never booked twice; a virtual class has no room; an inactive room can't be used, and a room in use can't be deactivated (AK010); a used room can't be deleted | `12_review_fixes_tests.sql` RM-a…RM-o |
+| Plan to book (PLN-09, AMB-15) | A member needs a plan on the booking day, in studio time (AK012). The legacy import is exempt | BR-a…BR-f, BR-n |
+| No overlapping bookings (AMB-46) | A member can't hold two classes that overlap, in person or virtual (AK013), also when a class is moved. Back-to-back is fine; a cancelled booking or class frees the time | BR-g…BR-m, BR-o |
+| Member delete (AMB-47) | A member with no booking, plan, note or recorded action may be deleted, and the delete is audited; anyone else gets AK009 | MD-a…MD-g; Java M18–M21 and J-D02 |
+| Q2 rule (AMB-48) | Q2 counts only classes that went ahead, like Q3 | `05_queries_verdicts.sql` BQ-02d; edge scenario S1 in `sql/tests/business_queries_edge_cases.sql` |
+| Existing databases | `db/dev_changes/008_review_fixes.sql` brings a database built before these fixes to the same state as a fresh build | `run_presubmission.sh` step 6: fingerprint against a fresh build, a second run refused, then `12_` on the migrated copy |
+| PostgreSQL 17 | Build, seed, every SQL suite and all Java tests | `.github/workflows/ci.yml` |
+
+Existing suites were updated where the new rules changed what is valid: members who book in a test now get a plan first, and the
+catalogue counts include the new table, foreign key, constraint, index and triggers.
+
+**Status.** These tests were written on 2026-12-12 and have **not yet been run** by the PowerShell runners. The saved logs in
+`db/tests/results/` predate them. The evidence for this section is the CI run on PostgreSQL 17. To run them locally:
+`PGUSER=postgres bash db/tests/system/run_presubmission.sh`, then `run_attendance.ps1` for the Java tests. To update the real
+`akoma`: `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/dev_changes/008_review_fixes.sql`.
+

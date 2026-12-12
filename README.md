@@ -30,18 +30,19 @@ can bypass the rule. It never loses history. And it records who changed a bookin
 
 ## 2. Key features
 
-Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md).
+Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md).
 
 | Feature | How it works | Where |
 |---|---|---|
-| Member and membership management | Members, plans, dated prices and membership periods. Members are anonymised, never deleted | `db/schema/04`–`07` |
+| Member and membership management | Members, plans, dated prices and membership periods. A member with history is anonymised, never deleted; a member created by mistake (no history at all) may be deleted | `db/schema/04`–`07`, `16` |
 | Scheduled classes, in person and virtual | One `class_session` table with a `delivery_mode`. Join details are required exactly when a class is virtual | `db/schema/08`–`09` |
 | Booking management with capacity enforcement | A trigger locks the session row, then counts bookings, so two people cannot take the last place at the same time (error `AK001`) | `db/schema/10`, `13` |
-| No double-booked trainers | An exclusion constraint stops a trainer leading two overlapping sessions, across both delivery modes | `db/schema/09` |
+| No double-booked trainers or rooms | Exclusion constraints stop a trainer leading two overlapping sessions (both delivery modes), and a room holding two overlapping in-person sessions. A room is optional: migrated sessions have none | `db/schema/08a`, `09` |
+| Booking rules | A member needs a plan on the booking day (`AK012`) and cannot hold two overlapping classes (`AK013`), also when a class is moved | `db/schema/13` |
 | Membership history | Plan periods `[start, end)`. Which plan a member was on, on any date, is one lookup | `db/schema/07`, `16` |
 | Booking history | Bookings are cancelled, never deleted. The database stamps who booked and cancelled, and when | `db/schema/10`, `13`, `16` |
 | Price history | A price change is a new dated row. Prices cannot be edited or back-dated | `db/schema/06`, `16` |
-| Audit | An append-only audit log on 12 tables (10 core + 2 attendance). Every change needs an identifiable staff or member actor (`AK008`) | `db/schema/11`, `15`, `17` |
+| Audit | An append-only audit log on 13 tables (10 core + room + 2 attendance). Every change needs an identifiable staff or member actor (`AK008`) | `db/schema/11`, `15`, `17` |
 | Private member notes | Notes are kept in a separate `akoma_private` schema that the application login cannot read | `db/schema/12`, `18` |
 | Business reporting | SQL answers to the five official questions | `sql/business_queries.sql` |
 | Java JDBC data access | Full create, read, update and delete for `Member` and `ClassSession` (see the CRUD table in section 8). Parameterised SQL only, try-with-resources, and a runnable demo | `java/` |
@@ -58,11 +59,12 @@ Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.m
 | Build tool | Apache Maven. 3.10.1 is the version reported in `java/README.md` | `java/README.md` |
 | Test framework | JUnit Jupiter, BOM **6.1.3** | `java/pom.xml` |
 | Maven plugins | compiler 3.15.0, surefire 3.5.5, exec 3.6.3 | `java/pom.xml` |
-| Test runners | Windows PowerShell scripts that drive `psql` and Maven | `db/tests/**/*.ps1` |
+| Test runners | Windows PowerShell scripts that drive `psql` and Maven; a bash runner; GitHub Actions on PostgreSQL 17 | `db/tests/**/*.ps1`, `db/tests/system/run_presubmission.sh`, `.github/workflows/ci.yml` |
 
 Built and tested on PostgreSQL 18.7. The schema, the seed and the SQL suites have also been run on PostgreSQL 16.15. The
 RESTRICT tests accept either error code (23001 on 18, 23503 on 16). **Use PostgreSQL 16 or later.** The schema itself needs 15+
-(`security_invoker` views); PostgreSQL 17, the starter's Docker image, has not been run.
+(`security_invoker` views). PostgreSQL 17, the version the brief names, is covered by CI: every push and pull request builds,
+seeds and runs every SQL suite and all Java tests on a `postgres:17` container (`.github/workflows/ci.yml`).
 
 ## 4. Project structure
 
@@ -71,6 +73,7 @@ RESTRICT tests accept either error code (23001 on 18, 23503 on 16). **Use Postgr
 ├── README.md                         this file: overview, setup, how to run and test
 ├── BUSINESS_QUESTIONS.md             the official questions and the capacity rule (from the lab)
 ├── MODEL.md                          data model: entities, relationships, history, capacity, notes, ambiguity log (§13)
+├── .github/workflows/ci.yml          CI: build, seed, SQL suites and Java tests on PostgreSQL 17
 ├── docs/
 │   ├── DESIGN_RATIONALE.md           design decisions: entities, keys, 3NF, history, capacity, virtual classes, notes
 │   ├── JDBC_ARCHITECTURE.md          how the Java data-access layer is built and why
@@ -78,6 +81,8 @@ RESTRICT tests accept either error code (23001 on 18, 23503 on 16). **Use Postgr
 │   ├── TESTING.md                    testing summary: scope, status, defects, how to re-run
 │   ├── IMPROVEMENT.md                the improvement beyond the brief (attendance tracking)
 │   ├── ASSUMPTIONS_AND_DECISIONS.md  ambiguity and assumptions index, open questions, model changes
+│   ├── GLOSSARY.md                   what the internal codes (AMB-, D-, C-, AK0xx ...) mean
+│   ├── process/                      phase-by-phase working reports (requirements, investigation, implementation, verification)
 │   └── history/                      superseded working documents (the first pre-submission audit)
 ├── erd/                              conceptual and logical ERDs (draw.io source, SVG, PNG)
 ├── data/                             the original CSV exports, unchanged (the seed reads them)
@@ -93,17 +98,14 @@ RESTRICT tests accept either error code (23001 on 18, 23503 on 16). **Use Postgr
 │   ├── tests/                        edge-case tests for the business queries
 │   └── results/                      saved query output
 ├── java/                             Maven project: JDBC data-access layer, demo, tests (see java/README.md)
-├── investigation/sql/                read-only profiling queries used on the raw CSVs (Phase 3)
-└── Phase reports                     REQUIREMENTS.md, RECONNAISSANCE.md, BASELINE_INVESTIGATION.md,
-                                      ROOT_CAUSE_AND_BUSINESS_RULES.md, IMPLEMENTATION_NOTES.md,
-                                      BUSINESS_QUERIES.md, VERIFICATION_REPORT.md
+└── investigation/sql/                read-only profiling queries used on the raw CSVs (Phase 3)
 ```
 
-**The schema in one paragraph.** `akoma` holds 12 tables (13 with `akoma_private.member_note`):
+**The schema in one paragraph.** `akoma` holds 13 tables (14 with `akoma_private.member_note`):
 
 - **People:** `staff` and `trainer` (a trainer is a kind of staff member), and `member`.
 - **Plans:** `membership_plan`, `plan_price` and `membership_period`.
-- **Classes and bookings:** `class_type`, `class_session` and `booking`.
+- **Classes and bookings:** `class_type`, `room`, `class_session` and `booking`.
 - **Audit:** `audit_log`.
 - **Attendance (the improvement):** `attendance` and `session_register`.
 
@@ -161,7 +163,7 @@ psql -U postgres -d akoma
 ```sql
 CREATE ROLE akoma_java LOGIN;
 \password akoma_java
-GRANT akoma_app_role TO akoma_java;     -- SELECT/INSERT/UPDATE; DELETE only for a session created by mistake; staff read-only; no member notes
+GRANT akoma_app_role TO akoma_java;     -- SELECT/INSERT/UPDATE; DELETE only for a session or member created by mistake; staff read-only; no member notes
 ```
 
 **5. Configure the Java settings.** `.env` is ignored by git, and only `.env.example` is committed.
@@ -204,14 +206,14 @@ psql -U postgres -d akoma -f sql/business_queries.sql
 | # | Question | Notes |
 |---|---|---|
 | Q1 | How full was each class last month? | Includes unbooked and studio-cancelled sessions |
-| Q2 | Which trainers are the most booked? | Trainers with no bookings rank last, at 0 |
+| Q2 | Which trainers are the most booked? | Counts only classes that went ahead (a class the studio cancelled is not credited). Trainers with no bookings rank last, at 0 |
 | Q3 | Which members have quietly stopped coming? | Includes members who never booked. Excludes anonymised members and members with a later booking already made |
 | Q4 | Kwame Owusu's booking history, for a disputed charge | Includes cancelled bookings, and the plan he was on when each booking was made |
 | Q5 | Which plan was Yaa Boateng on, on 2025-02-01? | Returns one row; the plan is empty if no period covers that date |
 
 Saved output: `sql/results/business_queries_akoma_2026-12-11.txt` (saved before the D-05 change to Q3's text; Q3's answer is unchanged,
 re-checked on a fresh build on 2026-12-12). How each query works: [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md).
-Phase 7 report with expected answers: [`BUSINESS_QUERIES.md`](BUSINESS_QUERIES.md).
+Phase 7 report with expected answers: [`BUSINESS_QUERIES.md`](docs/process/BUSINESS_QUERIES.md).
 
 **Edge-case tests.** These need a superuser. Each scenario runs inside a transaction that is rolled back, so nothing is kept.
 
@@ -245,13 +247,14 @@ with code 1 if any check fails.
 | Create | `create` | `create` |
 | Read | `findById`, `findByEmail` | `findById`, `findStartingBetween` |
 | Update | `update` | `update` (trainer, time, capacity, delivery mode) |
-| Delete | `anonymise`: the row stays, and name, email and phone are erased | `delete`: a **real SQL DELETE** for a session created by mistake (scheduled, not started, never booked). The database audits it |
-| Delete of history | n/a | `cancel`: a session that is already history (booked, started or cancelled) is kept and marked cancelled. The database refuses a `delete` of such a session with AK009 |
+| Delete | `delete`: a **real SQL DELETE** for a member created by mistake (no booking, plan period, note or recorded action). The database audits it | `delete`: a **real SQL DELETE** for a session created by mistake (scheduled, not started, never booked). The database audits it |
+| Delete of history | `anonymise`: a member with history is kept, and name, email and phone are erased. The database refuses a `delete` of such a member with AK009 | `cancel`: a session that is already history (booked, started or cancelled) is kept and marked cancelled. The database refuses a `delete` of such a session with AK009 |
 
 Why two kinds of delete: the brief requires that a member's booking history can always be reconstructed. A booked or past session, and
-every member, is part of that history, so deleting it would break Q1–Q4 and the dispute trail. A session nobody booked that has not
-happened yet is not history, so it is really deleted. The database decides which case applies (`trg_class_session_delete_rules`).
-A member who asks to be forgotten is anonymised, not deleted, because their bookings must still count in past reports.
+a member who has booked or held a plan, is part of that history, so deleting it would break Q1–Q4 and the dispute trail. A session
+nobody booked that has not happened yet, or a member entered by mistake who has done nothing yet, is not history, so it is really
+deleted. The database decides which case applies (`trg_class_session_delete_rules`, `trg_member_delete_rules`). A member who asks to
+be forgotten is anonymised, not deleted, because their bookings must still count in past reports.
 
 Each demo run permanently leaves one anonymised member and one cancelled session on the TEST FIXTURE class type, a year ahead, plus their
 audit rows. The second session it creates is genuinely deleted; only its audit rows remain. No seeded business row is changed.
@@ -272,13 +275,15 @@ Design: [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md).
 The runners only ever create and drop `akoma_verify`. They never change `akoma`. Each run writes a timestamped log to
 `db/tests/results/`.
 
-**Where the evidence is.** Summary: [`docs/TESTING.md`](docs/TESTING.md). Full record: [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md), which covers 52 requirements, each with a status
+**Where the evidence is.** Summary: [`docs/TESTING.md`](docs/TESTING.md). Full record: [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md), which covers 52 requirements, each with a status
 (PASS / FAIL / BLOCKED / NOT TESTED / NEEDS REVIEW) and the log that proves it. All 52 now PASS: VR-52 (merge into `main`) was
 completed with pull requests #1–#5. The report also covers the five defects found in Phase 9 and how each was fixed and retested. The
 pre-submission fixes (D-01 to D-14) are listed in [`docs/TESTING.md`](docs/TESTING.md) §9, and the consistency-audit fixes (C-01 to C-19) in §10.
 
 **On Linux, macOS or Git Bash** (no PowerShell): `PGUSER=postgres bash db/tests/system/run_presubmission.sh` builds, seeds and runs every
-SQL suite, including `11_consistency_retests.sql`, and rehearses the change scripts. It does not run the Java tests.
+SQL suite, including `11_consistency_retests.sql` and `12_review_fixes_tests.sql`, and rehearses the change scripts 006, 007 and
+008 (each must give a database identical to a fresh build). It does not run the Java tests. CI runs it, and the Java tests, on
+PostgreSQL 17 for every push and pull request.
 
 **Read-only checks on the real `akoma`.** Check A1 in `run_verification.ps1` used to compare total row counts with the Phase 6 seed,
 so it failed once the Java demo had added rows (OBS-20, a tooling problem). It now counts only the rows the seed loaded, and reports
@@ -310,12 +315,8 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 
 **Not implemented**
 
-- **"A plan is required to book" (PLN-09) is not enforced.** The model leaves this rule to the application (`MODEL.md` AMB-15). But the
-  Java layer covers members and class sessions only, not bookings, and the exception report was not built. Today the database accepts a
-  booking from a member who has no plan on that date. Q4 still lists such a booking, with an empty plan.
-- **Rooms are not modelled.** The brief mentions trainers but no rooms. Double-booking is prevented for trainers, and `MODEL.md` AMB-01
-  describes how rooms would be added: a `room` table, a nullable `room_id` on in-person sessions, and a second `EXCLUDE` constraint
-  (room, time range) copied from the trainer one. No existing table or query changes.
+- **Rooms are optional.** The CSVs have no room, so the 21 migrated sessions have none, and a new in-person session may leave it
+  empty. A session with no room cannot clash with anything. Once the studio records rooms, the database refuses a double-booked room.
 - **The audit trusts the application to name the right person.** The database records *who* changed a row from
   `akoma.set_actor_staff(id)`. The application cannot create or promote staff (D-03), but it can name any active staff member. Tying
   the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. See
@@ -336,8 +337,11 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 - AMB-25: who may read member notes, and for how long they are kept.
 - AMB-27: whether a phone number is required.
 
-**Not tested, or only partly tested** (`VERIFICATION_REPORT.md` §12.2)
+**Not tested, or only partly tested** (`docs/process/VERIFICATION_REPORT.md` §12.2)
 
+- The grading-review fixes of 2026-12-12 (rooms, plan to book, no overlapping bookings, member delete, Q2 rule) came after the last
+  saved PowerShell regression log in `db/tests/results/`. Their tests are `db/tests/system/12_review_fixes_tests.sql` and Java M18–M21;
+  the evidence for them is the CI run on PostgreSQL 17, not those older logs.
 - Setting up from a fresh clone by following this README, end to end.
 - Behaviour with realistic data volumes. Indexes were justified by query plans, not timed at scale.
 - Lock and statement timeouts. None are set, so a held lock blocks other bookings for the same class until it is released.
@@ -356,13 +360,14 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 | Design decisions and why | [`docs/DESIGN_RATIONALE.md`](docs/DESIGN_RATIONALE.md) |
 | Improvement beyond the brief (attendance) | [`docs/IMPROVEMENT.md`](docs/IMPROVEMENT.md) |
 | Assumptions, open questions, reviewer feedback, model changes | [`docs/ASSUMPTIONS_AND_DECISIONS.md`](docs/ASSUMPTIONS_AND_DECISIONS.md) |
-| Data model, ERDs, ambiguity log | [`MODEL.md`](MODEL.md), [`erd/`](erd/) |
-| Database setup details, rules for applications, error codes `AK001`–`AK011` | [`db/README.md`](db/README.md) |
-| Schema implementation notes and deviations from the model | [`IMPLEMENTATION_NOTES.md`](IMPLEMENTATION_NOTES.md) |
+| Data model, ERDs, ambiguity log | [`MODEL.md`](MODEL.md), [`erd/`](erd) |
+| Database setup details, rules for applications, error codes `AK001`–`AK013` | [`db/README.md`](db/README.md) |
+| Schema implementation notes and deviations from the model | [`IMPLEMENTATION_NOTES.md`](docs/process/IMPLEMENTATION_NOTES.md) |
 | SQL business queries: how each is answered | [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md) |
-| SQL business queries: Phase 7 report and results | [`BUSINESS_QUERIES.md`](BUSINESS_QUERIES.md) |
+| SQL business queries: Phase 7 report and results | [`BUSINESS_QUERIES.md`](docs/process/BUSINESS_QUERIES.md) |
 | Java JDBC layer: design | [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md) |
 | Java JDBC layer: setup, run, evidence | [`java/README.md`](java/README.md) |
 | Testing summary: scope, status, defects | [`docs/TESTING.md`](docs/TESTING.md) |
-| Verification and testing evidence (full record) | [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) |
-| Earlier phases | [`REQUIREMENTS.md`](REQUIREMENTS.md), [`RECONNAISSANCE.md`](RECONNAISSANCE.md), [`BASELINE_INVESTIGATION.md`](BASELINE_INVESTIGATION.md), [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](ROOT_CAUSE_AND_BUSINESS_RULES.md) |
+| Verification and testing evidence (full record) | [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md) |
+| Internal codes (AMB-, D-, C-, DEF-, AK0xx ...) in plain words | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) |
+| Earlier phases | [`REQUIREMENTS.md`](docs/process/REQUIREMENTS.md), [`RECONNAISSANCE.md`](docs/process/RECONNAISSANCE.md), [`BASELINE_INVESTIGATION.md`](docs/process/BASELINE_INVESTIGATION.md), [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](docs/process/ROOT_CAUSE_AND_BUSINESS_RULES.md) |

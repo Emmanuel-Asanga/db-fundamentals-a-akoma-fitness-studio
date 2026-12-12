@@ -1,9 +1,9 @@
 # Akoma Fitness Studio - Database (Phase 6)
 
 PostgreSQL implementation of the data model in [`../MODEL.md`](../MODEL.md).
-Design decisions, evidence and deviations: [`../IMPLEMENTATION_NOTES.md`](../IMPLEMENTATION_NOTES.md).
+Design decisions, evidence and deviations: [`../IMPLEMENTATION_NOTES.md`](../docs/process/IMPLEMENTATION_NOTES.md).
 Phase 6 verification result: [`tests/results/verification_2026-12-11_1713.txt`](tests/results/verification_2026-12-11_1713.txt) (15/15 PASS).
-Later verification (Phase 9 and the attendance improvement): [`../docs/TESTING.md`](../docs/TESTING.md) and [`../VERIFICATION_REPORT.md`](../VERIFICATION_REPORT.md).
+Later verification (Phase 9 and the attendance improvement): [`../docs/TESTING.md`](../docs/TESTING.md) and [`../VERIFICATION_REPORT.md`](../docs/process/VERIFICATION_REPORT.md).
 
 ## 1. Requirements
 
@@ -101,10 +101,10 @@ Error codes raised by the business rules (catch them by SQLSTATE, e.g. `SQLExcep
 | `AK007` | Price edited or back-dated |
 | `AK008` | No identifiable actor / not allowed to act as, or name, the system identity / names an inactive staff member |
 | `AK009` | Delete of history refused; audit log change refused |
-| `AK010` | Trainer not available: inactive trainer on a scheduled session, or deactivating a trainer with future scheduled sessions |
+| `AK010` | Trainer or room not available: an inactive trainer or room on a scheduled session, or deactivating a trainer or room that has future scheduled sessions |
+| `AK011` | Attendance rule (improvement): check-in outside the window (30 min before start → end), for a cancelled booking or class, after the register closed; void by non-manager; register closed before the start; cancelling a checked-in booking or a class with check-ins |
 | `AK012` | Booking refused: the member has no membership plan on the booking day |
 | `AK013` | Booking or reschedule refused: the member would hold two overlapping classes |
-| `AK011` | Attendance rule (improvement): check-in outside the window (30 min before start → end), for a cancelled booking or class, after the register closed; void by non-manager; register closed before the start; cancelling a checked-in booking or a class with check-ins |
 
 Standard codes you will also see: `23505` unique, `23514` check, `23503` foreign key, `23P01` overlap (exclusion),
 `23001` RESTRICT, `42501` permission denied.
