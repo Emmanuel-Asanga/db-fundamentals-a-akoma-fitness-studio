@@ -12,12 +12,25 @@ REVOKE ALL ON ALL TABLES IN SCHEMA akoma, akoma_private FROM PUBLIC;
 -- ---------------- application ----------------
 GRANT USAGE ON SCHEMA akoma TO akoma_app_role;
 
--- Reference data and operational data: read, add, change. No DELETE anywhere:
--- history is never deleted (members anonymised, bookings/sessions cancelled).
+-- Reference data and operational data: read, add, change. History is never
+-- deleted (members anonymised, bookings/sessions cancelled).
 GRANT SELECT, INSERT, UPDATE ON
-    akoma.staff, akoma.trainer, akoma.member, akoma.membership_plan,
+    akoma.member, akoma.membership_plan,
     akoma.membership_period, akoma.class_type, akoma.class_session, akoma.booking
 TO akoma_app_role;
+
+-- The one DELETE: a session created by mistake (scheduled, not started, never
+-- booked). trg_class_session_delete_rules refuses every other session (AK009)
+-- and the delete is audited (D-01).
+GRANT DELETE ON akoma.class_session TO akoma_app_role;
+
+-- Staff and trainers: read only (D-03). The audit records WHO made a change
+-- from akoma.set_actor_staff(id), which accepts any active staff id. If the
+-- application could also create staff, it could invent an 'owner' and act as
+-- it. Staff administration is therefore an admin task (akoma_admin), done
+-- outside the application. Trust boundary that remains: the application is
+-- trusted to name the real person behind each change (see DESIGN_RATIONALE).
+GRANT SELECT ON akoma.staff, akoma.trainer TO akoma_app_role;
 
 -- Prices are only ever added (a new row), never updated.
 GRANT SELECT, INSERT ON akoma.plan_price TO akoma_app_role;

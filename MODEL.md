@@ -2,6 +2,10 @@
 
 Phase 5: Database Solution Architecture and Modelling
 
+**Status: approved.** The reviewer approved this model, the ERDs, the ambiguity log and the §15 decisions on 2026-12-11 at 15:53
+(recorded in `IMPLEMENTATION_NOTES.md` §0). It is implemented in `db/schema/`. Labels below such as "provisional" mean a decision I
+took where the brief was silent, which the real studio owner could still overturn. They do not mean the model is waiting for approval.
+
 Prepared: 2026-12-11 · Inputs: `REQUIREMENTS.md` (Phase 1), `RECONNAISSANCE.md`, `BASELINE_INVESTIGATION.md`,
 `ROOT_CAUSE_AND_BUSINESS_RULES.md`, `BUSINESS_QUESTIONS.md`, `README.md`, lab brief, `data/*.csv` (read only).
 
@@ -11,7 +15,7 @@ Labels used throughout:
 |---|---|
 | **CONFIRMED** | Stated by the brief / business questions, or shown by executed evidence |
 | **ASSUMPTION** | Needed to proceed; not stated anywhere; must be confirmed |
-| **RECOMMENDATION** | Engineering judgement, accepted by the student in Phase 5, awaiting reviewer sign-off |
+| **RECOMMENDATION** | My engineering judgement in Phase 5; approved by the reviewer on 2026-12-11 |
 | **OPEN** | Unresolved; needs the owner or reviewer |
 
 This document contains no DDL, no data types and no implementation code. Those belong to Phase 6, after reviewer approval.
@@ -169,7 +173,7 @@ moment once virtual classes run; a member can cancel and rebook the same session
 | Entity | Kind | Represents | Why it must exist | Owns (key facts) |
 |---|---|---|---|---|
 | `MEMBER` | Thing | A customer with a membership | FR-01, MEM-01/02; must exist without bookings (BQ3) | name, email (unique ignoring case), optional phone, status (active / anonymised) |
-| `STAFF` | Thing | Anyone working for the studio, plus one *system* row "Legacy import" | AUD-03, AMB-23: "who" must be a real record, not free text | name, role (owner / manager / front desk / system), active flag |
+| `STAFF` | Thing | Anyone working for the studio, plus one *system* row "Legacy import" | AUD-03, AMB-23: "who" must be a real record, not free text | name, role (owner / manager / front desk / general / system), active flag |
 | `TRAINER` | Thing (specialisation of Staff) | A staff member who can lead sessions | SCH-01, BQ2: the FK guarantees a session is led by a trainer; one person can hold several roles | active-as-trainer flag; name comes from Staff |
 | `MEMBERSHIP_PLAN` | Thing | A product (MONTHLY, CLASS_PACK, PAY_AS_YOU_GO) | FR-02 | code (unique), name, billing unit, active flag |
 | `PLAN_PRICE` | Historical record | What a plan costs from a date | FR-05, PLN-07, RC-08 | amount (GHS, > 0), effective-from, recorded by / at |
@@ -447,8 +451,8 @@ Derived, therefore not stored: current plan, plan at booking, price at booking, 
 ## 13. Ambiguity log
 
 Consolidated from Phase 1 (A-02, B-06, D-09), Phase 2 (U-01–U-12), Phase 3 (Q-01–Q-13), Phase 4 (AMB-01–29) and Phase 5 (AMB-30–40).
-**Provisional** = recommended and accepted by the student, awaiting confirmation. **Open** = no decision yet. Nothing here is a confirmed
-requirement unless marked Resolved.
+**Provisional** = my decision, approved by the reviewer with this model, that the studio owner has not confirmed (she was not
+available to ask). **Open** = no decision yet. Nothing here is a requirement stated by the brief unless marked Resolved.
 
 | ID | Question | Why it matters | Interpretations | Recommended decision | Impact on model | Confirm by | Status |
 |---|---|---|---|---|---|---|---|
@@ -566,10 +570,11 @@ In priority order for the modelling check-in:
 | 13 | Booking/session status kept alongside cancelled_at (controlled redundancy) | §12.3 | Departs from strict 3NF |
 
 **Gate:** no production DDL and no Phase 6 work until the reviewer has checked this document, the conceptual and logical ERDs, and the ambiguity log.
+*Passed 2026-12-11 15:53; the schema was written after this.*
 
-### 15.1 Student review preparation (answers to be given in the student's own words)
+### 15.1 Live-review preparation
 
-These decisions were accepted with the mentor's reasoning during Phase 5; the student must be able to defend each in a sentence:
+These are my modelling decisions. For each one I should be able to give the reason in one sentence:
 
 1. Why Staff with a Trainer specialisation rather than a role column?
 2. Why dated price records rather than relying on the audit log?

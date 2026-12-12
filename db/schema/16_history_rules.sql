@@ -7,7 +7,11 @@
 --                      only end_date may ever change; never deleted
 --   plan_price         PLN-07/12  never edited, never deleted, no back-dating
 --                              (legacy import exempt); recorded_at set by the DB
---   booking, class_session, member   never deleted (cancel / anonymise instead)
+--   booking, member   never deleted (cancel / anonymise instead)
+--   class_session      never deleted once it is history (cancel instead). The
+--                      ONE exception: a session created by mistake - still
+--                      scheduled, not started, never booked - may be deleted
+--                      (D-01); the delete is audited with the old row
 --   class_session      a cancelled session is final
 --   member             an anonymised member is final
 --   member_note        append-only (corrections are new notes); deletion stays
@@ -34,8 +38,6 @@ $$;
 
 CREATE TRIGGER trg_booking_no_delete           BEFORE DELETE ON akoma.booking
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('cancel the booking instead');
-CREATE TRIGGER trg_class_session_no_delete     BEFORE DELETE ON akoma.class_session
-    FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('cancel the session instead');
 CREATE TRIGGER trg_member_no_delete            BEFORE DELETE ON akoma.member
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('anonymise the member instead');
 CREATE TRIGGER trg_membership_period_no_delete BEFORE DELETE ON akoma.membership_period
@@ -118,6 +120,44 @@ $$;
 CREATE TRIGGER trg_plan_price_rules
     BEFORE INSERT OR UPDATE ON akoma.plan_price
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_plan_price_rules();
+
+-- ---------------- class_session: delete only a session created by mistake ----------------
+-- A session becomes history the moment it is booked, starts, or is
+-- cancelled: from then on it is cancelled, never deleted. Before that it is
+-- only a schedule entry, and removing a mistaken entry loses nothing the
+-- business needs (BQ1 counts sessions that HAPPENED in a month). The
+-- DELETE itself is still audited (17_audit.sql: action 'delete', old row,
+-- acting staff member), so "who removed it and when" stays answerable.
+-- Concurrency: DELETE locks the session row, the same row a new booking
+-- locks (13_booking_rules.sql), so a booking and a delete cannot pass each
+-- other; fk_booking_session (RESTRICT) remains the last line of defence.
+CREATE FUNCTION akoma.trg_class_session_delete_rules()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF OLD.status <> 'scheduled' THEN
+        RAISE EXCEPTION 'class_session rows are history and are never deleted: session % is cancelled', OLD.session_id
+            USING ERRCODE = 'AK009';
+    END IF;
+    IF OLD.starts_at <= now() THEN
+        RAISE EXCEPTION 'class_session rows are history and are never deleted: session % has already started; cancel it instead', OLD.session_id
+            USING ERRCODE = 'AK009';
+    END IF;
+    IF EXISTS (SELECT 1 FROM akoma.booking WHERE session_id = OLD.session_id) THEN
+        RAISE EXCEPTION 'class_session rows are history and are never deleted: session % has bookings (active or cancelled); cancel it instead', OLD.session_id
+            USING ERRCODE = 'AK009';
+    END IF;
+    RETURN OLD;
+END;
+$$;
+
+CREATE TRIGGER trg_class_session_delete_rules
+    BEFORE DELETE ON akoma.class_session
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_class_session_delete_rules();
+
+COMMENT ON FUNCTION akoma.trg_class_session_delete_rules() IS
+    'D-01: only a scheduled, not yet started, never booked session may be deleted (AK009 otherwise). Audited.';
 
 -- ---------------- class_session: cancelled is final ----------------
 CREATE FUNCTION akoma.trg_class_session_rules()

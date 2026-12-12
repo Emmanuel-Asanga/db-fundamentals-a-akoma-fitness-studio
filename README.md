@@ -1,8 +1,9 @@
 # Akoma Fitness Studio – Database and Data-Access Layer
 
 A PostgreSQL database and a plain-Java JDBC data-access layer for Akoma Fitness Studio. It replaces the spreadsheets the studio uses
-today. Built for the *Database Fundamentals* applied lab. The lab brief and the official business questions are in
-[`BUSINESS_QUESTIONS.md`](BUSINESS_QUESTIONS.md).
+today. Built for the *Database Fundamentals* applied lab. The official business questions are in
+[`BUSINESS_QUESTIONS.md`](BUSINESS_QUESTIONS.md); the lab brief itself is not copied into this repository.
+**Start with the one-page design summary** at the top of [`docs/DESIGN_RATIONALE.md`](docs/DESIGN_RATIONALE.md).
 
 ---
 
@@ -43,7 +44,7 @@ Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.m
 | Audit | An append-only audit log on 12 tables (10 core + 2 attendance). Every change needs an identifiable staff or member actor (`AK008`) | `db/schema/11`, `15`, `17` |
 | Private member notes | Notes are kept in a separate `akoma_private` schema that the application login cannot read | `db/schema/12`, `18` |
 | Business reporting | SQL answers to the five official questions | `sql/business_queries.sql` |
-| Java JDBC data access | Full create, read, update and delete for `Member` and `ClassSession`. Parameterised SQL only, try-with-resources, and a runnable demo | `java/` |
+| Java JDBC data access | Full create, read, update and delete for `Member` and `ClassSession` (see the CRUD table in section 8). Parameterised SQL only, try-with-resources, and a runnable demo | `java/` |
 | **Improvement beyond the brief: attendance tracking** | Check-ins, a register that is closed after each class, a derived no-show, and two attendance reports | `db/schema/20_attendance.sql`, `sql/attendance_report.sql`, [§10](#10-improvement-beyond-the-brief-attendance-tracking) |
 
 ## 3. Technology stack
@@ -59,7 +60,8 @@ Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.m
 | Maven plugins | compiler 3.15.0, surefire 3.5.5, exec 3.6.3 | `java/pom.xml` |
 | Test runners | Windows PowerShell scripts that drive `psql` and Maven | `db/tests/**/*.ps1` |
 
-The SQL comments say "PostgreSQL 13+", but no version other than 18.7 has been tested on this machine. Use PostgreSQL 18.
+Built and tested on PostgreSQL 18.7. The schema, the seed and the SQL suites have also been run on PostgreSQL 16.15. The
+RESTRICT tests accept either error code (23001 on 18, 23503 on 16 and 17). PostgreSQL 16 or later is recommended.
 
 ## 4. Project structure
 
@@ -157,7 +159,7 @@ psql -U postgres -d akoma
 ```sql
 CREATE ROLE akoma_java LOGIN;
 \password akoma_java
-GRANT akoma_app_role TO akoma_java;     -- SELECT/INSERT/UPDATE; no DELETE; no access to member notes
+GRANT akoma_app_role TO akoma_java;     -- SELECT/INSERT/UPDATE; DELETE only for a session created by mistake; staff read-only; no member notes
 ```
 
 **5. Configure the Java settings.** `.env` is ignored by git, and only `.env.example` is committed.
@@ -229,20 +231,35 @@ Complete setup steps 4–6 first. Then, from `java/`:
 mvn -q compile exec:java
 ```
 
-`DaoDemo` runs create → read → update → read → delete for one member and one class session. Each step is a committed transaction. It
+`DaoDemo` runs create → read → update → read → delete for one member and two class sessions. Each step is a committed transaction. It
 then prints the audit trail, showing who made each change and when. It ends with `RESULT: DEMO COMPLETED - all checks passed`, or exits
 with code 1 if any check fails.
 
-"Delete" follows the business rules: a member is **anonymised** and a session is **cancelled**, because history is never deleted.
-Each demo run therefore permanently leaves one anonymised member and one cancelled session on the TEST FIXTURE class type, a year ahead,
-plus their audit rows. No seeded business row is changed. Design: [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md).
+**CRUD for the two entities**
+
+| | `Member` (`MemberDao`) | `ClassSession` (`ClassSessionDao`) |
+|---|---|---|
+| Create | `create` | `create` |
+| Read | `findById`, `findByEmail` | `findById`, `findStartingBetween` |
+| Update | `update` | `update` (trainer, time, capacity, delivery mode) |
+| Delete | `anonymise`: the row stays, and name, email and phone are erased | `delete`: a **real SQL DELETE** for a session created by mistake (scheduled, not started, never booked). The database audits it |
+| Delete of history | n/a | `cancel`: a session that is already history (booked, started or cancelled) is kept and marked cancelled. The database refuses a `delete` of such a session with AK009 |
+
+Why two kinds of delete: the brief requires that a member's booking history can always be reconstructed. A booked or past session, and
+every member, is part of that history, so deleting it would break Q1–Q4 and the dispute trail. A session nobody booked that has not
+happened yet is not history, so it is really deleted. The database decides which case applies (`trg_class_session_delete_rules`).
+A member who asks to be forgotten is anonymised, not deleted, because their bookings must still count in past reports.
+
+Each demo run permanently leaves one anonymised member and one cancelled session on the TEST FIXTURE class type, a year ahead, plus their
+audit rows. The second session it creates is genuinely deleted; only its audit rows remain. No seeded business row is changed.
+Design: [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md).
 
 ## 9. Testing
 
 | What | Command (from the repository root unless stated) | Uses |
 |---|---|---|
-| Java Phase 8 tests (48 DAO and transaction tests) | `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The database in `.env`. Each test rolls back, so it is safe on `akoma` |
-| All 89 Java tests (adds the 41 Phase 9 verification tests) | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity6.ps1` | Throw-away `akoma_verify`. **Do not run plain `mvn test` against `akoma`**: the Phase 9 tests commit rows on purpose, and history can never be deleted |
+| Java Phase 8 tests (53 DAO and transaction tests) | `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The database in `.env`. Each test rolls back, so it is safe on `akoma` |
+| All 94 Java tests (adds the 41 Phase 9 verification tests) | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity6.ps1` | Throw-away `akoma_verify`. **Do not run plain `mvn test` against `akoma`**: the Phase 9 tests commit rows on purpose, and history can never be deleted |
 | Phase 6 database suite: structure, rules, two-connection capacity race, history, audit, privileges, index plans | `powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1` | Throw-away `akoma_verify`, then read-only checks on `akoma` |
 | Phase 9 suites, one per area (schema integrity, capacity and concurrency, history and audit, queries, Java, resources, integration, defect retests) | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity<N>.ps1` (N = 2–9) | Throw-away `akoma_verify`. `akoma` is only read |
 | Attendance tests plus full regression of all the above | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_attendance.ps1` | Throw-away `akoma_verify`. `akoma` is only read |
@@ -251,14 +268,13 @@ The runners only ever create and drop `akoma_verify`. They never change `akoma`.
 `db/tests/results/`.
 
 **Where the evidence is.** Summary: [`docs/TESTING.md`](docs/TESTING.md). Full record: [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md), which covers 52 requirements, each with a status
-(PASS / FAIL / BLOCKED / NOT TESTED / NEEDS REVIEW) and the log that proves it. Latest totals: **51 PASS, 1 NEEDS REVIEW**. The one
-open item is VR-52: the latest commits have not yet been merged into `main`. The report also covers the five defects found in Phase 9
-and how each was fixed and retested.
+(PASS / FAIL / BLOCKED / NOT TESTED / NEEDS REVIEW) and the log that proves it. All 52 now PASS: VR-52 (merge into `main`) was
+completed with pull requests #1–#5. The report also covers the five defects found in Phase 9 and how each was fixed and retested. The
+pre-submission fixes (D-01 to D-14) are listed in [`docs/TESTING.md`](docs/TESTING.md) §9.
 
-**Known test-environment issue.** In `run_verification.ps1`, the read-only check A1 on the real `akoma` compares against row counts
-fixed in Phase 6. Since then the Java demo has added rows, so A1 now reports FAIL on a database where the demo has run. Because A1 stops
-the script, the read-only checks A2–A4 on `akoma` are then skipped. The product is not at fault (OBS-20). The same checks pass on the
-fresh `akoma_verify` build.
+**Read-only checks on the real `akoma`.** Check A1 in `run_verification.ps1` used to compare total row counts with the Phase 6 seed,
+so it failed once the Java demo had added rows (OBS-20, a tooling problem). It now counts only the rows the seed loaded, and reports
+the rows added since. It passes on a used `akoma`.
 
 ## 10. Improvement beyond the brief: attendance tracking
 
@@ -274,7 +290,9 @@ don't come and count the places lost to no-shows in full classes. Run them with 
 "attended" status would free the place and let a full class be overbooked. A missing check-in only counts once the register is closed, so
 the 93 migrated bookings, which have no attendance data, are *not recorded* rather than no-shows. No-show is calculated, never stored.
 
-**Status.** Implemented and live in `akoma`. 49 / 49 database tests pass, and the change script was rehearsed and applied.
+**Status.** Implemented and live in `akoma`. 49 / 49 attendance tests pass, on a fresh build and on a database migrated with
+`db/dev_changes/004` (rehearsal log `db/tests/results/system_attendance_2026-12-12_0002.txt`, 0 fingerprint differences). The later
+log `..._0021.txt` shows 3 "not passed" steps. None of them is a product defect: see [`docs/TESTING.md`](docs/TESTING.md) §8.
 
 **Full justification:** [`docs/IMPROVEMENT.md`](docs/IMPROVEMENT.md). It covers the problem, why this was chosen over other candidates,
 the rules, the files changed, the tests, the business value and the trade-offs.
@@ -287,7 +305,12 @@ the rules, the files changed, the tests, the business value and the trade-offs.
   Java layer covers members and class sessions only, not bookings, and the exception report was not built. Today the database accepts a
   booking from a member who has no plan on that date. Q4 still lists such a booking, with an empty plan.
 - **Rooms are not modelled.** The brief mentions trainers but no rooms. Double-booking is prevented for trainers, and `MODEL.md` AMB-01
-  describes how rooms would be added.
+  describes how rooms would be added: a `room` table, a nullable `room_id` on in-person sessions, and a second `EXCLUDE` constraint
+  (room, time range) copied from the trainer one. No existing table or query changes.
+- **The audit trusts the application to name the right person.** The database records *who* changed a row from
+  `akoma.set_actor_staff(id)`. The application cannot create or promote staff (D-03), but it can name any active staff member. Tying
+  the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. See
+  `docs/DESIGN_RATIONALE.md`, "Trust boundary".
 - **Charges and payments are out of scope** (AMB-16). A disputed charge is investigated from the booking history and the plan and price
   on that date.
 - **The Java layer covers two entities only**, as the brief requires: `Member` and `ClassSession`. Bookings, plans and attendance are

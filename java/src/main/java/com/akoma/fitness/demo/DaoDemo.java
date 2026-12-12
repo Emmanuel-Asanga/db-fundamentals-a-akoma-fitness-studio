@@ -6,6 +6,7 @@ import com.akoma.fitness.config.EnvSettings;
 import com.akoma.fitness.dao.jdbc.JdbcClassSessionDao;
 import com.akoma.fitness.dao.jdbc.JdbcMemberDao;
 import com.akoma.fitness.db.TransactionRunner;
+import com.akoma.fitness.exception.BusinessRuleException;
 import com.akoma.fitness.exception.ConstraintViolationException;
 import com.akoma.fitness.exception.DataAccessException;
 import com.akoma.fitness.model.ClassSession;
@@ -31,7 +32,9 @@ import java.util.Optional;
  * <p>Controlled test data: every row it creates is labelled with this run's
  * id, uses a fake @akoma.test address and the TEST FIXTURE class type, sits a
  * year in the future, and ends anonymised / cancelled. No seeded business row
- * is changed. Rows cannot be deleted afterwards (history rule), by design.
+ * is changed. Rows cannot be deleted afterwards (history rule), by design -
+ * except the second session (steps S9-S12), which plays a session created by
+ * mistake and is genuinely deleted, with the delete audited.
  *
  * <p>Run from the java/ folder:  mvn -q compile exec:java
  */
@@ -73,7 +76,8 @@ public final class DaoDemo {
         try {
             long memberId = demo.memberWalkthrough();
             long sessionId = demo.sessionWalkthrough();
-            demo.printAuditTrail(memberId, sessionId);
+            long deletedSessionId = demo.sessionDeleteWalkthrough(sessionId);
+            demo.printAuditTrail(memberId, sessionId, deletedSessionId);
             System.out.println();
             System.out.println("RESULT: DEMO COMPLETED - all checks passed");
         } catch (DataAccessException e) {
@@ -136,7 +140,7 @@ public final class DaoDemo {
     // ------------------------------------------------------------------ ClassSession
 
     private long sessionWalkthrough() {
-        section("CLASS SESSION  (delete = cancel)");
+        section("CLASS SESSION  (cancel = delete of a session that is history)");
 
         ClassSession saved = createInFreeSlot();
         step("S1 CREATE in person", describe(saved));
@@ -179,6 +183,36 @@ public final class DaoDemo {
     }
 
     /**
+     * The real DELETE: a session created by mistake (scheduled, not started,
+     * never booked) is removed; the database refuses the same for the
+     * cancelled session from the walkthrough above (AK009).
+     */
+    private long sessionDeleteWalkthrough(long cancelledSessionId) {
+        section("CLASS SESSION  (real DELETE of a session created by mistake)");
+
+        ClassSession mistake = createInFreeSlot();
+        step("S9 CREATE a session by mistake", describe(mistake));
+
+        boolean deleted = tx.inTransaction(actorStaffId, c -> new JdbcClassSessionDao(c).delete(mistake.id()));
+        step("S10 DELETE (real SQL DELETE)", "returned " + deleted);
+        check(deleted, "delete found the row");
+
+        Optional<ClassSession> gone = findSession(mistake.id());
+        step("S11 READ after delete", String.valueOf(gone));
+        check(gone.isEmpty(), "row is gone");
+
+        try {
+            tx.inTransaction(actorStaffId, c -> new JdbcClassSessionDao(c).delete(cancelledSessionId));
+            throw new IllegalStateException("delete of a cancelled session was accepted");
+        } catch (BusinessRuleException e) {
+            step("S12 DELETE the cancelled session " + cancelledSessionId,
+                    "refused, SQLSTATE " + e.sqlState() + " - it is history, rolled back");
+            check("AK009".equals(e.sqlState()), "history is never deleted (AK009)");
+        }
+        return mistake.id();
+    }
+
+    /**
      * A year ahead, on the hour. If the trainer is already busy (an earlier
      * run that never reached its cancel step), the exclusion constraint says
      * so with 23P01 and we try the next hour: a constraint used as information.
@@ -207,17 +241,18 @@ public final class DaoDemo {
     // ------------------------------------------------------------------ audit
 
     /** The brief: "when a booking or price is changed, she wants to know who changed it and when". */
-    private void printAuditTrail(long memberId, long sessionId) {
-        section("AUDIT TRAIL written by the database for these two rows");
+    private void printAuditTrail(long memberId, long sessionId, long deletedSessionId) {
+        section("AUDIT TRAIL written by the database for these rows (incl. the deleted session)");
         String sql = "SELECT entity_name, record_id, action, changed_by_staff_id, changed_at "
                 + "FROM akoma.audit_log "
                 + "WHERE (entity_name = 'member' AND record_id = ?) "
-                + "   OR (entity_name = 'class_session' AND record_id = ?) "
+                + "   OR (entity_name = 'class_session' AND record_id IN (?, ?)) "
                 + "ORDER BY audit_id";
         tx.inTransaction(actorStaffId, c -> {
             try (PreparedStatement statement = c.prepareStatement(sql)) {
                 statement.setLong(1, memberId);
                 statement.setLong(2, sessionId);
+                statement.setLong(3, deletedSessionId);
                 try (ResultSet row = statement.executeQuery()) {
                     while (row.next()) {
                         System.out.printf("  %-13s %-6d %-6s by staff %d at %s%n",

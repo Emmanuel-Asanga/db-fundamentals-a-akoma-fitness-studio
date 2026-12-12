@@ -69,7 +69,8 @@ BEGIN
     END;
     IF v_state = 'P9ACC' THEN
         PERFORM pg_temp.rec(p_id, p_req, p_descr, v_exp, 'ACCEPTED (no error)', 'FAIL');
-    ELSIF (v_state = p_state OR p_state = '*')
+    -- p_state may list alternatives 'A|B' (RESTRICT: 23001 on PostgreSQL 18, 23503 on 16/17)
+    ELSIF (v_state = ANY (string_to_array(p_state, '|')) OR p_state = '*')
       AND (p_constraint IS NULL OR v_con = p_constraint) THEN
         PERFORM pg_temp.rec(p_id, p_req, p_descr, v_exp, 'rejected [' || v_state || '] ' || v_msg, 'PASS');
     ELSE
@@ -231,13 +232,13 @@ SELECT pg_temp.t_eq('DB-05b', 'VR-05', 'ON UPDATE actions',
          WHERE n.nspname IN ('akoma', 'akoma_private') AND k.contype = 'f' GROUP BY 1) s),
     'r:26');        -- improvement: +5 RESTRICT (was r:21)
 SELECT pg_temp.t_err('DB-05c', 'VR-05', 'Delete staff referenced by sessions/bookings -> RESTRICT',
-    $q$DELETE FROM akoma.staff WHERE staff_id = pg_temp.id('desk')$q$, '23001');
+    $q$DELETE FROM akoma.staff WHERE staff_id = pg_temp.id('desk')$q$, '23001|23503');
 SELECT pg_temp.t_err('DB-05d', 'VR-05', 'Delete plan referenced by a price/period -> RESTRICT',
-    $q$DELETE FROM akoma.membership_plan WHERE plan_id = pg_temp.id('plan')$q$, '23001');
+    $q$DELETE FROM akoma.membership_plan WHERE plan_id = pg_temp.id('plan')$q$, '23001|23503');
 SELECT pg_temp.t_err('DB-05e', 'VR-05', 'Delete class type referenced by a session -> RESTRICT',
-    $q$DELETE FROM akoma.class_type WHERE class_type_id = pg_temp.id('type')$q$, '23001');
+    $q$DELETE FROM akoma.class_type WHERE class_type_id = pg_temp.id('type')$q$, '23001|23503');
 SELECT pg_temp.t_err('DB-05f', 'VR-05', 'Delete trainer who leads a session -> RESTRICT',
-    $q$DELETE FROM akoma.trainer WHERE trainer_id = pg_temp.id('ta')$q$, '23001');
+    $q$DELETE FROM akoma.trainer WHERE trainer_id = pg_temp.id('ta')$q$, '23001|23503');
 SELECT pg_temp.t_err('DB-05g', 'VR-05, BKG-08', 'Delete member -> refused by history guard first (anonymise instead)',
     $q$DELETE FROM akoma.member WHERE member_id = pg_temp.id('m1')$q$, 'AK009');
 SELECT pg_temp.t_err('DB-05h', 'VR-05, BKG-08', 'Delete session -> refused by history guard (cancel instead)',
@@ -255,6 +256,52 @@ SELECT pg_temp.t_err('DB-05m', 'VR-05, NOTE-04', 'Delete a note that a later not
     $q$INSERT INTO akoma_private.member_note (member_id, category, content, written_by_staff_id, supersedes_note_id)
        VALUES (pg_temp.id('m1'), 'health', 'P9 correction', pg_temp.id('mgr'), pg_temp.id('n1'));
        DELETE FROM akoma_private.member_note WHERE note_id = pg_temp.id('n1')$q$, '23503', 'fk_member_note_supersedes_same_member');
+
+-- D-01: the ONE session that may be deleted is a mistake that never became
+-- history - scheduled, not started, never booked. Everything else: AK009.
+-- Sessions 400-403 days ahead, trainer B, so they clash with no fixture.
+SELECT pg_temp.t_ok('DB-05s1', 'VR-05, D-01', 'VALID: delete a future, never-booked, scheduled session (created by mistake); kept for DB-05s2',
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 400) + time '10:00') AT TIME ZONE 'Africa/Accra',
+               ((current_date + 400) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'));
+       DELETE FROM akoma.class_session WHERE trainer_id = pg_temp.id('tb')
+          AND starts_at = ((current_date + 400) + time '10:00') AT TIME ZONE 'Africa/Accra'$q$, true);
+SELECT pg_temp.t_eq('DB-05s2', 'AUD-01, D-01', 'The delete is audited: who (acting manager) and the old row',
+    (SELECT count(*) || ' delete row(s), by ' || string_agg(s.full_name, ',') || ', old capacity ' || string_agg(l.old_values ->> 'capacity', ',')
+       FROM akoma.audit_log l JOIN akoma.staff s ON s.staff_id = l.changed_by_staff_id
+      WHERE l.entity_name = 'class_session' AND l.action = 'delete'
+        AND (l.old_values ->> 'trainer_id')::bigint = pg_temp.id('tb')),
+    '1 delete row(s), by P9 Manager, old capacity 5');
+SELECT pg_temp.t_err('DB-05s3', 'VR-05, D-01', 'Delete a future session whose only booking was CANCELLED -> refused (the booking is history)',
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 401) + time '10:00') AT TIME ZONE 'Africa/Accra',
+               ((current_date + 401) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'));
+       INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id)
+       SELECT pg_temp.id('m2'), session_id, pg_temp.id('desk') FROM akoma.class_session
+        WHERE trainer_id = pg_temp.id('tb') AND starts_at = ((current_date + 401) + time '10:00') AT TIME ZONE 'Africa/Accra';
+       UPDATE akoma.booking SET status = 'cancelled', cancelled_at = now(), cancelled_by_staff_id = pg_temp.id('desk')
+        WHERE member_id = pg_temp.id('m2') AND status = 'booked';
+       DELETE FROM akoma.class_session WHERE trainer_id = pg_temp.id('tb')
+          AND starts_at = ((current_date + 401) + time '10:00') AT TIME ZONE 'Africa/Accra'$q$, 'AK009');
+SELECT pg_temp.t_err('DB-05s4', 'VR-05, D-01', 'Delete a future, never-booked session that was CANCELLED -> refused (cancelled is final)',
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 402) + time '10:00') AT TIME ZONE 'Africa/Accra',
+               ((current_date + 402) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'));
+       UPDATE akoma.class_session SET status = 'cancelled', cancelled_at = now(), cancelled_by_staff_id = pg_temp.id('mgr')
+        WHERE trainer_id = pg_temp.id('tb') AND starts_at = ((current_date + 402) + time '10:00') AT TIME ZONE 'Africa/Accra';
+       DELETE FROM akoma.class_session WHERE trainer_id = pg_temp.id('tb')
+          AND starts_at = ((current_date + 402) + time '10:00') AT TIME ZONE 'Africa/Accra'$q$, 'AK009');
+SELECT pg_temp.t_err('DB-05s5', 'VR-05, D-01, BQ1', 'Delete a PAST session nobody booked (the TEST FIXTURE empty session) -> refused (it is history for Q1)',
+    $q$DELETE FROM akoma.class_session WHERE class_type_id =
+         (SELECT class_type_id FROM akoma.class_type WHERE name = 'TEST FIXTURE - empty session')$q$, 'AK009');
+SELECT pg_temp.t_ok('DB-05s6', 'D-01', 'VALID: the application role may delete a session created by mistake (narrow DELETE grant)',
+    format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+       VALUES (%1$s, %2$s, ((current_date + 403) + time '10:00') AT TIME ZONE 'Africa/Accra',
+               ((current_date + 403) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', %3$s);
+       SET LOCAL ROLE akoma_app_role;
+       DELETE FROM akoma.class_session WHERE trainer_id = %2$s
+          AND starts_at = ((current_date + 403) + time '10:00') AT TIME ZONE 'Africa/Accra';
+       RESET ROLE$q$, pg_temp.id('type'), pg_temp.id('tb'), pg_temp.id('mgr')));
 
 -- =====================================================================
 -- DB-06  NOT NULL (VR-06)

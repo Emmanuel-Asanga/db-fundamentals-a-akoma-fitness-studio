@@ -1,0 +1,680 @@
+﻿Akoma Fitness Studio - Phase 9 Activity 5 (business queries)
+Started: 2026-12-12 07:12:27 +00:00
+psql: C:\Program Files\PostgreSQL\18\bin\psql.exe
+Git commit: 4791fe1  branch: main
+
+================ Connection check + server version  [database: postgres] ================
+PostgreSQL 18.7 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+================ Drop old verification DB (if any)  [database: postgres] ================
+NOTICE:  database "akoma_verify" does not exist, skipping
+DROP DATABASE
+
+================ Create verification DB  [database: postgres] ================
+CREATE DATABASE
+
+================ Build schema (00_build_all.sql)  [database: akoma_verify] ================
+BEGIN
+CREATE EXTENSION
+CREATE SCHEMA
+COMMENT
+CREATE SCHEMA
+COMMENT
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+DO
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+COMMENT
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+INSERT 0 1
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+COMMIT
+BEGIN
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+COMMIT
+BEGIN
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE VIEW
+COMMENT
+CREATE FUNCTION
+CREATE FUNCTION
+COMMENT
+COMMENT
+GRANT
+GRANT
+GRANT
+COMMIT
+>>> schema build complete
+
+================ Seed + checks C1-C11 (run_seed.sql)  [database: akoma_verify] ================
+commit   = true
+fixtures = true
+BEGIN
+CREATE SCHEMA
+COMMENT
+REVOKE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COPY 95
+COPY 3
+COPY 3
+CREATE TABLE
+COMMENT
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 2
+INSERT 0 3
+INSERT 0 3
+INSERT 0 5
+INSERT 0 3
+INSERT 0 3
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 11
+INSERT 0 11
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: akosua.m@example.com CLASS_PACK -> MONTHLY on 2025-01-25 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: kwame.o@example.com PAY_AS_YOU_GO -> MONTHLY on 2025-02-10 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: yaa.b@example.com MONTHLY -> CLASS_PACK on 2025-02-14 by staff 3
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 20
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 94 REFUSED by the database: [AK001] Session 6 is full (8 of 8 places taken)
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 95 REFUSED by the database: [23505] duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 6
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C1: staging holds 95 bookings, 3 plans, 3 plan changes (raw, as text)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C2: one name/phone/plan/note per member e-mail; one trainer/capacity per session
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C3: 11 members, 6 staff, 3 trainers, 5 class types, 3 plans, 3 prices, 14 periods, 20 sessions, 6 notes (+1 fixture rows each where applicable)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C4: 95 offered, 93 inserted, refused = 94:AK001, 95:23505 (94 session full, 95 duplicate)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C5: no session over capacity; Pilates 2025-02-04 12:00 = 5/8; Strength 2025-02-07 12:00 = 8/8
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C6: February bookings by trainer: Comfort A. 44, Daniel K. 27, Priscilla O. 20
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C7: Kwame (CSV id=plan at booking): 2=PAY_AS_YOU_GO, 6=PAY_AS_YOU_GO, 12=PAY_AS_YOU_GO, 87=PAY_AS_YOU_GO, 26=MONTHLY, 40=MONTHLY, 48=MONTHLY, 51=MONTHLY, 69=MONTHLY, 74=MONTHLY
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C8: Yaa 2025-02-01=MONTHLY, 2025-02-13=MONTHLY, 2025-02-14=CLASS_PACK
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C9: every member's open period matches current_plan in the export
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C10: notes goal 1, health 4, preference 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C11: bookings attributed to Legacy import at session start; 93 booking audit rows (none for refused attempts); plan changes audited as Esi / Owner
+DO
+
+--- Refused CSV bookings (kept as investigation evidence) ---
+ legacy_booking_id |    member_email     | class_name |  class_datetime  | sqlstate |                                          message                                          
+-------------------+---------------------+------------+------------------+----------+-------------------------------------------------------------------------------------------
+                94 | esi.q@example.com   | Strength   | 2025-02-07 12:00 | AK001    | Session 6 is full (8 of 8 places taken)
+                95 | KWAME.O@example.com | Pilates    | 2025-02-04 12:00 | 23505    | duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+(2 rows)
+
+--- Sessions: booked / capacity ---
+ session_id |            class             |      starts      |   trainer    | booked | capacity 
+------------+------------------------------+------------------+--------------+--------+----------
+          1 | Yoga                         | 2025-01-20 07:00 | Comfort A.   |      2 |       12
+          2 | HIIT                         | 2025-02-03 07:00 | Daniel K.    |      5 |       10
+          3 | Pilates                      | 2025-02-04 12:00 | Comfort A.   |      5 |        8
+          4 | Yoga                         | 2025-02-05 18:00 | Comfort A.   |      9 |       12
+          5 | Spin                         | 2025-02-06 07:00 | Daniel K.    |      5 |       10
+          6 | Strength                     | 2025-02-07 12:00 | Priscilla O. |      8 |        8
+          7 | Yoga                         | 2025-02-10 12:00 | Comfort A.   |      5 |       12
+          8 | Spin                         | 2025-02-11 18:00 | Daniel K.    |      2 |       10
+          9 | Strength                     | 2025-02-12 07:00 | Priscilla O. |      2 |        8
+         10 | HIIT                         | 2025-02-13 12:00 | Daniel K.    |      5 |       10
+         11 | Pilates                      | 2025-02-14 18:00 | Comfort A.   |      5 |        8
+         12 | Strength                     | 2025-02-17 18:00 | Priscilla O. |      5 |        8
+         13 | HIIT                         | 2025-02-18 07:00 | Daniel K.    |      4 |       10
+         14 | Pilates                      | 2025-02-19 12:00 | Comfort A.   |      4 |        8
+         15 | Yoga                         | 2025-02-20 18:00 | Comfort A.   |      4 |       12
+         16 | Spin                         | 2025-02-21 07:00 | Daniel K.    |      3 |       10
+         17 | Pilates                      | 2025-02-24 07:00 | Comfort A.   |      6 |        8
+         18 | Yoga                         | 2025-02-25 12:00 | Comfort A.   |      6 |       12
+         19 | Spin                         | 2025-02-26 18:00 | Daniel K.    |      3 |       10
+         20 | Strength                     | 2025-02-27 07:00 | Priscilla O. |      5 |        8
+         21 | TEST FIXTURE - empty session | 2025-02-28 18:00 | Comfort A.   |      0 |       10
+(21 rows)
+
+--- Plan history (members with a change) ---
+   full_name   |   plan_code   | start_date |  end_date  |        recorded_by        
+---------------+---------------+------------+------------+---------------------------
+ Akosua Mensah | CLASS_PACK    | 2025-01-20 | 2025-01-25 | Legacy import
+ Akosua Mensah | MONTHLY       | 2025-01-25 |            | Esi (front desk)
+ Kwame Owusu   | PAY_AS_YOU_GO | 2025-01-20 | 2025-02-10 | Legacy import
+ Kwame Owusu   | MONTHLY       | 2025-02-10 |            | Esi (front desk)
+ Yaa Boateng   | MONTHLY       | 2025-01-20 | 2025-02-14 | Legacy import
+ Yaa Boateng   | CLASS_PACK    | 2025-02-14 |            | Owner (name not recorded)
+(6 rows)
+
+--- Audit rows written by this seed ---
+    entity_name    | action | count 
+-------------------+--------+-------
+ booking           | insert |    93
+ class_session     | insert |    21
+ class_type        | insert |     6
+ member            | insert |    12
+ member_note       | insert |     6
+ membership_period | insert |    15
+ membership_period | update |     3
+ membership_plan   | insert |     3
+ plan_price        | insert |     3
+ staff             | insert |     5
+ trainer           | insert |     3
+(11 rows)
+
+UPDATE 95
+COMMENT
+COMMENT
+psql:db/seed/99b_redact_legacy_personal_data.sql:26: NOTICE:  PASS C12: no health notes or phone numbers left in legacy.class_bookings
+DO
+COMMIT
+>>> SEED COMMITTED
+
+================ Official sql/business_queries.sql run unchanged (defaults)  [database: akoma_verify] ================
+ session_id |          class_name          |   trainer    | starts_at_accra  | delivery_mode | session_status | booked | capacity | spaces_remaining | occupancy_pct 
+------------+------------------------------+--------------+------------------+---------------+----------------+--------+----------+------------------+---------------
+          2 | HIIT                         | Daniel K.    | 2025-02-03 07:00 | in_person     | scheduled      |      5 |       10 |                5 |          50.0
+          3 | Pilates                      | Comfort A.   | 2025-02-04 12:00 | in_person     | scheduled      |      5 |        8 |                3 |          62.5
+          4 | Yoga                         | Comfort A.   | 2025-02-05 18:00 | in_person     | scheduled      |      9 |       12 |                3 |          75.0
+          5 | Spin                         | Daniel K.    | 2025-02-06 07:00 | in_person     | scheduled      |      5 |       10 |                5 |          50.0
+          6 | Strength                     | Priscilla O. | 2025-02-07 12:00 | in_person     | scheduled      |      8 |        8 |                0 |         100.0
+          7 | Yoga                         | Comfort A.   | 2025-02-10 12:00 | in_person     | scheduled      |      5 |       12 |                7 |          41.7
+          8 | Spin                         | Daniel K.    | 2025-02-11 18:00 | in_person     | scheduled      |      2 |       10 |                8 |          20.0
+          9 | Strength                     | Priscilla O. | 2025-02-12 07:00 | in_person     | scheduled      |      2 |        8 |                6 |          25.0
+         10 | HIIT                         | Daniel K.    | 2025-02-13 12:00 | in_person     | scheduled      |      5 |       10 |                5 |          50.0
+         11 | Pilates                      | Comfort A.   | 2025-02-14 18:00 | in_person     | scheduled      |      5 |        8 |                3 |          62.5
+         12 | Strength                     | Priscilla O. | 2025-02-17 18:00 | in_person     | scheduled      |      5 |        8 |                3 |          62.5
+         13 | HIIT                         | Daniel K.    | 2025-02-18 07:00 | in_person     | scheduled      |      4 |       10 |                6 |          40.0
+         14 | Pilates                      | Comfort A.   | 2025-02-19 12:00 | in_person     | scheduled      |      4 |        8 |                4 |          50.0
+         15 | Yoga                         | Comfort A.   | 2025-02-20 18:00 | in_person     | scheduled      |      4 |       12 |                8 |          33.3
+         16 | Spin                         | Daniel K.    | 2025-02-21 07:00 | in_person     | scheduled      |      3 |       10 |                7 |          30.0
+         17 | Pilates                      | Comfort A.   | 2025-02-24 07:00 | in_person     | scheduled      |      6 |        8 |                2 |          75.0
+         18 | Yoga                         | Comfort A.   | 2025-02-25 12:00 | in_person     | scheduled      |      6 |       12 |                6 |          50.0
+         19 | Spin                         | Daniel K.    | 2025-02-26 18:00 | in_person     | scheduled      |      3 |       10 |                7 |          30.0
+         20 | Strength                     | Priscilla O. | 2025-02-27 07:00 | in_person     | scheduled      |      5 |        8 |                3 |          62.5
+         21 | TEST FIXTURE - empty session | Comfort A.   | 2025-02-28 18:00 | in_person     | scheduled      |      0 |       10 |               10 |           0.0
+(20 rows)
+
+ booking_rank | trainer_id |   trainer    | february_bookings 
+--------------+------------+--------------+-------------------
+            1 |          4 | Comfort A.   |                44
+            2 |          5 | Daniel K.    |                27
+            3 |          6 | Priscilla O. |                20
+(3 rows)
+
+ member_id |               full_name                |           email           | plan_on_reference_date | last_booked_class |        reason        
+-----------+----------------------------------------+---------------------------+------------------------+-------------------+----------------------
+        12 | TEST FIXTURE - member who never booked | never.booked@fixture.test | PAY_AS_YOU_GO          |                   | never booked
+         1 | Abena Osei                             | abena.o@example.com       | MONTHLY                | 2025-01-20 07:00  | no booking in window
+         7 | Kojo Anane                             | kojo.a@example.com        | PAY_AS_YOU_GO          | 2025-01-20 07:00  | no booking in window
+(3 rows)
+
+ booking_id | csv_booking_id |   member    | booked_at_accra  | class_name |   trainer    | class_starts_at_accra | booking_status | cancelled_at_accra | session_status | plan_when_booked | plan_name_when_booked 
+------------+----------------+-------------+------------------+------------+--------------+-----------------------+----------------+--------------------+----------------+------------------+-----------------------
+          2 |              2 | Kwame Owusu | 2025-02-03 07:00 | HIIT       | Daniel K.    | 2025-02-03 07:00      | booked         |                    | scheduled      | PAY_AS_YOU_GO    | Pay as you go
+          6 |              6 | Kwame Owusu | 2025-02-04 12:00 | Pilates    | Comfort A.   | 2025-02-04 12:00      | booked         |                    | scheduled      | PAY_AS_YOU_GO    | Pay as you go
+         12 |             12 | Kwame Owusu | 2025-02-05 18:00 | Yoga       | Comfort A.   | 2025-02-05 18:00      | booked         |                    | scheduled      | PAY_AS_YOU_GO    | Pay as you go
+         87 |             87 | Kwame Owusu | 2025-02-07 12:00 | Strength   | Priscilla O. | 2025-02-07 12:00      | booked         |                    | scheduled      | PAY_AS_YOU_GO    | Pay as you go
+         26 |             26 | Kwame Owusu | 2025-02-10 12:00 | Yoga       | Comfort A.   | 2025-02-10 12:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+         40 |             40 | Kwame Owusu | 2025-02-14 18:00 | Pilates    | Comfort A.   | 2025-02-14 18:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+         48 |             48 | Kwame Owusu | 2025-02-17 18:00 | Strength   | Priscilla O. | 2025-02-17 18:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+         51 |             51 | Kwame Owusu | 2025-02-18 07:00 | HIIT       | Daniel K.    | 2025-02-18 07:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+         69 |             69 | Kwame Owusu | 2025-02-24 07:00 | Pilates    | Comfort A.   | 2025-02-24 07:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+         74 |             74 | Kwame Owusu | 2025-02-25 12:00 | Yoga       | Comfort A.   | 2025-02-25 12:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+(10 rows)
+
+   member    |       email       |  on_date   | plan_code | plan_name | period_start | period_end_exclusive 
+-------------+-------------------+------------+-----------+-----------+--------------+----------------------
+ Yaa Boateng | yaa.b@example.com | 2025-02-01 | MONTHLY   | Monthly   | 2025-01-20   | 2025-02-14
+(1 row)
+
+
+================ BQ-08 one-line note per query ================
+-- Q1: Occupancy of every February 2025 session (booked vs capacity, %), including unbooked and studio-cancelled sessions.
+-- Q2: Trainers ranked by the number of active bookings on their February 2025 sessions (trainers with none rank last at 0).
+-- Q3: Members (not anonymised) with no active booking for a class that went ahead in the 30 days to 2025-02-28 and none already made for a later class, including members who never booked.
+-- Q4: Every booking a member has made (cancelled ones included), with class, time, trainer and the plan they were on when they made it.
+-- Q5: The membership plan a member was on, on a given date (one row; plan NULL if no period covered that date).
+Queries with a one-line note: 1,2,3,4,5 (expected 1,2,3,4,5) -> PASS
+
+================ Extraction: 5 statements found in sql\business_queries.sql (expected 5) ================
+
+================ Capture run 'base' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_base" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_base" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_base" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_base" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_base" does not exist, skipping
+
+================ Capture run 'tzE' (tz Pacific/Kiritimati; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_tze" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_tze" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_tze" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_tze" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_tze" does not exist, skipping
+
+================ Capture run 'tzW' (tz Pacific/Pago_Pago; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_tzw" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_tzw" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_tzw" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_tzw" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_tzw" does not exist, skipping
+
+================ Capture run 'yaa13' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-13)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_yaa13" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_yaa13" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_yaa13" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_yaa13" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_yaa13" does not exist, skipping
+
+================ Capture run 'yaa14' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-14)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_yaa14" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_yaa14" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_yaa14" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_yaa14" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_yaa14" does not exist, skipping
+
+================ Capture run 'kw09' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 kwame.o@example.com on 2025-02-09)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_kw09" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_kw09" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_kw09" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_kw09" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_kw09" does not exist, skipping
+
+================ Capture run 'kw10' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 kwame.o@example.com on 2025-02-10)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_kw10" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_kw10" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_kw10" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_kw10" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_kw10" does not exist, skipping
+
+================ Capture run 'pre' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-01-19)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_pre" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_pre" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_pre" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_pre" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_pre" does not exist, skipping
+
+================ Capture run 'nomem' (tz Africa/Accra; Q4 nobody@example.com; Q5 nobody@example.com on 2025-02-01)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_nomem" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_nomem" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_nomem" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_nomem" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_nomem" does not exist, skipping
+
+================ Capture run 'upper' (tz Africa/Accra; Q4 KWAME.O@Example.COM; Q5 YAA.B@Example.COM on 2025-02-01)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_upper" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_upper" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_upper" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_upper" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_upper" does not exist, skipping
+
+================ Edge-case data (05_queries_edge_setup.sql, triggers ON)  [database: akoma_verify] ================
+DO
+BEGIN
+DO
+COMMIT
+      name      |      starts      |    trainer    |  status   | booked | cancelled 
+----------------+------------------+---------------+-----------+--------+-----------
+ P9Q Edge Class | 2025-01-28 23:59 | P9Q Trainer A | scheduled |      1 |         0
+ P9Q Edge Class | 2025-01-29 00:00 | P9Q Trainer B | scheduled |      1 |         0
+ P9Q Edge Class | 2025-01-31 23:59 | P9Q Trainer B | scheduled |      1 |         0
+ P9Q Edge Class | 2025-02-01 00:00 | P9Q Trainer A | scheduled |      0 |         0
+ P9Q Edge Class | 2025-02-11 10:00 | P9Q Trainer B | scheduled |      1 |         0
+ P9Q Edge Class | 2025-02-15 10:00 | P9Q Trainer A | cancelled |      2 |         0
+ P9Q Edge Class | 2025-02-16 10:00 | P9Q Trainer A | scheduled |      2 |         1
+ P9Q Edge Class | 2025-02-28 23:59 | P9Q Trainer A | scheduled |      1 |         0
+ P9Q Edge Class | 2025-03-01 00:00 | P9Q Trainer B | scheduled |      1 |         0
+ P9Q Edge Class | 2025-03-05 10:00 | P9Q Trainer A | scheduled |      2 |         0
+(10 rows)
+
+
+================ Capture run 'edge' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_edge" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_edge" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_edge" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_edge" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_edge" does not exist, skipping
+
+================ Capture run 'edgeE' (tz Pacific/Kiritimati; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_edgee" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_edgee" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_edgee" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_edgee" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_edgee" does not exist, skipping
+
+================ Capture run 'edgeW' (tz Pacific/Pago_Pago; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)  [database: akoma_verify] ================
+psql:db/tests/system/_generated_q_capture.sql:2: NOTICE:  schema "p9q" already exists, skipping
+psql:db/tests/system/_generated_q_capture.sql:4: NOTICE:  table "q1_edgew" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:29: NOTICE:  table "q2_edgew" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:50: NOTICE:  table "q3_edgew" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:99: NOTICE:  table "q4_edgew" does not exist, skipping
+psql:db/tests/system/_generated_q_capture.sql:131: NOTICE:  table "q5_edgew" does not exist, skipping
+
+================ BQ-00..BQ-07 verdicts (05_queries_verdicts.sql)  [database: akoma_verify] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE VIEW
+CREATE VIEW
+CREATE VIEW
+CREATE VIEW
+CREATE VIEW
+CREATE VIEW
+DO
+
+==================== results ====================
+ test_id |      req      | status |                               description                                |                 expected                 |                                           actual                                           
+---------+---------------+--------+--------------------------------------------------------------------------+------------------------------------------+--------------------------------------------------------------------------------------------
+ BQ-00   | VR-34..VR-38  | PASS   | Result tables captured (13 runs x 5 queries) from the delivered sql/busi | 65                                       | 65
+ BQ-01a  | VR-34, FR-19  | PASS   | Q1: one row per February session (20 incl. the unbooked fixture), no dup | 20 rows / 20 sessions                    | 20 rows / 20 sessions
+ BQ-01b  | VR-34, RR-04  | PASS   | Q1 = independent answer from the raw CSV (class, start, booked, capacity | 0 missing / 0 extra                      | 0 missing / 0 extra
+ BQ-01c  | VR-34         | PASS   | Q1 percentage and spaces consistent with booked / capacity on every row  | 0 bad rows                               | 0 bad rows
+ BQ-01d  | VR-34, DQ-03  | PASS   | Q1 key rows: Strength 02-07 12:00 / Pilates 02-04 12:00 / empty fixture  | 5/8 62.5 | 8/8 100.0 | 0/10 0.0          | 5/8 62.5 | 8/8 100.0 | 0/10 0.0
+ BQ-01e  | VR-34         | PASS   | Q1 no duplicate counting: sum(booked) = booked bookings on February sess | 91 / 91                                  | 91 / 91
+ BQ-01f  | VR-34         | PASS   | Q1 rows in start-time order                                              | 0 out of order                           | 0 out of order
+ BQ-01g  | VR-34         | PASS   | Q1 edge: 25 rows = 20 + 5 new February sessions                          | 25                                       | 25
+ BQ-01h  | VR-34         | PASS   | Q1 edge: date boundaries - which P9Q sessions are listed                 | 2025-02-01 00:00, 2025-02-11 10:00, 2025 | 2025-02-01 00:00, 2025-02-11 10:00, 2025-02-15 10:00, 2025-02-16 10:00, 2025-02-28 23:59
+ BQ-01i  | VR-34, VR-16  | PASS   | Q1 edge: booked/capacity pct status of the P9Q sessions (zero-booking, c | 02-01 00:00 0/4 0.0 scheduled | 02-11 10 | 02-01 00:00 0/4 0.0 scheduled | 02-11 10:00 1/4 25.0 scheduled | 02-15 10:00 2/4 50.0 canc
+ BQ-01j  | VR-34         | PASS   | Q1 edge: the 20 original rows are unchanged                              | 0 missing / 0 extra                      | 0 missing / 0 extra
+ BQ-02a  | VR-35, FR-20  | PASS   | Q2 = independent answer from the raw CSV (trainer, February bookings)    | 0 missing / 0 extra                      | 0 missing / 0 extra
+ BQ-02b  | VR-35         | PASS   | Q2 ranking                                                               | Comfort A. 44 #1, Daniel K. 27 #2, Prisc | Comfort A. 44 #1, Daniel K. 27 #2, Priscilla O. 20 #3
+ BQ-02c  | VR-35         | PASS   | Q2 total = Q1 total (no booking counted twice or lost)                   | 91 = 91                                  | 91 = 91
+ BQ-02d  | VR-35         | PASS   | Q2 edge: trainers with no February sessions still listed at 0; ties shar | Comfort A. 44 #1, Daniel K. 27 #2, Prisc | Comfort A. 44 #1, Daniel K. 27 #2, Priscilla O. 20 #3, P9Q Trainer A 5 #4, P9Q Trainer B 1
+ BQ-03a  | VR-36, FR-21  | PASS   | Q3 = independent answer from the raw CSV (+ active members never in the  | 0 missing / 0 extra                      | 0 missing / 0 extra
+ BQ-03b  | VR-36, RR-03  | PASS   | Q3 base rows (reason, last class)                                        | TEST FIXTURE - member who never booked:  | TEST FIXTURE - member who never booked: never booked | Abena Osei: no booking in window 20
+ BQ-03c  | VR-36         | PASS   | Q3 edge: last class 2025-01-28 23:59 (one minute before the window) -> l | no booking in window 2025-01-28 23:59    | no booking in window 2025-01-28 23:59
+ BQ-03d  | VR-36         | PASS   | Q3 edge: class at 2025-01-29 00:00 (first instant of the window) -> NOT  | 0                                        | 0
+ BQ-03e  | VR-36, VR-16  | PASS   | Q3 edge: only booking in the window was cancelled -> listed, labelled co | only cancelled bookings                  | only cancelled bookings
+ BQ-03f  | VR-36, RR-03  | PASS   | Q3 edge: active member who never booked -> listed                        | never booked                             | never booked
+ BQ-03g  | VR-36, AMB-26 | PASS   | Q3 edge: anonymised member is not a retention target -> NOT listed       | 0                                        | 0
+ BQ-03h  | VR-36         | PASS   | Q3 edge: members with a class on 31 Jan 23:59 or 28 Feb 23:59 -> NOT lis | 0                                        | 0
+ BQ-03i  | VR-36         | PASS   | Q3 edge: exactly the expected members added to the base list             | p9q.q3.cancel@verify.test, p9q.q3.never@ | p9q.q3.cancel@verify.test, p9q.q3.never@verify.test, p9q.q3.old@verify.test
+ BQ-03j  | VR-36, RR-03  | PASS   | Q3 edge: member with an ACTIVE booking for a future class (5 Mar) - reas | a reason that is true                    | not listed
+ BQ-03l  | VR-36, RR-03  | PASS   | Q3 edge: member whose only booking was made AFTER the reference date (2  | never booked                             | never booked
+ BQ-03k  | VR-36, AMB-06 | PASS   | Q3 edge: a member who has BOOKED a future class is not "stopped coming"  | not listed                               | not listed
+ BQ-04a  | VR-37, FR-22  | PASS   | Q4: Kwame's bookings, each exactly once (booking 95 absent)              | 10 rows / 10 bookings / 95 present: fals | 10 rows / 10 bookings / 95 present: false
+ BQ-04b  | VR-37, RR-04  | PASS   | Q4 = independent answer from the raw CSV + plan_changes.csv (CSV id, pla | 0 missing / 0 extra                      | 0 missing / 0 extra
+ BQ-04c  | VR-37         | PASS   | Q4 every row has class, time, trainer and a plan; rows in booking order  | 0 incomplete / 0 out of order            | 0 incomplete / 0 out of order
+ BQ-04d  | VR-37, AMB-06 | PASS   | Q4 edge: booked 2025-02-09 23:30 (before his change), class 2025-02-11 - | 2025-02-09 23:30 / 2025-02-11 10:00 / PA | 2025-02-09 23:30 / 2025-02-11 10:00 / PAY_AS_YOU_GO
+ BQ-04e  | VR-37         | PASS   | Q4 e-mail typed in another case finds the same 10 bookings               | 0 missing / 0 extra                      | 0 missing / 0 extra
+ BQ-04f  | VR-37         | PASS   | Q4 unknown e-mail -> no rows (not an error)                              | 0                                        | 0
+ BQ-05a  | VR-38, FR-23  | PASS   | Q5: Yaa Boateng on 2025-02-01                                            | MONTHLY [2025-01-20, 2025-02-14)         | MONTHLY [2025-01-20, 2025-02-14)
+ BQ-05b  | VR-38, RR-04  | PASS   | Q5 = independent answer from plan_changes.csv                            | MONTHLY = MONTHLY                        | MONTHLY = MONTHLY
+ BQ-05c  | VR-38, AMB-05 | PASS   | Q5 around Yaa's change: 02-13 / 02-14 (change day) | Kwame 02-09 / 02-10 | MONTHLY / CLASS_PACK | PAY_AS_YOU_GO / M | MONTHLY / CLASS_PACK | PAY_AS_YOU_GO / MONTHLY
+ BQ-05d  | VR-38         | PASS   | Q5 date before any known plan: member still returned, plan empty         | 1 row, plan NULL                         | 1 row, plan NULL
+ BQ-05e  | VR-38         | PASS   | Q5 unknown e-mail -> no rows; e-mail in another case -> found            | 0 / MONTHLY                              | 0 / MONTHLY
+ BQ-05f  | VR-38, NFR-07 | PASS   | Q5 never more than one row (one plan per date)                           | 1                                        | 1
+ BQ-061  | VR-09, OBS-09 | PASS   | Q1 identical when the client session is in UTC+14 / UTC-11 (base data)   | 0 missing / 0 extra | 0 missing / 0 extr | 0 missing / 0 extra | 0 missing / 0 extra
+ BQ-071  | VR-09, OBS-09 | PASS   | Q1 identical in UTC+14 / UTC-11 (edge data, incl. 23:30 and 23:59 bounda | 0 missing / 0 extra | 0 missing / 0 extr | 0 missing / 0 extra | 0 missing / 0 extra
+ BQ-062  | VR-09, OBS-09 | PASS   | Q2 identical when the client session is in UTC+14 / UTC-11 (base data)   | 0 missing / 0 extra | 0 missing / 0 extr | 0 missing / 0 extra | 0 missing / 0 extra
+ BQ-072  | VR-09, OBS-09 | PASS   | Q2 identical in UTC+14 / UTC-11 (edge data, incl. 23:30 and 23:59 bounda | 0 missing / 0 extra | 0 missing / 0 extr | 0 missing / 0 extra | 0 missing / 0 extra
+ BQ-063  | VR-09, OBS-09 | PASS   | Q3 identical when the client session is in UTC+14 / UTC-11 (base data)   | 0 missing / 0 extra | 0 missing / 0 extr | 0 missing / 0 extra | 0 missing / 0 extra
+ BQ-073  | VR-09, OBS-09 | PASS   | Q3 identical in UTC+14 / UTC-11 (edge data, incl. 23:30 and 23:59 bounda | 0 missing / 0 extra | 0 missing / 0 extr | 0 missing / 0 extra | 0 missing / 0 extra
+ BQ-064  | VR-09, OBS-09 | PASS   | Q4 identical when the client session is in UTC+14 / UTC-11 (base data)   | 0 missing / 0 extra | 0 missing / 0 extr | 0 missing / 0 extra | 0 missing / 0 extra
+ BQ-074  | VR-09, OBS-09 | PASS   | Q4 identical in UTC+14 / UTC-11 (edge data, incl. 23:30 and 23:59 bounda | 0 missing / 0 extra | 0 missing / 0 extr | 0 missing / 0 extra | 0 missing / 0 extra
+ BQ-065  | VR-09, OBS-09 | PASS   | Q5 identical when the client session is in UTC+14 / UTC-11 (base data)   | 0 missing / 0 extra | 0 missing / 0 extr | 0 missing / 0 extra | 0 missing / 0 extra
+ BQ-075  | VR-09, OBS-09 | PASS   | Q5 identical in UTC+14 / UTC-11 (edge data, incl. 23:30 and 23:59 bounda | 0 missing / 0 extra | 0 missing / 0 extr | 0 missing / 0 extra | 0 missing / 0 extra
+(49 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    49
+(1 row)
+
+DO
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+
+================ Drop verification DB  [database: postgres] ================
+DROP DATABASE
+
+================ SUMMARY ================
+
+Step                                                                                                    Database     Result ExitCode
+----                                                                                                    --------     ------ --------
+Connection check + server version                                                                       postgres     PASS          0
+Drop old verification DB (if any)                                                                       postgres     PASS          0
+Create verification DB                                                                                  postgres     PASS          0
+Build schema (00_build_all.sql)                                                                         akoma_verify PASS          0
+Seed + checks C1-C11 (run_seed.sql)                                                                     akoma_verify PASS          0
+Official sql/business_queries.sql run unchanged (defaults)                                              akoma_verify PASS          0
+BQ-08 one-line note per query                                                                           -            PASS          0
+Extract 5 statements                                                                                    -            PASS          0
+Capture run 'base' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)        akoma_verify PASS          0
+Capture run 'tzE' (tz Pacific/Kiritimati; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)   akoma_verify PASS          0
+Capture run 'tzW' (tz Pacific/Pago_Pago; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)    akoma_verify PASS          0
+Capture run 'yaa13' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-13)       akoma_verify PASS          0
+Capture run 'yaa14' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-14)       akoma_verify PASS          0
+Capture run 'kw09' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 kwame.o@example.com on 2025-02-09)      akoma_verify PASS          0
+Capture run 'kw10' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 kwame.o@example.com on 2025-02-10)      akoma_verify PASS          0
+Capture run 'pre' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-01-19)         akoma_verify PASS          0
+Capture run 'nomem' (tz Africa/Accra; Q4 nobody@example.com; Q5 nobody@example.com on 2025-02-01)       akoma_verify PASS          0
+Capture run 'upper' (tz Africa/Accra; Q4 KWAME.O@Example.COM; Q5 YAA.B@Example.COM on 2025-02-01)       akoma_verify PASS          0
+Edge-case data (05_queries_edge_setup.sql, triggers ON)                                                 akoma_verify PASS          0
+Capture run 'edge' (tz Africa/Accra; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)        akoma_verify PASS          0
+Capture run 'edgeE' (tz Pacific/Kiritimati; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01) akoma_verify PASS          0
+Capture run 'edgeW' (tz Pacific/Pago_Pago; Q4 kwame.o@example.com; Q5 yaa.b@example.com on 2025-02-01)  akoma_verify PASS          0
+BQ-00..BQ-07 verdicts (05_queries_verdicts.sql)                                                         akoma_verify PASS          0
+Drop verification DB                                                                                    postgres     PASS          0
+
+
+
+Steps: 24   Not passed: 0
+A FAIL on the test step means at least one result row says FAIL - read the results table, not just this line.
+Finished: 2026-12-12 07:12:34 +00:00
+Log: db\tests\results\system_activity5_2026-12-12_0712.txt

@@ -80,6 +80,7 @@ LEFT JOIN LATERAL (
         JOIN akoma.class_session AS cs ON cs.session_id = b.session_id
         WHERE b.member_id = m.member_id
           AND b.status    = 'booked'
+          AND cs.status   = 'scheduled'   -- a class the studio cancelled did not happen (D-05)
           AND cs.starts_at < TIMESTAMP '2025-03-01 00:00' AT TIME ZONE 'Africa/Accra'
      ) AS last_class ON true
 WHERE m.status = 'active'
@@ -89,6 +90,7 @@ WHERE m.status = 'active'
         JOIN akoma.class_session AS recent_cs ON recent_cs.session_id = recent_b.session_id
         WHERE recent_b.member_id  = m.member_id
           AND recent_b.status     = 'booked'
+          AND recent_cs.status    = 'scheduled'   -- a studio-cancelled class is not "coming" (D-05, D-11)
           AND recent_cs.starts_at >= TIMESTAMP '2025-01-29 00:00' AT TIME ZONE 'Africa/Accra'
           AND recent_b.booked_at  <  TIMESTAMP '2025-03-01 00:00' AT TIME ZONE 'Africa/Accra'
      )

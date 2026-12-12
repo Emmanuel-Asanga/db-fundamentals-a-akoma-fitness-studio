@@ -305,7 +305,7 @@ class JdbcVerificationTest {
     }
 
     @Test
-    @DisplayName("J-D03 'delete' session = cancel: session kept as cancelled, its bookings unchanged (no cascade)")
+    @DisplayName("J-D03 cancel (the delete of a booked session): session kept as cancelled, its bookings unchanged (no cascade)")
     void cancelKeepsBookings() throws SQLException {
         JdbcClassSessionDao sessions = new JdbcClassSessionDao(rollbackConnection);
         ClassSession s = sessions.create(ClassSession.newInPerson(classType, trainer, slot(402, 600), slot(402, 660), 5, actor));
@@ -537,29 +537,21 @@ class JdbcVerificationTest {
     }
 
     @Test
-    @DisplayName("J-A03 (DEF-01 retest) update() cannot reassign a session to an INACTIVE trainer (AK010)")
-    void inactiveTrainerRefusedViaJava() throws SQLException {
-        long gone;
+    @DisplayName("J-A03 (D-03) the application login cannot create staff, so it cannot invent an 'owner' to act as (42501)")
+    void appCannotCreateStaff() {
+        // Before D-03 this test created an inactive trainer through the app login to retest
+        // DEF-01 (AK010). Staff administration is now an admin task, so the app login is
+        // refused here; the AK010 rule itself is retested as admin in 09_defect_retests.sql.
+        DataAccessException e;
         try (PreparedStatement st = rollbackConnection.prepareStatement(
-                "INSERT INTO akoma.staff (full_name, role) VALUES ('P9J Former Trainer', 'general') RETURNING staff_id");
-             ResultSet r = st.executeQuery()) {
-            r.next();
-            gone = r.getLong(1);
-        }
-        try (PreparedStatement st = rollbackConnection.prepareStatement("INSERT INTO akoma.trainer (trainer_id, is_active) VALUES (?, false)")) {
-            st.setLong(1, gone);
+                "INSERT INTO akoma.staff (full_name, role) VALUES ('P9J Fake Owner', 'owner')")) {
             st.executeUpdate();
-        }
-        JdbcClassSessionDao sessions = new JdbcClassSessionDao(rollbackConnection);
-        ClassSession s = sessions.create(ClassSession.newInPerson(classType, trainer, slot(406, 600), slot(406, 660), 5, actor));
-        try {
-            sessions.update(s.withTrainer(gone));
-        } catch (DataAccessException refused) {
-            assertInstanceOf(BusinessRuleException.class, refused, "a studio rule, not a technical error");
-            assertEquals("AK010", refused.sqlState(), refused.getMessage());
+            fail("the application login created a staff member");
             return;
+        } catch (SQLException raw) {
+            e = SqlErrorTranslator.translate("create staff", raw);
         }
-        fail("accepted: session " + s.id() + " now led by inactive trainer " + gone);
+        assertEquals("42501", e.sqlState(), e.getMessage());
     }
 
     private String auditActorOf(String entity, long id, String action) throws SQLException {

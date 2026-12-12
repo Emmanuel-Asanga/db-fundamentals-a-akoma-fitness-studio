@@ -104,10 +104,11 @@ The interfaces say **what** can be done, in business terms, with no JDBC types:
 | `Optional<Member> findByEmail(String)` | `List<ClassSession> findStartingBetween(OffsetDateTime from, OffsetDateTime to)` |
 | `List<Member> findAll()` | – |
 | `boolean update(Member)`: name, e-mail, phone | `boolean update(ClassSession)`: trainer, times, capacity, delivery mode, join details |
-| `boolean anonymise(long)`: the "delete" | `boolean cancel(long sessionId, long cancelledByStaffId)`: the "delete" |
+| `boolean anonymise(long)`: the "delete" | `boolean delete(long sessionId)`: real DELETE of a session created by mistake |
+| – | `boolean cancel(long sessionId, long cancelledByStaffId)`: the "delete" of a session that is history |
 
 **Conventions**
-- A missing record is **not an error**. A find returns `Optional.empty()`, and `update`, `anonymise` and `cancel` return `false`.
+- A missing record is **not an error**. A find returns `Optional.empty()`, and `update`, `anonymise`, `cancel` and `delete` return `false`.
 - Misuse fails **before** any SQL runs. Creating an object that already has an id, or updating one that has none, throws
   `IllegalArgumentException`.
 
@@ -164,8 +165,8 @@ The isolation level is left at PostgreSQL's default, **READ COMMITTED**. That is
 | `ConnectionFactory` | The **only** class that calls `DriverManager.getConnection`. It sets `ApplicationName=akoma-dal` (visible to a database administrator in `pg_stat_activity`) and `connectTimeout=10` (fail within 10 s, not hang). A connection pool would replace this one class and nothing else |
 
 **Least privilege.** The application logs in as `akoma_java`, which holds `akoma_app_role`:
-- It can SELECT, INSERT and UPDATE.
-- It **cannot DELETE** anything.
+- It can SELECT, INSERT and UPDATE, except on `staff` and `trainer`, which it can only read (D-03).
+- Its **only DELETE** is on `class_session`, and a trigger allows that only for a session created by mistake (D-01).
 - It cannot write to the audit log.
 - It cannot read member notes.
 
@@ -251,15 +252,19 @@ swallowed (J-E01).
 | **Create** | `INSERT … (full_name, email, phone) VALUES (?, ?, ?) RETURNING …`. Status (`active`) and `created_at` come from the database defaults | `INSERT … (8 columns) VALUES (?, …) RETURNING …`. Status, cancellation columns and `created_at` come from the database |
 | **Read** | `findById`, `findByEmail` (the input is normalised first), `findAll` (ordered by id) | `findById`, `findStartingBetween(from, to)` (half-open window, ordered by start time) |
 | **Update** | Name, e-mail, phone only. Status and `created_at` are never changed here | Trainer, times, capacity, delivery mode, join details. Type, status and creation columns are never changed here |
-| **"Delete"** | `anonymise(id)`: name becomes "Anonymised member", e-mail and phone become NULL, status `anonymised`. Final (AK006) | `cancel(id, staffId)`: status `cancelled`, `cancelled_at = now()` (the database clock), canceller recorded. Final (AK003). Bookings are kept |
+| **Delete** | `anonymise(id)`: name becomes "Anonymised member", e-mail and phone become NULL, status `anonymised`. Final (AK006) | `delete(id)`: `DELETE FROM akoma.class_session WHERE session_id = ?`, for a session created by mistake (scheduled, not started, never booked). Audited with the old row |
+| **Delete of history** | (a member is always history) | `cancel(id, staffId)`: status `cancelled`, `cancelled_at = now()` (the database clock), canceller recorded. Final (AK003). Bookings are kept |
 
-**Why "delete" is not a SQL `DELETE`.** The owner's rule is that history is never lost. The schema enforces it twice: triggers refuse
-deletes (AK009), and the application role has no DELETE privilege. A real `DELETE` sent through the application login is refused with
-`42501` (J-D02).
-
-So the DAO names the operation after what it really does:
-- For a **member**, "delete" means removing their personal data, while their bookings and plan history stay as evidence (AMB-26).
-- For a **session**, it means cancelling the class. Its bookings stay, and "cancelled by the studio" is read from the session.
+**When delete is a SQL `DELETE`, and when it is not.** The owner's rule is that history is never lost, so the question is whether the
+row is history yet:
+- A **session created by mistake** (still scheduled, not started, never booked) is not history. `delete()` removes it with a real SQL
+  `DELETE`, and the audit trigger records who removed it and what it held (S23–S25). This is the application role's only DELETE
+  privilege.
+- A session that was **booked, has started or was cancelled** is history: Q1/Q2 count it and disputes need it. The trigger
+  `trg_class_session_delete_rules` refuses `delete()` with AK009 (S26, S27), and `cancel()` is the operation to use.
+- A **member** is always history (their bookings point at them). "Delete" means removing their personal data with `anonymise()`,
+  while their bookings and plan history stay as evidence (AMB-26). A real `DELETE FROM member` through the application login is
+  refused with `42501` (J-D02).
 
 **Every CRUD call runs in a `TransactionRunner` transaction**, so every change is audited with its actor. For example, from `DaoDemo`:
 
@@ -291,12 +296,12 @@ open and no lock was held (R-X01/02). A mutation check, run on a scratch copy on
 | Suite | Tests | Latest result |
 |---|---|---|
 | `JdbcMemberDaoIntegrationTest` (Phase 8) | 19 | PASS |
-| `JdbcClassSessionDaoIntegrationTest` (Phase 8) | 22 | PASS |
+| `JdbcClassSessionDaoIntegrationTest` (Phase 8, + S23–S27 for `delete`) | 27 | Written for D-01; re-run with the command in `docs/TESTING.md` §9 |
 | `TransactionRunnerIntegrationTest` (Phase 8) | 7 | PASS |
 | `JdbcVerificationTest` (Phase 9: CRUD committed and read on a second connection, mapping, errors, secrets, parameterised scan) | 24 | PASS |
 | `ResourceManagementTest` (Phase 9) | 11 | PASS |
 | `SystemIntegrationTest` (Phase 9: capacity race with 8 threads, rules from Java, virtual session) | 6 | PASS |
-| **Total** | **89** | **89 / 89 PASS** on the fresh `akoma_verify` build (`db/tests/results/system_activity6_*`) |
+| **Total** | **94** | 89 / 89 PASS on the fresh `akoma_verify` build before D-01/D-03 (`db/tests/results/system_activity6_*`); the 5 new tests and the changed J-A03 need the re-run in `docs/TESTING.md` §9 |
 
 `java/evidence/test_run.txt` is the earlier Phase 8 run of the first 48 tests. `java/evidence/demo_run.txt` shows a complete demo run.
 

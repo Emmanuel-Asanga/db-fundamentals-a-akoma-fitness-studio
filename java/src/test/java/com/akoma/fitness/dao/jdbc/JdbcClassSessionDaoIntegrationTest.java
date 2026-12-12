@@ -162,7 +162,60 @@ class JdbcClassSessionDaoIntegrationTest extends DatabaseTestSupport {
         assertFalse(sessions.update(ghost));
     }
 
-    // ---------------- DELETE = CANCEL ----------------
+    // ---------------- DELETE (real) - a session created by mistake ----------------
+
+    @Test
+    @DisplayName("S23 delete: a future, never-booked session is removed (real DELETE)")
+    void deleteMistakeRemovesRow() {
+        ClassSession saved = saveInPerson(slot);
+        assertTrue(sessions.delete(saved.id()));
+        assertTrue(sessions.findById(saved.id()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("S24 delete: audited with the acting staff member and the deleted values")
+    void deleteIsAudited() throws SQLException {
+        ClassSession saved = saveInPerson(slot);
+        sessions.delete(saved.id());
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT changed_by_staff_id, (old_values ->> 'capacity')::int AS old_capacity, new_values IS NULL AS no_new "
+                + "FROM akoma.audit_log WHERE entity_name = 'class_session' AND record_id = ? AND action = 'delete'")) {
+            statement.setLong(1, saved.id());
+            try (ResultSet row = statement.executeQuery()) {
+                assertTrue(row.next(), "expected an audit row for the delete");
+                assertEquals(actorStaffId, row.getLong("changed_by_staff_id"));
+                assertEquals(saved.capacity(), row.getInt("old_capacity"));
+                assertTrue(row.getBoolean("no_new"));
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("S25 delete: unknown id returns false")
+    void deleteUnknown() {
+        assertFalse(sessions.delete(Long.MAX_VALUE));
+    }
+
+    @Test
+    @DisplayName("S26 delete refused once the session has a booking (AK009): it is history, cancel it instead")
+    void deleteBookedRefused() throws SQLException {
+        ClassSession saved = saveInPerson(slot);
+        Member m = new JdbcMemberDao(connection).create(Member.newMember("IT member s26", uniqueEmail("s26"), null));
+        book(m.id(), saved.id());
+        BusinessRuleException e = assertThrows(BusinessRuleException.class, () -> sessions.delete(saved.id()));
+        assertEquals("AK009", e.sqlState());
+    }
+
+    @Test
+    @DisplayName("S27 delete refused for a cancelled session (AK009): cancelled is final")
+    void deleteCancelledRefused() {
+        ClassSession saved = saveInPerson(slot);
+        sessions.cancel(saved.id(), actorStaffId);
+        BusinessRuleException e = assertThrows(BusinessRuleException.class, () -> sessions.delete(saved.id()));
+        assertEquals("AK009", e.sqlState());
+    }
+
+    // ---------------- CANCEL - the everyday "delete" of a session that is history ----------------
 
     @Test
     @DisplayName("S09 cancel: status cancelled, canceller and database time recorded, row kept")

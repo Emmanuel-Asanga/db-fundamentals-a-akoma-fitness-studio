@@ -22,7 +22,7 @@ with its investigation. Each section below links to the relevant part. All resul
 
 | Item | Value |
 |---|---|
-| Database | PostgreSQL **18.7** on Windows, the owner's machine |
+| Database | PostgreSQL **18.7** on Windows, the owner's machine. The pre-submission fixes (§9) were also run on PostgreSQL **16.15** |
 | Where tests run | A **throw-away database `akoma_verify`**, built from `db/schema/` and seeded from the CSV files for each run, then dropped. The real `akoma` is only **read**: read-only checks, and a schema fingerprint comparison |
 | Java | Maven, pgJDBC 42.7.15, JUnit (versions in `java/pom.xml`), the `akoma_java` login with `akoma_app_role` |
 | Scratch runs | Runs on a PostgreSQL 16 scratch database were used **only to predict results** before the real runs. They are never counted as evidence |
@@ -42,16 +42,16 @@ with its investigation. Each section below links to the relevant part. All resul
 Within a test log, **REVIEW** marks a probe whose correct answer was an owner decision, and **INFO** marks an observation with no
 pass/fail.
 
+**"Owner decision" in these documents** means a business rule that the brief left open and that **I decided**, standing in for the
+studio owner because she was not available to ask. Each one is listed in §6 and in `docs/ASSUMPTIONS_AND_DECISIONS.md` so that she can
+overturn it. None of them was made by the business.
+
 ## 3. Overall status
 
-**52 requirements: 51 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 1 NEEDS REVIEW** (`VERIFICATION_REPORT.md` §3, latest totals).
-
-| Still open | Status | What is needed |
-|---|---|---|
-| **VR-52: everything reachable from one repository link** | NEEDS REVIEW | All work is committed and pushed on `java/data-access`, but the commits after PR #3 are **not in `main`**, which is the branch a repository link opens. Merge them with a pull request |
+**52 requirements: 52 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 0 NEEDS REVIEW** (`VERIFICATION_REPORT.md` §3, latest totals).
 
 Over time: 39 PASS and 4 FAIL after the first Phase 9 runs, then 47 PASS after the defect fixes, 50 after the improvement and owner
-decisions, and 51 after the design rationale (`VERIFICATION_REPORT.md` §3.7).
+decisions, 51 after the design rationale, and 52 once the work was merged into `main` (VR-52, PRs #4 and #5).
 
 ## 4. Requirements traceability
 
@@ -189,7 +189,7 @@ the real database then matched a fresh build (`VERIFICATION_REPORT.md` §11.0.9)
 **Changes to test expectations.** An expectation was changed only when an **owner decision changed the requirement**, never to make a
 failing test pass. Each change is commented in its file (`VERIFICATION_REPORT.md` §11.0.2, §11A).
 
-**Owner decisions taken during testing:**
+**Decisions I took during testing** ("owner decisions", see §2):
 - **OBS-15:** naming another *active* staff member on a row is allowed.
 - **DEF-03:** a later booking means the member has not stopped coming.
 - **DEF-01:** a trainer with future sessions cannot be deactivated.
@@ -203,7 +203,7 @@ failing test pass. Each change is commented in its file (`VERIFICATION_REPORT.md
 
 | ID | Observation | Impact |
 |---|---|---|
-| OBS-20 | Check A1 in `run_verification.ps1` expects the Phase 6 row counts (12 members, 21 sessions). The real `akoma` has 13 and 22, because of the Java demo's rows, so A1 fails and the read-only checks A2–A4 are skipped on `akoma` | Tooling only. The same checks pass on `akoma_verify`. The fix would be to make A1 accept "at least" the seed counts |
+| OBS-20 | **Fixed before submission.** Check A1 compared total row counts with the Phase 6 seed, so it failed once the Java demo had added rows | A1 now counts only the rows the seed loaded (audited as the Legacy import) and reports the rows added since |
 | OBS-17 | No statement or lock timeout is set. A blocked call waits until the lock is released | A long-held lock blocks bookings for that one class |
 | OBS-14 | No automatic retry after a SERIALIZABLE `40001` | Only matters if a caller chooses SERIALIZABLE. The Java layer uses READ COMMITTED |
 | OBS-22 | Deactivating a trainer and creating a session for them at the same instant was tested one after the other, not raced | A theoretical race, unlikely at this studio's scale |
@@ -231,10 +231,48 @@ From the repository root, typing the `postgres` password when asked. Each runner
 |---|---|
 | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_attendance.ps1` | **Everything:** attendance tests, defect retests, and the regression of Activities 2–8 and the Phase 6 suite |
 | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity<N>.ps1` | One area: 2 schema, 3 capacity, 4 history and audit, 5 queries, 6 Java, 7 resources, 8 integration and edge cases, 9 defect retests |
-| `powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1` | The Phase 6 suite, including the two-connection race (A1 fails on `akoma` because of OBS-20) |
-| `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The 48 Phase 8 Java tests against the database in `java/.env`. They roll back, so they are safe on `akoma`. **Run all 89 only through `run_activity6.ps1`**: the Phase 9 tests commit rows, and must only touch the throw-away `akoma_verify` |
+| `powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1` | The Phase 6 suite, including the two-connection race |
+| `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The 53 Phase 8 Java tests against the database in `java/.env`. They roll back, so they are safe on `akoma`. **Run all 94 only through `run_activity6.ps1`**: the Phase 9 tests commit rows, and must only touch the throw-away `akoma_verify` |
 | `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f sql/tests/business_queries_edge_cases.sql` | Phase 7 query edge cases, rolled back |
 
 **What to expect from the latest full regression** (`system_attendance_2026-12-12_0021.txt`): 24 PASS and 3 FAIL, none in the product.
 - 2 are TD-03, now reported as SKIPPED.
-- 1 is the Phase 6 suite failing because of OBS-20.
+- 1 is the Phase 6 suite failing because of OBS-20 (now fixed, see §7).
+
+## 9. Pre-submission fixes (D-01 to D-14)
+
+An independent pre-submission audit listed 14 findings. What changed, and how each was checked:
+
+| ID | Finding | Change | Checked by |
+|---|---|---|---|
+| D-01 | Java "delete" was only anonymise/cancel | `ClassSessionDao.delete()`: a real SQL DELETE for a session created by mistake (scheduled, not started, never booked), audited. Trigger `trg_class_session_delete_rules` refuses any other session (AK009). App role: DELETE on `class_session` only. Demo steps S9–S12 | SQL DB-05s1–s6; Java S23–S27 |
+| D-02 | Log `..._0021.txt` says "Not passed: 3" while the docs said all passed | Explained in §8 and `IMPROVEMENT.md` (TD-03 rehearsal after commit, OBS-20). OBS-20 fixed | `verify/90_akoma_readonly.sql` A1 |
+| D-03 | The app login could create an "owner" and act as it | App role reads `staff`/`trainer` only. Remaining trust in the application documented (`DESIGN_RATIONALE.md` §6.5). J-A03 now asserts 42501 (AK010 stays covered by `09_defect_retests.sql`) | HIS-10t–v; S8 catalogue; J-A03 |
+| D-04 | Health notes and phones kept in `legacy` | Blanked after the seed checks (`db/seed/99b_…`) | Seed check C12 |
+| D-05, D-11 | Q3 counted bookings on studio-cancelled classes; window and "as of" not explained | Q3 counts only classes that went ahead; comments explain the 31-date window and the as-of rule | Seed and edge results unchanged; probe member listed |
+| D-06 | Design rationale too long | One-page summary at the top of `DESIGN_RATIONALE.md` (~780 words) | Read |
+| D-07 | RESTRICT tests expected 23001 only (PostgreSQL 18) | Accept 23001 or 23503 | Phase 9 suite 02 and Phase 6 R1–R5 pass on 16.15 |
+| D-08 | ERD vs DDL drift | Logical ERD: staff role `general`, `member.email` optional, `plan_price` UK, `member_note` in `akoma_private`; `MODEL.md` §6 | Side by side with `db/schema` |
+| D-09 | Stale statuses | VR-52 closed (merged), MODEL approval status | grep |
+| D-10 | "mentor" wording, "owner decision" | Reworded; "owner decision" defined in §2 | grep |
+| D-12 | Rooms | Not modelled (AMB-01); the extension path is written in the README and the rationale summary | – |
+| D-13 | Placeholder CVE comment in `pom.xml` | Neutral comment | Read |
+| D-14 | Repo tidiness | README no longer claims the brief is in the repo; orphan `erd/*-1.png` removed | `ls erd/` |
+
+Not changed on purpose: the Q1–Q3 reference date stays a literal, because `run_activity5.ps1` extracts the statements and feeds them
+without extra psql variables. The old timestamped logs are kept, because the documents link to them as evidence.
+
+**Evidence so far.** `db/tests/results/presubmission_2026-12-12_0200.txt` (PostgreSQL 16.15, Linux, runner
+`db/tests/system/run_presubmission.sh`): build and seed (C1–C12) PASS; every SQL suite PASS (Phase 6: 8 + 45 + 15 + 33; Phase 9:
+174 + 32 + 77 + 20 + 34 + 49); the official queries run; `006` applied to the previous schema gives **0 fingerprint differences**,
+and a second run is refused. Java main and test sources compile (`javac --release 21`); the Java tests and the demo were **not** run
+there, because no Maven repository was reachable.
+
+**Final run on the owner's machine (PostgreSQL 18, Windows, 2026-12-12 07:10), after `006` was applied to `akoma`:**
+`db/tests/results/system_attendance_2026-12-12_0710.txt` - **23 steps, 0 not passed** (Part B SKIPPED as designed, TD-03).
+- Phase 6 suite `verification_2026-12-12_0710.txt`: 15 steps, 0 failed. A1 now passes on the used `akoma` (seed intact; 32 members,
+  14 sessions, 10 bookings added since by staff).
+- Java `system_activity6_2026-12-12_0712.txt`: **94 tests, 0 failures, 0 errors**, including S23-S27 (`delete`) and the new J-A03.
+- Activity 8 (`system_activity8_2026-12-12_0714.txt`): the real `akoma` equals a fresh build.
+- DAO demo (run `20261212-070829`): all checks passed, including S9-S12 - session 2273 deleted and audited, the delete of the
+  cancelled session 2272 refused with AK009.

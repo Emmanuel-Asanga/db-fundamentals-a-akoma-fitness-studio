@@ -17,7 +17,8 @@ BEGIN
         EXECUTE p_sql;
     EXCEPTION WHEN OTHERS THEN
         GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
-        IF v_state = p_state THEN
+        -- p_state may list alternatives 'A|B' (RESTRICT: 23001 on PostgreSQL 18, 23503 on 16/17)
+        IF v_state = ANY (string_to_array(p_state, '|')) THEN
             RAISE NOTICE 'PASS %: rejected [%] %', p_label, v_state, v_msg;
             RETURN;
         END IF;
@@ -91,12 +92,13 @@ BEGIN
     PERFORM pg_temp.expect('K33 blank note',                    format($q$INSERT INTO akoma_private.member_note (member_id, category, content, written_by_staff_id) VALUES (%s, 'goal', '  ', %s)$q$, v_m2, v_desk), '23514');
 
     -- ---------- Referential actions ----------
-    -- RESTRICT on parents without a delete guard (the FK itself refuses: 23001)
-    PERFORM pg_temp.expect('R1 delete staff who is a trainer (RESTRICT)', format('DELETE FROM akoma.staff WHERE staff_id = %s', v_tr), '23001');
-    PERFORM pg_temp.expect('R2 delete trainer with sessions (RESTRICT)',   format('DELETE FROM akoma.trainer WHERE trainer_id = %s', v_tr), '23001');
-    PERFORM pg_temp.expect('R3 delete plan with prices (RESTRICT)',        format('DELETE FROM akoma.membership_plan WHERE plan_id = %s', v_plan), '23001');
-    PERFORM pg_temp.expect('R4 delete class type with sessions (RESTRICT)', format('DELETE FROM akoma.class_type WHERE class_type_id = %s', v_type), '23001');
-    PERFORM pg_temp.expect('R5 delete staff who recorded history (RESTRICT)', format('DELETE FROM akoma.staff WHERE staff_id = %s', v_desk), '23001');
+    -- RESTRICT on parents without a delete guard (the FK itself refuses:
+    -- 23001 restrict_violation on PostgreSQL 18, 23503 on 16/17 - both accepted)
+    PERFORM pg_temp.expect('R1 delete staff who is a trainer (RESTRICT)', format('DELETE FROM akoma.staff WHERE staff_id = %s', v_tr), '23001|23503');
+    PERFORM pg_temp.expect('R2 delete trainer with sessions (RESTRICT)',   format('DELETE FROM akoma.trainer WHERE trainer_id = %s', v_tr), '23001|23503');
+    PERFORM pg_temp.expect('R3 delete plan with prices (RESTRICT)',        format('DELETE FROM akoma.membership_plan WHERE plan_id = %s', v_plan), '23001|23503');
+    PERFORM pg_temp.expect('R4 delete class type with sessions (RESTRICT)', format('DELETE FROM akoma.class_type WHERE class_type_id = %s', v_type), '23001|23503');
+    PERFORM pg_temp.expect('R5 delete staff who recorded history (RESTRICT)', format('DELETE FROM akoma.staff WHERE staff_id = %s', v_desk), '23001|23503');
     -- history tables: delete guard refuses first (AK009); RESTRICT FKs remain behind it
     PERFORM pg_temp.expect('R6 delete member (guard)',  format('DELETE FROM akoma.member WHERE member_id = %s', v_m), 'AK009');
     PERFORM pg_temp.expect('R7 delete session (guard)', format('DELETE FROM akoma.class_session WHERE session_id = %s', v_s), 'AK009');
