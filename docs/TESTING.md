@@ -216,7 +216,12 @@ failing test pass. Each change is commented in its file (`process/VERIFICATION_R
 
 **Not tested, or only partly** (§12.2):
 - **Setting up on a new machine.** README sections 6–9 were followed from a fresh clone on 2026-12-12 (§11), but on this machine,
-  with its tools already installed, and with throw-away names in place of `akoma` and `akoma_java`. A clean machine was not tried.
+  with its tools already installed, and with throw-away names in place of `akoma` and `akoma_java`. The CI job `clean-machine`
+  (2026-12-12) follows the same sections in Windows PowerShell 5.1 on a fresh `windows-latest` runner, on a PostgreSQL 17 cluster it
+  creates with a random password; only the three interactive steps (password prompt, `\password`, editing `.env`) are scripted. Its
+  steps were simulated locally in a temporary clone (PostgreSQL 18.7, throw-away names; all 9 README steps passed, 58 and then 100
+  Java tests, demo completed), but the job itself has not run until pushed. Maven and the PostgreSQL binaries come with the runner
+  image, so installing them is not tested.
 - **Volume and performance.** The suites run on the seed plus test rows (about 100 bookings). Query plans at volume exist for the
   access patterns (`19_index_checks.sql`, 20,000 bookings) and for the five business queries (`20_business_query_plans.sql`, about
   175,000 bookings, §11). Neither is a load test: no concurrent users, single runs, warm cache.

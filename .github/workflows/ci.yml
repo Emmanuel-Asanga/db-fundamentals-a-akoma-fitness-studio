@@ -43,7 +43,7 @@ jobs:
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
       - name: Server version
         run: psql -X -d postgres -Atc "SELECT version()"
-      - name: Pre-submission cross-check (build, seed, every suite, trainer and room race tests, migrations 007-010 rehearsed)
+      - name: Pre-submission cross-check (build, seed, every suite, trainer and room race tests, migrations 007-013 rehearsed)
         run: bash db/tests/system/run_presubmission.sh
       - name: Show what failed
         if: failure()
@@ -124,3 +124,134 @@ jobs:
           mvn -B -q compile exec:java -Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck | tee check.txt
           grep -q "RESULT: CONNECTION OK" check.txt
           grep -q "Server version   : 17" check.txt
+
+  clean-machine:
+    # Evaluation item "no clean machine was tried" (2026-12-12): a fresh Windows
+    # runner follows README sections 6-9 in Windows PowerShell 5.1, command by
+    # command, on a NEW PostgreSQL 17 cluster created here with a random
+    # superuser password. Only the README's three interactive steps are
+    # replaced: Read-Host (PGPASSWORD is set instead), \password (ALTER ROLE
+    # with a psql variable) and "notepad .env" (filled from the README's own
+    # queries). Java 21 comes from setup-java; Maven and the PostgreSQL 17
+    # binaries are the runner image's (the job stops if 17 is missing).
+    name: Clean Windows machine follows README 6-9 (PostgreSQL 17)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # run_activity6.ps1 checks that .env was never committed on any branch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: New PostgreSQL 17 cluster (random superuser password)
+        run: |
+          $bin = 'C:\Program Files\PostgreSQL\17\bin'
+          if (-not (Test-Path "$bin\initdb.exe")) { throw "PostgreSQL 17 binaries not found in $bin on this runner image" }
+          Get-Service postgresql* -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running' | Stop-Service -Force
+          $pw = -join ((48..57) + (97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ })
+          Write-Output "::add-mask::$pw"
+          $data = Join-Path $env:RUNNER_TEMP 'pgdata'
+          $pwfile = Join-Path $env:RUNNER_TEMP 'pw.txt'
+          [IO.File]::WriteAllText($pwfile, $pw)
+          & "$bin\initdb.exe" -D $data -U postgres --pwfile=$pwfile -A scram-sha-256 -E UTF8 --no-locale | Out-Host
+          $code = $LASTEXITCODE; Remove-Item $pwfile
+          if ($code -ne 0) { throw "initdb failed ($code)" }
+          & "$bin\pg_ctl.exe" -D $data -l (Join-Path $env:RUNNER_TEMP 'pg.log') -o '-p 5432' -w start | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'pg_ctl start failed' }
+          Add-Content $env:GITHUB_PATH $bin
+          Add-Content $env:GITHUB_ENV "PGPASSWORD=$pw"
+      - name: README 6.2 - create the database and build the schema
+        run: |
+          psql -U postgres -Atc "SELECT version()"
+          psql -U postgres -c "CREATE DATABASE akoma;"
+          if ($LASTEXITCODE -ne 0) { throw 'CREATE DATABASE failed' }
+          psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/schema/00_build_all.sql
+          if ($LASTEXITCODE -ne 0) { throw 'schema build failed' }
+      - name: README 6.3 - seed, dry run first, then for real
+        run: |
+          $dry = cmd /c "psql -U postgres -d akoma -v fixtures=true -f db/seed/run_seed.sql 2>&1"
+          $dry | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'seed dry run failed' }
+          $n = psql -U postgres -d akoma -Atc "SELECT count(*) FROM akoma.member"
+          if ($n -ne '0') { throw "dry run kept $n members (expected 0: it rolls back)" }
+          psql -U postgres -d akoma -v commit=true -v fixtures=true -f db/seed/run_seed.sql
+          if ($LASTEXITCODE -ne 0) { throw 'seed failed' }
+          $passes = @($dry | Select-String -Pattern 'PASS C\d+').Count
+          Write-Output "Dry-run seed checks reported PASS: $passes"
+          if ($passes -lt 12) { throw "expected 12 PASS lines (C1-C12) in the dry run, got $passes" }
+      - name: README 6.4 - login for the Java application
+        run: |
+          $pw = -join ((48..57) + (97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ })
+          Write-Output "::add-mask::$pw"
+          psql -U postgres -d akoma -v ON_ERROR_STOP=1 -c "CREATE ROLE akoma_java LOGIN;" -c "GRANT akoma_app_role TO akoma_java;"
+          if ($LASTEXITCODE -ne 0) { throw 'role creation failed' }
+          "ALTER ROLE akoma_java PASSWORD :'pw';" | psql -U postgres -d akoma -v ON_ERROR_STOP=1 -v pw=$pw
+          if ($LASTEXITCODE -ne 0) { throw 'setting the password failed' }
+          Add-Content $env:GITHUB_ENV "AKOMA_JAVA_PW=$pw"
+      - name: README 6.5 - configure java/.env from .env.example
+        run: |
+          Set-Location java
+          Copy-Item .env.example .env
+          $actor   = psql -U postgres -d akoma -Atc "SELECT staff_id FROM akoma.staff WHERE role = 'front_desk' AND is_active ORDER BY staff_id LIMIT 1"
+          $trainer = psql -U postgres -d akoma -Atc "SELECT trainer_id FROM akoma.trainer WHERE is_active ORDER BY trainer_id LIMIT 1"
+          $ctype   = psql -U postgres -d akoma -Atc "SELECT class_type_id FROM akoma.class_type WHERE name = 'TEST FIXTURE - empty session'"
+          if (-not $actor -or -not $trainer -or -not $ctype) { throw "missing demo ids: '$actor' '$trainer' '$ctype'" }
+          $lines = Get-Content .env | ForEach-Object {
+            if     ($_ -match '^AKOMA_DB_PASSWORD=')         { "AKOMA_DB_PASSWORD=$env:AKOMA_JAVA_PW" }
+            elseif ($_ -match '^AKOMA_DEMO_ACTOR_STAFF_ID=') { "AKOMA_DEMO_ACTOR_STAFF_ID=$actor" }
+            elseif ($_ -match '^AKOMA_DEMO_TRAINER_ID=')     { "AKOMA_DEMO_TRAINER_ID=$trainer" }
+            elseif ($_ -match '^AKOMA_DEMO_CLASS_TYPE_ID=')  { "AKOMA_DEMO_CLASS_TYPE_ID=$ctype" }
+            else { $_ } }
+          [IO.File]::WriteAllLines((Join-Path (Get-Location) '.env'), [string[]]$lines)
+          git check-ignore -q .env
+          if ($LASTEXITCODE -ne 0) { throw 'java/.env is not git-ignored' }
+          Write-Output "demo ids: actor $actor, trainer $trainer, class type $ctype"
+      - name: README 6.6 - build and check the connection
+        working-directory: java
+        run: |
+          mvn -q compile exec:java "-Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck" | Tee-Object -FilePath check.txt
+          if ($LASTEXITCODE -ne 0) { throw 'ConnectionCheck failed' }
+          foreach ($s in 'RESULT: CONNECTION OK', 'Can DELETE booking: false', 'Server version   : 17') {
+            if (-not (Select-String -Path check.txt -SimpleMatch $s -Quiet)) { throw "ConnectionCheck output lacks '$s'" }
+          }
+      - name: README 7 - business queries, edge cases, attendance reports
+        run: |
+          psql -U postgres -d akoma -f sql/business_queries.sql | Tee-Object -FilePath q.txt
+          if ($LASTEXITCODE -ne 0) { throw 'business queries failed' }
+          if (Select-String -Path q.txt -Pattern 'ERROR' -Quiet) { throw 'business queries printed an ERROR' }
+          psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f sql/tests/business_queries_edge_cases.sql
+          if ($LASTEXITCODE -ne 0) { throw 'edge cases failed' }
+          psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f sql/attendance_report.sql
+          if ($LASTEXITCODE -ne 0) { throw 'attendance report (default period) failed' }
+          psql -U postgres -d akoma -v ON_ERROR_STOP=1 -v att_from=2026-12-01 -v att_to=2027-01-01 -f sql/attendance_report.sql
+          if ($LASTEXITCODE -ne 0) { throw 'attendance report (given period) failed' }
+      - name: README 8 - Java demo
+        working-directory: java
+        run: |
+          mvn -q compile exec:java | Tee-Object -FilePath demo.txt
+          if ($LASTEXITCODE -ne 0) { throw 'DaoDemo failed' }
+          if (-not (Select-String -Path demo.txt -SimpleMatch 'RESULT: DEMO COMPLETED - all checks passed' -Quiet)) { throw 'demo did not complete' }
+      - name: README 9 - Phase 8 Java tests on akoma (each rolls back)
+        working-directory: java
+        run: |
+          mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"
+          if ($LASTEXITCODE -ne 0) { throw 'Phase 8 tests failed' }
+      - name: README 9 - all 100 Java tests on the throw-away akoma_verify (run_activity6.ps1)
+        run: |
+          powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity6.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'run_activity6.ps1 reported a step not passed' }
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clean-machine-logs-pg17
+          path: |
+            db/tests/results/system_activity6_*.txt
+            java/check.txt
+            java/demo.txt
+            q.txt

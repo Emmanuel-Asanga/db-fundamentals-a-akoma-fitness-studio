@@ -293,10 +293,10 @@ evidence is the CI run on PostgreSQL 17 and the saved local full regression `db/
 pre-submission fixes (D-01 to D-14) are listed in [`docs/TESTING.md`](docs/TESTING.md) §9, and the consistency-audit fixes (C-01 to C-19) in §10.
 
 **On Linux, macOS or Git Bash** (no PowerShell): `PGUSER=postgres bash db/tests/system/run_presubmission.sh` builds, seeds and runs every
-SQL suite, including `11_consistency_retests.sql` and `12_review_fixes_tests.sql`, runs the two-connection race tests
-`13_trainer_deactivation_race.sh` and `14_room_deactivation_race.sh`, and rehearses the change scripts 006 to 010 (each must give a
-database identical to a fresh build). It does not run the Java tests. CI runs it, and the Java tests, on
-PostgreSQL 17 for every push and pull request.
+SQL suite, including `11_consistency_retests.sql`, `12_review_fixes_tests.sql` and `15_privacy_fixes_tests.sql`, runs the
+two-connection race tests `13_trainer_deactivation_race.sh` and `14_room_deactivation_race.sh`, and rehearses the change scripts 006
+to 013 (each must give a database identical to a fresh build). It does not run the Java tests. CI runs it and the Java tests on
+PostgreSQL 17 for every push and pull request, and a third job, `clean-machine`, follows sections 6–9 on a fresh Windows runner.
 
 **Read-only checks on the real `akoma`.** Check A1 in `run_verification.ps1` used to compare total row counts with the Phase 6 seed,
 so it failed once the Java demo had added rows (OBS-20, a tooling problem). It now counts only the rows the seed loaded, and reports
@@ -358,11 +358,12 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 
 **Not tested, or only partly tested** (`docs/process/VERIFICATION_REPORT.md` §12.2)
 
-- The real `akoma` does not have the grading-review fixes of 2026-12-12 yet: change scripts 008–010 have not been applied to it.
+- The real `akoma` does not have the grading-review fixes of 2026-12-12 yet: change scripts 008–013 have not been applied to it.
   The fixes themselves pass on fresh builds (`system_attendance_2026-12-12_1522.txt`: `12_review_fixes_tests.sql` and Java M18–M21; CI on PostgreSQL 17).
   The command to apply them is in `docs/TESTING.md` §11.
 - Setting up on a clean machine. Sections 6–9 were followed from a fresh clone on this machine, with throw-away database names
-  (`docs/TESTING.md` §11); a machine without the tools already installed was not tried.
+  (`docs/TESTING.md` §11). The CI job `clean-machine` repeats them on a fresh Windows runner with a new PostgreSQL 17 cluster; it runs
+  only once pushed, and the runner image already has Maven and the PostgreSQL binaries, so installing those tools is not tested.
 - Load at realistic volumes. Query plans at volume exist (`19_index_checks.sql`; the five business queries at about 175,000 bookings in
   `20_business_query_plans.sql`, `docs/TESTING.md` §11), but there is no load test with concurrent users.
 - Lock and statement timeouts outside the Java layer. Java connections give up a lock wait after 5 s (`lock_timeout`, 55P03) and
