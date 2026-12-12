@@ -203,7 +203,9 @@ BEGIN
     BEGIN
         INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (v_m3, v_past, v_sys);
         RAISE EXCEPTION 'FAIL PV5: app used the legacy exemption';
-    EXCEPTION WHEN SQLSTATE 'AK002' THEN RAISE NOTICE 'PASS PV5: app naming the system actor still cannot book a past session (%)', SQLERRM; END;
+    -- Phase 9 Activity 9 (DEF-02 fix): the app may no longer name the system identity at
+    -- all, so the refusal now comes earlier (AK008) instead of from the booking window (AK002).
+    EXCEPTION WHEN SQLSTATE 'AK008' THEN RAISE NOTICE 'PASS PV5: app cannot name the system actor, so cannot use the legacy exemption (%)', SQLERRM; END;
 
     PERFORM akoma.set_actor_staff(v_desk);
     INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (v_m3, v_s2, v_desk);

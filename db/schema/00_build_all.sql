@@ -25,4 +25,5 @@
 \ir 17_audit.sql
 \ir 18_privileges.sql
 \ir 19_indexes.sql
+\ir 20_attendance.sql
 \echo '>>> schema build complete'

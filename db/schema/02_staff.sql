@@ -16,6 +16,7 @@ CREATE TABLE akoma.staff (
 
     CONSTRAINT pk_staff PRIMARY KEY (staff_id),
     CONSTRAINT ck_staff_full_name_not_blank CHECK (btrim(full_name) <> ''),
+    CONSTRAINT ck_staff_full_name_length    CHECK (char_length(full_name) <= 200),   -- E-06 decision (as member)
     -- "trainer" is deliberately NOT a role: being a trainer means having a
     -- row in akoma.trainer (MODEL.md sec. 12.3 fix 1). "general" = staff with no
     -- office/system access, e.g. a trainer who only teaches (DEV-02).

@@ -1,0 +1,41 @@
+﻿Steps: 10   Not passed: 0
+Log: C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\db\tests\results\phase9_activity7_2026-12-11_2103.txt
+
+================ C Activity 8 integration and edge cases  [db\tests\phase9\run_activity8.ps1] ================
+
+================ SUMMARY ================
+
+Step                                                                             Database     Result  ExitCode
+----                                                                             --------     ------  --------
+Connection check + server version                                                postgres     PASS           0
+Drop old verification DB (if any)                                                postgres     PASS           0
+Create verification DB                                                           postgres     PASS           0
+A Build corrected schema (00_build_all.sql)                                      akoma_verify PASS           0
+A Seed + checks C1-C11 (run_seed.sql)                                            akoma_verify PASS           0
+A R01/R02/R16 defect retests (09_defect_retests.sql)                             akoma_verify PASS           0
+Drop old verification DB (if any)                                                postgres     PASS           0
+Create verification DB                                                           postgres     PASS           0
+B Build PRE-FIX schema (HEAD 315818a)                                            akoma_verify PASS           0
+B Seed + checks C1-C11 (run_seed.sql)                                            akoma_verify PASS           0
+B-1 pre-fix build differs from the corrected build (the rehearsal is meaningful) -            PASS           0
+B-2 apply db/dev_changes/003_phase9_defect_fixes.sql                             akoma_verify PASS           0
+B-3 migrated database = fresh corrected build (fingerprint)                      -            PASS           0
+B-4 second run refused and schema unchanged                                      -            PASS           0
+B-5 R01/R02/R16 retests on the MIGRATED database                                 akoma_verify PASS           0
+Drop verification DB                                                             postgres     PASS           0
+C Phase 6 suite (run_verification.ps1)                                           own log      FAIL           0
+C Activity 2 schema integrity                                                    own log      PASS           0
+C Activity 3 capacity and concurrency                                            own log      PASS           0
+C Activity 4 history and audit                                                   own log      PASS           0
+C Activity 5 business queries                                                    own log      PASS           0
+C Activity 6 Java JDBC CRUD                                                      own log      PASS           0
+C Activity 7 resource management                                                 own log      PASS           0
+C Activity 8 integration and edge cases                                          own log      BLOCKED  -196608
+
+
+
+Steps: 24   Not passed: 2
+Predicted: every step PASS except "C Activity 8" (E-D01 must FAIL until the change script is applied to the real akoma -
+           it lists the 4 functions / 8 triggers that akoma does not have yet). Read each suite's own log for detail.
+Finished: 2026-12-11 21:03:45 +00:00
+Log: C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\db\tests\results\phase9_activity9_2026-12-11_2100.txt

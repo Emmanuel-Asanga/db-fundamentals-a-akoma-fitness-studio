@@ -1,0 +1,36 @@
+﻿Akoma Fitness Studio - Phase 9 Activity 2 (schema integrity)
+Started: 2026-12-11 19:40:37 +00:00
+psql: C:\Program Files\PostgreSQL\18\bin\psql.exe
+Git commit: 315818a  branch: java/data-access
+
+================ Server version  [database: postgres] ================
+psql: error: connection to server at "localhost" (::1), port 5432 failed: fe_sendauth: no password supplied
+
+================ Drop old verification DB (if any)  [database: postgres] ================
+psql: error: connection to server at "localhost" (::1), port 5432 failed: fe_sendauth: no password supplied
+
+================ Create verification DB  [database: postgres] ================
+psql: error: connection to server at "localhost" (::1), port 5432 failed: fe_sendauth: no password supplied
+
+================ DB-01 Build schema (00_build_all.sql)  [database: akoma_verify] ================
+psql: error: connection to server at "localhost" (::1), port 5432 failed: fe_sendauth: no password supplied
+
+================ Drop verification DB  [database: postgres] ================
+psql: error: connection to server at "localhost" (::1), port 5432 failed: fe_sendauth: no password supplied
+
+================ SUMMARY ================
+
+Step                                  Database     Result ExitCode
+----                                  --------     ------ --------
+Server version                        postgres     FAIL          2
+Drop old verification DB (if any)     postgres     FAIL          2
+Create verification DB                postgres     FAIL          2
+DB-01 Build schema (00_build_all.sql) akoma_verify FAIL          2
+Drop verification DB                  postgres     FAIL          2
+
+
+
+Steps: 5   Failed: 5
+A FAIL on the Phase 9 step means at least one test row says FAIL - read the results table, not just this line.
+Finished: 2026-12-11 19:40:56 +00:00
+Log: db\tests\results\phase9_activity2_2026-12-11_1940.txt

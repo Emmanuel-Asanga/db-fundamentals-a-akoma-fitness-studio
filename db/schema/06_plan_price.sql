@@ -14,6 +14,11 @@ CREATE TABLE akoma.plan_price (
     plan_price_id         bigint        GENERATED ALWAYS AS IDENTITY,
     plan_id               bigint        NOT NULL,
     amount_ghs            numeric(10,2) NOT NULL,   -- exact money, Ghana cedis
+    -- Decision 2026-12-12 (Phase 9, DB-10d): input with more than 2 decimals is
+    -- ROUNDED half-up to the pesewa (150.005 -> 150.01), as a till would. It is
+    -- not refused: numeric(10,2) rounds before any CHECK or trigger sees the
+    -- value, so refusing would need a different column type for a case the
+    -- owner never raised. Prices are entered by owners/managers only.
     effective_from        date          NOT NULL,   -- whole day; no end date (next row ends it)
     recorded_by_staff_id  bigint        NOT NULL,   -- who entered it (AUD-01)
     recorded_at           timestamptz   NOT NULL DEFAULT now(),

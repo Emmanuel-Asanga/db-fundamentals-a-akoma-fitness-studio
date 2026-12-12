@@ -133,7 +133,7 @@ ORDER BY booking_rank, trainer;
 --     "Members with no booking in the last 30 days, including members
 --      who have never booked."
 -- =====================================================================
--- Q3: Members (not anonymised) with no active booking for a class in the 30 days to 2025-02-28, including members who never booked.
+-- Q3: Members (not anonymised) with no active booking for a class in the 30 days to 2025-02-28 and none already made for a later class, including members who never booked.
 SELECT
     m.member_id,
     m.full_name,
@@ -141,8 +141,10 @@ SELECT
     mp_plan.plan_code                                                               AS plan_on_reference_date,
     to_char(last_class.last_class_at AT TIME ZONE 'Africa/Accra', 'YYYY-MM-DD HH24:MI') AS last_booked_class,
     CASE
-        WHEN NOT EXISTS (SELECT 1 FROM akoma.booking AS any_b WHERE any_b.member_id = m.member_id)
-            THEN 'never booked'
+        WHEN NOT EXISTS (SELECT 1 FROM akoma.booking AS any_b
+                         WHERE any_b.member_id = m.member_id
+                           AND any_b.booked_at < TIMESTAMP '2025-03-01 00:00' AT TIME ZONE 'Africa/Accra')
+            THEN 'never booked'   -- as of the reference date (DEF-03)
         WHEN last_class.last_class_at IS NULL
             THEN 'only cancelled bookings'
         ELSE 'no booking in window'
@@ -169,7 +171,11 @@ WHERE m.status = 'active'
         WHERE recent_b.member_id  = m.member_id
           AND recent_b.status     = 'booked'
           AND recent_cs.starts_at >= TIMESTAMP '2025-01-29 00:00' AT TIME ZONE 'Africa/Accra'
-          AND recent_cs.starts_at <  TIMESTAMP '2025-03-01 00:00' AT TIME ZONE 'Africa/Accra'
+          -- Phase 9 DEF-03 (owner decision 2026-12-11): no upper bound on the
+          -- class date. A member who, by the reference date, has already booked
+          -- a LATER class has not stopped coming, so is not listed (before the
+          -- fix they were listed as "only cancelled bookings").
+          AND recent_b.booked_at  <  TIMESTAMP '2025-03-01 00:00' AT TIME ZONE 'Africa/Accra'
      )
 ORDER BY last_class.last_class_at NULLS FIRST, m.full_name;
 
@@ -190,6 +196,10 @@ ORDER BY last_class.last_class_at NULLS FIRST, m.full_name;
 --   not about when a booking was typed in.
 -- * Only 'booked' places count as coming (CAP-02): a member whose only
 --   recent bookings were cancelled is listed.
+-- * A booked place for a class AFTER the window also counts as coming
+--   (Phase 9, DEF-03): such a member is excluded, provided the booking was
+--   made by the reference date (booked_at < 2025-03-01), so the answer is
+--   what the owner could have known on that day.
 -- * Anonymised members are excluded (m.status = 'active'): they asked to be
 --   erased (AMB-26), have no contact details and must not be targeted.
 -- * plan_on_reference_date: the membership period covering 2025-02-28

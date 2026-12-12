@@ -11,7 +11,7 @@ import java.sql.SQLException;
  * using the SQLSTATE that PostgreSQL sends (never by parsing message text):
  * <ul>
  *   <li>class 23 (23505 unique, 23514 check, 23503 FK, 23P01 overlap) -> ConstraintViolationException</li>
- *   <li>AK001-AK009 (raised by the schema's business-rule triggers)        -> BusinessRuleException</li>
+ *   <li>AK001-AK010 (raised by the schema's business-rule triggers)        -> BusinessRuleException</li>
  *   <li>anything else                                                       -> DataAccessException</li>
  * </ul>
  * The original SQLException is kept as the cause, so no detail is lost.

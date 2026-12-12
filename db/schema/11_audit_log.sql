@@ -22,7 +22,8 @@ CREATE TABLE akoma.audit_log (
 
     CONSTRAINT ck_audit_log_entity_name CHECK (entity_name IN (
         'staff', 'trainer', 'member', 'membership_plan', 'plan_price',
-        'membership_period', 'class_type', 'class_session', 'booking', 'member_note')),
+        'membership_period', 'class_type', 'class_session', 'booking', 'member_note',
+        'attendance', 'session_register')),   -- the last two: attendance improvement (20_attendance.sql)
     CONSTRAINT ck_audit_log_action CHECK (action IN ('insert', 'update', 'delete')),
 
     -- AUD-08: a change with no identifiable actor is refused.

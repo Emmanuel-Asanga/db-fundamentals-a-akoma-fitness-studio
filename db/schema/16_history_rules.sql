@@ -12,8 +12,12 @@
 --   member             an anonymised member is final
 --   member_note        append-only (corrections are new notes); deletion stays
 --                      possible for retention, controlled by privileges (script 18)
+--   trainer / staff    (Phase 9, DEF-01) a scheduled session is led by an
+--                      active trainer; a trainer with future scheduled
+--                      sessions cannot be deactivated (owner decision)
 -- SQLSTATE: AK006 history change refused, AK007 price change refused,
---           AK009 delete refused, AK003 cancelled session change refused.
+--           AK009 delete refused, AK003 cancelled session change refused,
+--           AK010 trainer not available.
 -- =====================================================================
 BEGIN;
 
@@ -173,5 +177,91 @@ $$;
 CREATE TRIGGER trg_member_note_append_only
     BEFORE UPDATE ON akoma_private.member_note
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_member_note_append_only();
+
+-- ---------------- trainer availability (Phase 9, DEF-01) ----------------
+-- fk_class_session_trainer proves only that the trainer EXISTS. A trigger is
+-- needed because the rule reads other tables (trainer.is_active and
+-- staff.is_active), which a CHECK constraint cannot do.
+-- (1) A session that is (or stays) scheduled may only be given an ACTIVE
+--     trainer who is also an active member of staff. Checked when a session
+--     is created and when its trainer changes. Legacy import exempt
+--     (historical sessions of people who have since left).
+CREATE FUNCTION akoma.trg_class_session_trainer_available()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_legacy boolean;
+BEGIN
+    IF NEW.status <> 'scheduled' THEN
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'UPDATE' AND NEW.trainer_id IS NOT DISTINCT FROM OLD.trainer_id THEN
+        RETURN NEW;
+    END IF;
+    v_legacy := akoma.is_legacy_import_staff(
+                    CASE WHEN TG_OP = 'INSERT' THEN NEW.created_by_staff_id
+                         ELSE akoma.current_actor_staff_id() END);
+    IF NOT coalesce(v_legacy, false)
+       AND NOT EXISTS (SELECT 1
+                       FROM   akoma.trainer t
+                       JOIN   akoma.staff   s ON s.staff_id = t.trainer_id
+                       WHERE  t.trainer_id = NEW.trainer_id
+                         AND  t.is_active AND s.is_active) THEN
+        IF NOT EXISTS (SELECT 1 FROM akoma.trainer WHERE trainer_id = NEW.trainer_id) THEN
+            RETURN NEW;   -- let fk_class_session_trainer report a missing trainer
+        END IF;
+        RAISE EXCEPTION 'Trainer % is not active and cannot lead a scheduled session', NEW.trainer_id
+            USING ERRCODE = 'AK010',
+                  HINT    = 'Choose an active trainer.';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_class_session_trainer_available
+    BEFORE INSERT OR UPDATE OF trainer_id ON akoma.class_session
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_class_session_trainer_available();
+
+-- (2) Owner decision: a trainer who still leads FUTURE scheduled sessions
+--     cannot be deactivated - neither as a trainer nor as a member of staff -
+--     until those sessions are reassigned or cancelled. Nothing is left
+--     without a trainer, and BQ2 never credits a departed trainer.
+CREATE FUNCTION akoma.trg_trainer_deactivation_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_id       bigint;
+    v_sessions text;
+BEGIN
+    IF NOT (OLD.is_active AND NOT NEW.is_active) THEN
+        RETURN NEW;
+    END IF;
+    v_id := (to_jsonb(NEW) ->> CASE TG_TABLE_NAME WHEN 'trainer' THEN 'trainer_id' ELSE 'staff_id' END)::bigint;
+    SELECT string_agg(session_id::text, ', ' ORDER BY starts_at)
+    INTO   v_sessions
+    FROM   akoma.class_session
+    WHERE  trainer_id = v_id
+      AND  status     = 'scheduled'
+      AND  starts_at  > now();
+    IF v_sessions IS NOT NULL THEN
+        RAISE EXCEPTION 'Trainer % still leads future scheduled sessions (%) and cannot be deactivated', v_id, v_sessions
+            USING ERRCODE = 'AK010',
+                  HINT    = 'Reassign those sessions to another trainer or cancel them first.';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_trainer_deactivation_guard
+    BEFORE UPDATE OF is_active ON akoma.trainer
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_trainer_deactivation_guard();
+CREATE TRIGGER trg_staff_deactivation_guard
+    BEFORE UPDATE OF is_active ON akoma.staff
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_trainer_deactivation_guard();
+
+COMMENT ON FUNCTION akoma.trg_class_session_trainer_available() IS 'DEF-01: a scheduled session is led by an active trainer (AK010); legacy import exempt.';
+COMMENT ON FUNCTION akoma.trg_trainer_deactivation_guard() IS 'DEF-01: no deactivation of a trainer (or their staff row) while they lead future scheduled sessions (AK010).';
 
 COMMIT;

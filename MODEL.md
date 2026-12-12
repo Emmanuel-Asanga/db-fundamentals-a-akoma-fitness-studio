@@ -35,6 +35,7 @@ This document contains no DDL, no data types and no implementation code. Those b
 13. Ambiguity log
 14. Traceability matrix
 15. Decisions requiring reviewer approval
+16. Improvement beyond the brief: attendance tracking (added 2026-12-12)
 
 ---
 
@@ -62,7 +63,7 @@ member's booking history and plan at any past date, and know who changed a price
 | In scope | Out of scope (and why) |
 |---|---|
 | Members, staff, trainers | Payments / charges (AMB-16): plan and price on a date are enough to settle a dispute |
-| Membership plans, dated prices, membership periods | Attendance / no-shows (D-B): candidate improvement beyond the brief |
+| Membership plans, dated prices, membership periods | Attendance / no-shows (D-B): candidate improvement beyond the brief – **implemented 2026-12-12 as the improvement (§16)** |
 | Class types, scheduled sessions (in-person and virtual) | Rooms (AMB-01): no room in brief or data; extension path documented |
 | Bookings with full lifecycle | Dispute records (AMB-34): the model makes disputes *investigable* |
 | Audit of who changed what and when | Trainer qualifications per class type (AMB-39) |
@@ -178,9 +179,12 @@ moment once virtual classes run; a member can cancel and rebook the same session
 | `BOOKING` | Event (associative Member ↔ Session) | A member holds a place | FR-10–14, CAP-01–03, BKG-01–05 | booked at / by, status, cancelled at / by, legacy CSV id |
 | `AUDIT_LOG` | Historical record (technical) | Who changed which row, when, from what to what | FR-15/16, AUD-01–08 | entity, record id, action, when, actor, old / new values |
 | `MEMBER_NOTE` | Thing owned by a member | One note about a member | FR-18, NOTE-01–05 | category, content, written by / at, optional link to the note it supersedes |
+| `ATTENDANCE` *(improvement, §16)* | Event (0..1 per booking) | The member was checked in for the class they booked | "Stopped coming" needs attendance, not bookings; no-shows block places (§16) | checked in at / by (database time), optional void at / by / reason |
+| `SESSION_REGISTER` *(improvement, §16)* | Event (0..1 per session) | The register of a class was closed | Without it a missing check-in cannot be told apart from "not recorded" (§16) | closed at / by |
 
 **Considered and rejected:** a separate *Plan Change* entity (would store the same fact as periods – 3NF); a *Booking History* entity (a booking
-has two states and one transition; revisit if attendance arrives); a *Person* supertype (blurs customer vs employee, which matters for
+has two states and one transition; revisit if attendance arrives – revisited 2026-12-12: attendance arrived as its own entities, §16, and
+booking keeps its two states); a *Person* supertype (blurs customer vs employee, which matters for
 notes access); a *Payment* entity (out of scope).
 
 ### 6.1 Attributes worth explaining
@@ -234,6 +238,9 @@ Principle: **history is never deleted, so nothing that history points to can be 
 | Staff — Session (cancelled by) | 0..1 — 0..\* | Only cancelled sessions have a canceller |
 | Staff *or* Member — Booking (booked / cancelled by) | exactly one of the two | Front desk books for a member, or the member books online (AMB-30) |
 | Staff *or* Member — Audit Log | exactly one of the two | AUD-08: a change with no identifiable actor is refused |
+| Booking — Attendance *(§16)* | 1 — 0..1 | A booking is checked in at most once; most past bookings have no check-in (not recorded) |
+| Class Session — Session Register *(§16)* | 1 — 0..1 | A class's register is closed once, after it has started |
+| Staff — Attendance (checked in / voided by), Session Register (closed by) *(§16)* | 1 — 0..\* | Every check-in, void and closing has an identifiable, active staff author |
 
 **Deliberately absent:** Booking → Plan (derived, D-C); Booking → Trainer (via the session; a copy could disagree); Audit Log → audited row (no FK, §6.1).
 
@@ -282,6 +289,8 @@ First periods are recorded by "Legacy import"; change periods by the staff named
   waitlist states would justify one.
 - **Disputes are not a booking status.** A dispute is a process about a booking or charge. The model makes it investigable (BKG-07):
   booking, session, type, trainer, plan on date, price on date, status timeline (AMB-34).
+- **Attendance (§16):** whether the member came is a separate fact with its own time and author, so it is a separate entity, not a third
+  booking state. A checked-in booking cannot be cancelled; a mistaken check-in is voided, never deleted.
 - **Studio-cancelled sessions:** bookings are left unchanged; "cancelled by the studio" is derived from the session status, so one fact is not
   copied onto every booking (AMB-28).
 
@@ -423,6 +432,8 @@ Derived, therefore not stored: current plan, plan at booking, price at booking, 
 3. `MEMBER.status = left` derivable from having no open period → status is active / anonymised only.
 4. `BOOKING.status` vs `cancelled_at`: "cancelled" ⇔ cancelled_at present → **kept as controlled redundancy** with a rule tying them, because
    status is the extension point for attendance states (no rebuild). Same for `CLASS_SESSION`.
+   **Superseded 2026-12-12 (§16):** attendance was *not* added as a booking status. The capacity rule counts `status = booked`; an
+   "attended" status would free the place and let a full class be overbooked. Status stays booked / cancelled; attendance is its own entity.
 
 ### 12.4 Deliberate exceptions
 
@@ -480,6 +491,10 @@ requirement unless marked Resolved.
 | AMB-38 | Can prices be back-dated? (PLN-12) | Silent change of past answers | Allowed; forbidden | Forbidden except migration | Plan Price rule | Owner | Provisional |
 | AMB-39 | Are trainers restricted to class types they are qualified for? | Wrong trainer on a class | No rule; qualification list | Not modelled – no evidence in brief or data | Would add a Trainer ↔ Class Type associative entity | Owner | Provisional |
 | AMB-40 | Must session reschedules be reportable business history? | Disputes about moved classes | Audit only; Reschedule entity | Audit log only (AUD-07) | Would add a Session Change entity | Owner | Provisional |
+| AMB-41 | Where is attendance stored? | Capacity must never break | Booking status `attended`; separate entity | Separate `ATTENDANCE` entity (0..1 per booking) | New entity; booking unchanged | Owner | Resolved 2026-12-11 |
+| AMB-42 | When is a missing check-in a no-show? | Old data has no attendance at all | Any past booking without check-in; tracking start date; register closed | Only after the class's register is closed; otherwise "not recorded" | New `SESSION_REGISTER` entity; no-show derived | Owner | Resolved 2026-12-11 |
+| AMB-43 | When may a member be checked in? | Late check-ins weaken dispute evidence | Any time; class day; window | 30 minutes before the start until the end of the class | Rule (AK011) | Owner | Resolved 2026-12-11 |
+| AMB-44 | How is a mistaken check-in corrected? | History is never lost | Delete; edit; void | Owner/manager voids it with a reason; the row stays | Void attributes on `ATTENDANCE` | Owner | Resolved 2026-12-11 |
 
 **Totals: 40 entries – 34 provisional, 4 open (AMB-08, 24, 25, 27), 1 resolved, 1 closed.**
 (Correction: Phase 4's summary said "22 provisional, 5 open"; its table actually held 23 provisional and 4 open.)
@@ -536,7 +551,7 @@ In priority order for the modelling check-in:
 | 5 | Charges out of scope; plan derived from periods, never copied onto bookings | AMB-16, D-C | Determines how disputes are answered |
 | 6 | First plans and current prices start 2025-01-20 | AMB-07 | Weakest assumption; needed for BQ5 |
 | 7 | 60-minute sessions | AMB-18 | Needed for trainer overlap |
-| 8 | Bookings only; attendance out of scope | D-B | Capacity applies strictly |
+| 8 | Bookings only; attendance out of scope – *later added as the improvement beyond the brief (§16), without changing bookings or capacity* | D-B | Capacity applies strictly |
 | 9 | Changes with no identifiable actor refused; "Legacy import" identity; staff and member actor links | AMB-29, AMB-30 | Affects the Java layer |
 | 10 | Plan changes audited; members anonymised, never deleted | AMB-13, AMB-26 | Beyond the brief's explicit wording |
 | 11 | Notes relational in an isolated schema; audit holds no note content | §11, AMB-25 | Graded design call |
@@ -560,3 +575,29 @@ These decisions were accepted with the mentor's reasoning during Phase 5; the st
 9. Why notes are not in a document database (two sentences)?
 10. Why booking status is kept even though it is derivable from `cancelled_at`?
 
+## 16. Improvement beyond the brief: attendance tracking (added 2026-12-12)
+
+**Gap it closes.** BQ3 ("which members have quietly stopped coming") can only be answered from bookings, and a booking is not a visit: a
+member who books every week and never turns up looks healthy, and a no-show blocks a place in a class others were turned away from
+(D-B listed this as the candidate improvement).
+
+**Model.** Two event entities, drawn in both ERDs:
+
+- `ATTENDANCE` – 0..1 per booking, keyed by `booking_id`: checked in at / by; optional void at / by / reason.
+- `SESSION_REGISTER` – 0..1 per session, keyed by `session_id`: closed at / by.
+
+**No-show is derived, never stored:** an active booking in a class whose register is closed, with no valid check-in. A stored no-show flag
+would be a second copy of that fact and could disagree with it (3NF). Classes without a closed register – all migrated history – are
+"not recorded", so nobody is labelled a no-show without evidence.
+
+**3NF.** Every `ATTENDANCE` attribute depends on the check-in (key `booking_id`), not on the member or the session, which are reached
+through the booking (no copies). The void attributes describe the same check-in. `SESSION_REGISTER` attributes depend only on the session.
+
+**Rules (database, AK011 / AK006 / AK009):** check-in from 30 minutes before the start until the end, active bookings in scheduled classes
+only, none after the register is closed; the register is closed once, not before the start; a checked-in booking cannot be cancelled, nor a
+class with check-ins; check-ins are never edited or deleted, an owner/manager voids them with a reason; times are set by the database; every
+row has an active, accountable staff author and is audited (AMB-41 – AMB-44).
+
+**What did not change:** bookings, the capacity rule (a checked-in member still holds the place), BQ1–BQ5. Implementation:
+`db/schema/20_attendance.sql`; reports `attendance_by_member` / `attendance_by_class` (`sql/attendance_report.sql`); evidence in
+`VERIFICATION_REPORT.md` §11A.
