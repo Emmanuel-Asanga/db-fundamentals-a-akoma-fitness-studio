@@ -9,11 +9,14 @@ Phase 7 · 2026-12-11 · Deliverables: [`sql/business_queries.sql`](sql/business
 |---|---|---|
 | 1 Review database and questions | Done | Readiness check on `akoma` (§1) |
 | 2–6 Questions 1–5 | Done | All five answered; real `akoma` results = expected answers (§5) |
-| 7 Edge cases | Done on replica; **run on `akoma` pending** | §6; script `sql/tests/business_queries_edge_cases.sql` |
+| 7 Edge cases | Done on the replica and on `akoma` | §6; script `sql/tests/business_queries_edge_cases.sql`; output `sql/results/edge_cases_akoma_2026-12-11.txt` |
 | 8 SQL file and report | Done | This file; `sql/business_queries.sql` |
 
-Open items: run the edge-case script on `akoma` and save its output (§6); owner confirmation of the provisional rules the queries
-apply (§8).
+Open items: owner confirmation of the provisional rules the queries apply (§8).
+
+> **Phase 10 note.** A per-query explanation (tables, techniques, joins and filters, zero-activity handling, historical dates,
+> limitations) is in [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md). Phase 9 re-verified every query against the CSV files and fixed
+> one defect in Q3 (DEF-03, `VERIFICATION_REPORT.md` §7.4 and §11).
 
 ## 1. Database readiness
 
@@ -152,10 +155,11 @@ data identical before and after (93 bookings, 21 sessions, 15 periods, 0 cancell
   query changes in one clause.
 - **Q2 counts bookings on studio-cancelled sessions** (consistent with Q1 listing them). One-line change if the owner prefers otherwise.
 - **Q3 measures bookings, not attendance.** No attendance is recorded (D-B), so a member who books and never turns up is not flagged.
-  Attendance is the documented extension point on `booking.status`.
+  *Updated in Phase 10:* attendance was later added as the improvement beyond the brief, as a **separate table** rather than a booking
+  status, so the capacity rule is unaffected. See `README.md` §10 and `akoma.attendance_by_member`.
 - **Migrated `booked_at` = class start time** (AMB-06): in the seed data "when he made it" and "class date" coincide; the difference
   is demonstrated only with test data (S3).
-- **Dates in Q1–Q3 are fixed** to the lab's reference date (2025-02-28). The Java layer should pass the period as parameters.
-- **Edge-case script** needs a superuser (it bypasses triggers for test data) and has been run on the replica only; the run on `akoma`
-  is the remaining evidence step.
+- **Dates in Q1–Q3 are fixed** to the lab's reference date (2025-02-28). Making them parameterised functions is a possible next step; the Java layer does not run these queries.
+- **Edge-case script** needs a superuser (it bypasses triggers for test data) and has been run on the replica and on `akoma`
+  (`sql/results/edge_cases_akoma_2026-12-11.txt`; data identical before and after).
 - **Replica version:** PostgreSQL 16 for development/testing; `akoma` is PostgreSQL 18. All main results were re-run on `akoma`.

@@ -3,7 +3,7 @@
 A small, plain-Java data-access layer over the Phase 6 PostgreSQL schema
 ([`../db/README.md`](../db/README.md)): full create / read / update / delete for **two entities**,
 `Member` and `ClassSession`, using **JDBC only** (no ORM, no framework), **parameterised SQL only**,
-safe resource handling, 48 integration tests and a runnable demo.
+safe resource handling, 89 integration tests (48 from Phase 8, 41 added in Phase 9) and a runnable demo.
 
 | Deliverable | Where |
 |---|---|
@@ -16,7 +16,7 @@ safe resource handling, 48 integration tests and a runnable demo.
 | Runnable plain-Java demo | [`demo/DaoDemo.java`](src/main/java/com/akoma/fitness/demo/DaoDemo.java) |
 | Test evidence | [`evidence/`](evidence/) – section 6 |
 | Setup and execution | sections 1–3 |
-| JDBC and DAO design explanation | section 5 |
+| JDBC and DAO design explanation | [`../docs/JDBC_ARCHITECTURE.md`](../docs/JDBC_ARCHITECTURE.md) |
 
 ---
 
@@ -66,14 +66,17 @@ and `SELECT class_type_id, name FROM akoma.class_type;`.
 
 ```powershell
 mvn -q compile exec:java -Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck   # 1. can Java connect?
-mvn test                                                                           # 2. 48 integration tests
+mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"   # 2. the 48 Phase 8 tests
 mvn -q compile exec:java                                                           # 3. the CRUD demo
 ```
 
 1. **ConnectionCheck** (read-only) prints the driver version, the login, `In akoma_app_role: true`,
    `Can DELETE member: false` and ends with `RESULT: CONNECTION OK`.
-2. **Tests** run against the real database. Each test runs in its own transaction that is **always rolled back**,
-   so tests leave no rows behind (identity numbers are still consumed).
+2. **Tests.** The 48 Phase 8 tests run against the database in `.env`. Each runs in its own transaction that is **always rolled
+   back**, so they leave no rows behind (identity numbers are still consumed).
+   The 41 Phase 9 tests in `verification/` **commit rows on purpose**, and history can never be deleted. So run all 89 only
+   through `..\db\tests\system\run_activity6.ps1`, which points them at a throw-away `akoma_verify` and drops it afterwards.
+   **Never run plain `mvn test` against `akoma`.**
 3. **DaoDemo** runs full CRUD for one member and one session, each step a **committed** transaction, then prints
    the audit trail. It ends with `RESULT: DEMO COMPLETED - all checks passed`; any failed check exits with code 1.
 
@@ -85,7 +88,7 @@ To save evidence as UTF-8 (PowerShell 5.1 `>` and `Tee-Object` write UTF-16, whi
 
 ```powershell
 mvn -q compile exec:java 2>&1 | Out-File -Encoding utf8 evidence\demo_run.txt
-mvn test 2>&1 | Out-File -Encoding utf8 evidence\test_run.txt
+mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest" 2>&1 | Out-File -Encoding utf8 evidence\test_run.txt
 psql -U akoma_java -d akoma -f evidence\verify_db_state.sql -o evidence\db_state.txt
 ```
 
@@ -101,7 +104,8 @@ src/main/java/com/akoma/fitness/
 ├── exception/  DataAccessException ← ConstraintViolationException (23xxx), BusinessRuleException (AKxxx)
 └── demo/       DaoDemo (main), ConnectionCheck (main)
 src/test/java/  JdbcMemberDaoIntegrationTest (19), JdbcClassSessionDaoIntegrationTest (22),
-                TransactionRunnerIntegrationTest (7), DatabaseTestSupport (rollback-only base)
+                TransactionRunnerIntegrationTest (7), DatabaseTestSupport (rollback-only base);
+                verification/ (Phase 9): JdbcVerificationTest (24), ResourceManagementTest (11), SystemIntegrationTest (6)
 ```
 
 Dependencies point one way: `demo → db, dao (interfaces) → model`; `dao.jdbc` implements `dao`.
@@ -109,98 +113,9 @@ Dependencies point one way: `demo → db, dao (interfaces) → model`; `dao.jdbc
 
 ## 5. Design explanation
 
-### 5.1 JDBC and the DAO pattern
-
-**JDBC** is Java's standard database API (`java.sql`): `Connection` (one session with the database and its
-transaction), `PreparedStatement` (SQL with `?` placeholders filled with typed values), `ResultSet` (a cursor
-over returned rows). The **PostgreSQL driver** implements those interfaces and speaks PostgreSQL's network
-protocol; our code compiles against `java.sql` only – the driver has Maven scope `runtime`.
-
-A **DAO (Data Access Object)** keeps all SQL for one table behind an interface. Callers ask for `Member`
-objects; they never see SQL or JDBC. SQL therefore lives in one class per table, callers can be tested
-against another implementation, and a column change touches one file.
-
-### 5.2 Why Member and ClassSession
-
-They show both sides of the model: `member` is an **independent** entity (no outgoing FKs) and
-`class_session` a **dependent** one with four many-to-one FKs; `booking` is the many-to-many event between them.
-Both have genuine updates and a meaningful "delete". `booking` was rejected: by the Phase 6 design it is an
-immutable event whose only change is booked → cancelled, so update and delete would be the same method, and its
-capacity rule is already proven in the database (Phase 6 concurrency race).
-
-### 5.3 What "delete" means
-
-The schema never deletes history: `akoma_app_role` has **no DELETE privilege** and triggers refuse deletes
-(AK009). So the DAOs name the operation for what it does:
-
-| Entity | "Delete" | Effect | Why |
-|---|---|---|---|
-| Member | `anonymise(id)` | name → "Anonymised member", email and phone → NULL, status → anonymised; final (AK006) | AMB-26: personal data removed, bookings and plan history kept as evidence |
-| ClassSession | `cancel(id, staffId)` | status → cancelled, `cancelled_at = now()` (database clock), canceller recorded; final (AK003); bookings unchanged | SCH-05: sessions are history; "cancelled by the studio" is derived from the status |
-
-Known gap, by least privilege: AMB-26 also removes the member's notes, but the Java login has no access to
-`akoma_private.member_note`; full erasure including notes is an `akoma_notes_role` action.
-
-### 5.4 Transactions and the audit actor
-
-Every change must name an actor (`akoma.set_actor_staff(?)`, AUD-08), and that setting lasts only until the
-transaction ends. With JDBC's default **autocommit on**, it would end immediately and the next INSERT would be
-refused (AK008). `TransactionRunner.inTransaction(actor, work)` therefore:
-
-```
-open Connection → autocommit OFF → set_actor_staff(?) → work(connection) → COMMIT
-                                                     └─ any exception → ROLLBACK, rethrow the same exception
-                                         Connection closed on every path (try-with-resources)
-```
-
-A unit of work is all-or-nothing (test T05), the actor can never leak to another transaction, and the
-audit log records who changed what and when (demo audit trail).
-
-### 5.5 Resource ownership
-
-| Resource | Created and closed by | Never touched by |
-|---|---|---|
-| `Connection`, transaction | `TransactionRunner` (open, commit/rollback, close) | DAOs – they only borrow it |
-| `PreparedStatement`, `ResultSet` | `JdbcSupport`, in try-with-resources | callers |
-
-Closing too early (a DAO closing the connection) would break the next call in the same unit of work and lose
-the actor; closing too late leaks a server process and holds row locks. try-with-resources closes on every path,
-including exceptions (tests T03, T04).
-
-### 5.6 Parameterised SQL only
-
-All SQL is a `static final` constant with `?` placeholders; every value is bound with `setLong`, `setString`,
-`setInt` or `setObject(OffsetDateTime)`. The only text joined into SQL is the constant column list.
-There is no `Statement`/`createStatement` anywhere (scanned). Test M07 sends `x' OR '1'='1` as an email and
-finds nothing. The driver's 2026 injection CVEs (CVE-2026-134841/134842) need simple query mode or JDBC escape
-syntax – neither is used – and the driver is upgraded to 42.7.15 anyway.
-
-### 5.7 Error handling
-
-`SqlErrorTranslator` maps the **SQLSTATE** (never the message text) in one place:
-
-| SQLSTATE | Exception | Meaning for the caller |
-|---|---|---|
-| `23505` unique, `23514` check, `23503` FK, `23P01` overlap | `ConstraintViolationException` | invalid data – retrying will fail again |
-| `AK001`–`AK009` (schema triggers, see `../db/README.md` §4) | `BusinessRuleException` | the studio's rules refused it |
-| anything else | `DataAccessException` | database failure |
-
-All are unchecked and keep the original `SQLException` as the cause. A missing record is **not** an error:
-`findById` returns `Optional.empty()`, `update` / `anonymise` / `cancel` return `false`.
-
-### 5.8 Mapping rows to objects
-
-Records mirror the table row exactly (foreign keys stay ids; no object graph). Types: `bigint` → `long`/`Long`
-(`Long` when nullable or not yet generated), `integer` → `int`, `text` + CHECK → enum with an explicit
-`dbValue()`, `timestamptz` → `OffsetDateTime` via `getObject(…, OffsetDateTime.class)`.
-`getObject("cancelled_by_staff_id", Long.class)` is used for the nullable FK because `getLong` returns `0` for NULL.
-The records check only what makes an object meaningless (missing name/status); **business rules stay in the
-database** so they exist in one place and the tests prove the database enforces them. Email is normalised in
-Java (`strip().toLowerCase(Locale.ROOT)`) to match the schema's CHECK.
-
-**Time zones:** the driver sets the session time zone from the JVM (`Africa/Casablanca` here, not the
-database default `Africa/Accra`). The DAOs never depend on the session zone: values travel as absolute
-`OffsetDateTime` instants; the demo displays them in `Africa/Accra`.
+Moved to [`../docs/JDBC_ARCHITECTURE.md`](../docs/JDBC_ARCHITECTURE.md). It covers what JDBC does, the DAO pattern, the responsibilities
+of the model, DAO and transaction classes, connection configuration, parameterised SQL, row mapping, error handling, what "delete" means,
+try-with-resources, and the layer's limitations.
 
 ## 6. Evidence (2026-12-11, PostgreSQL 18.7, OpenJDK 25, pgJDBC 42.7.15)
 

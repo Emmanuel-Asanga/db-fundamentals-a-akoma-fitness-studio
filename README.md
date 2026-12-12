@@ -1,96 +1,332 @@
-# Akoma Fitness Studio: Data and Business Questions
+# Akoma Fitness Studio – Database and Data-Access Layer
 
-Starter materials for the **Database Fundamentals** applied lab. Read the lab brief
-alongside these files; it explains the business and how your work is assessed.
-There is no starter code: you design and build the database from the brief.
+A PostgreSQL database and a plain-Java JDBC data-access layer for Akoma Fitness Studio. It replaces the spreadsheets the studio uses
+today. Built for the *Database Fundamentals* applied lab. The lab brief and the official business questions are in
+[`BUSINESS_QUESTIONS.md`](BUSINESS_QUESTIONS.md).
 
-## What you are given
+---
 
-- `data/class_bookings.csv`, `data/plans.csv`, `data/plan_changes.csv`: today's records.
-- `BUSINESS_QUESTIONS.md`: the questions your database and SQL must answer, and the
-  rule it must enforce. Your schema and queries are checked against it.
+## 1. Project overview
 
-The files are exports from how the business keeps its records today. They are messy
-on purpose. Read them before you design anything: they show what goes wrong when the
-data lives this way.
+**The business.** Akoma Fitness Studio runs scheduled classes (yoga, spin, strength, pilates and so on), each led by one trainer.
+Members join on one of a few membership plans and book a place in a class.
 
-## Setting up PostgreSQL
+**The problem with the spreadsheets.** The studio's records are three CSV exports (`data/`). The investigation (Phases 3–4) found
+these problems:
 
-The lab uses **PostgreSQL**. The quickest setup is Docker:
+- **A class was booked past its capacity.** Strength on 2025-02-07 had 9 bookings for 8 places, and nothing stopped it.
+- **A plan change overwrote the old plan.** The bookings export only ever shows the member's *current* plan, so nobody could say which
+  plan a member was on when a past charge was made.
+- **The same fact was repeated in many rows.** Member, class and trainer details were copied into every booking row, up to 95 times,
+  so copies could disagree.
+- **Nobody could say who changed what, or when.** There was no record of who made a booking, changed a price or moved a member to
+  another plan, so a disputed charge could not be reconstructed.
+- **The owner's questions could not be answered reliably:** how full each class was, which trainers are the most booked, and which
+  members have quietly stopped coming.
 
-```bash
-docker run --name labdb -e POSTGRES_PASSWORD=lab -p 5432:5432 -d postgres:17
+**What the database does.** It answers the five business questions. It refuses an overbooked class in the database itself, so no client
+can bypass the rule. It never loses history. And it records who changed a booking, price, plan period or session, and when.
+
+## 2. Key features
+
+Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md).
+
+| Feature | How it works | Where |
+|---|---|---|
+| Member and membership management | Members, plans, dated prices and membership periods. Members are anonymised, never deleted | `db/schema/04`–`07` |
+| Scheduled classes, in person and virtual | One `class_session` table with a `delivery_mode`. Join details are required exactly when a class is virtual | `db/schema/08`–`09` |
+| Booking management with capacity enforcement | A trigger locks the session row, then counts bookings, so two people cannot take the last place at the same time (error `AK001`) | `db/schema/10`, `13` |
+| No double-booked trainers | An exclusion constraint stops a trainer leading two overlapping sessions, across both delivery modes | `db/schema/09` |
+| Membership history | Plan periods `[start, end)`. Which plan a member was on, on any date, is one lookup | `db/schema/07`, `16` |
+| Booking history | Bookings are cancelled, never deleted. The database stamps who booked and cancelled, and when | `db/schema/10`, `13`, `16` |
+| Price history | A price change is a new dated row. Prices cannot be edited or back-dated | `db/schema/06`, `16` |
+| Audit | An append-only audit log on 12 tables (10 core + 2 attendance). Every change needs an identifiable staff or member actor (`AK008`) | `db/schema/11`, `15`, `17` |
+| Private member notes | Notes are kept in a separate `akoma_private` schema that the application login cannot read | `db/schema/12`, `18` |
+| Business reporting | SQL answers to the five official questions | `sql/business_queries.sql` |
+| Java JDBC data access | Full create, read, update and delete for `Member` and `ClassSession`. Parameterised SQL only, try-with-resources, and a runnable demo | `java/` |
+| **Improvement beyond the brief: attendance tracking** | Check-ins, a register that is closed after each class, a derived no-show, and two attendance reports | `db/schema/20_attendance.sql`, `sql/attendance_report.sql`, [§10](#10-improvement-beyond-the-brief-attendance-tracking) |
+
+## 3. Technology stack
+
+| Component | Version | Source of the version |
+|---|---|---|
+| PostgreSQL | **18.7** (every recorded test run) | Logs in `db/tests/results/` |
+| PostgreSQL extension | `btree_gist` (ships with the standard installers) | `db/schema/01_extensions_and_schemas.sql` |
+| Java | Compiled with `--release 21`, so it needs Java 21 or later. Run and tested on OpenJDK 25 | `java/pom.xml`, `java/README.md` |
+| JDBC driver | `org.postgresql:postgresql` **42.7.15** (runtime scope) | `java/pom.xml` |
+| Build tool | Apache Maven. 3.10.1 is the version reported in `java/README.md` | `java/README.md` |
+| Test framework | JUnit Jupiter, BOM **6.1.3** | `java/pom.xml` |
+| Maven plugins | compiler 3.15.0, surefire 3.5.5, exec 3.6.3 | `java/pom.xml` |
+| Test runners | Windows PowerShell scripts that drive `psql` and Maven | `db/tests/**/*.ps1` |
+
+The SQL comments say "PostgreSQL 13+", but no version other than 18.7 has been tested on this machine. Use PostgreSQL 18.
+
+## 4. Project structure
+
+```
+.
+├── README.md                         this file: overview, setup, how to run and test
+├── BUSINESS_QUESTIONS.md             the official questions and the capacity rule (from the lab)
+├── MODEL.md                          data model: entities, relationships, history, capacity, notes, ambiguity log (§13)
+├── docs/
+│   ├── DESIGN_RATIONALE.md           design decisions: entities, keys, 3NF, history, capacity, virtual classes, notes
+│   ├── JDBC_ARCHITECTURE.md          how the Java data-access layer is built and why
+│   ├── SQL_QUERIES.md                how each of the five business queries is answered
+│   ├── TESTING.md                    testing summary: scope, status, defects, how to re-run
+│   ├── IMPROVEMENT.md                the improvement beyond the brief (attendance tracking)
+│   └── ASSUMPTIONS_AND_DECISIONS.md  ambiguity and assumptions index, open questions, model changes
+├── erd/                              conceptual and logical ERDs (draw.io source, SVG, PNG)
+├── data/                             the original CSV exports, unchanged (the seed reads them)
+├── db/
+│   ├── README.md                     database setup details, rules for applications, error codes
+│   ├── schema/                       DDL, run in order by 00_build_all.sql (01–20)
+│   ├── seed/                         seed scripts, run by run_seed.sql in one transaction
+│   ├── dev_changes/                  one-off fixes for a database built before them (not needed for a fresh build)
+│   └── tests/                        verification suites, PowerShell runners, saved results
+├── sql/
+│   ├── business_queries.sql          answers to the five business questions (Q1–Q5)
+│   ├── attendance_report.sql         the two attendance reports (the improvement)
+│   ├── tests/                        edge-case tests for the business queries
+│   └── results/                      saved query output
+├── java/                             Maven project: JDBC data-access layer, demo, tests (see java/README.md)
+├── investigation/sql/                read-only profiling queries used on the raw CSVs (Phase 3)
+└── Phase reports                     REQUIREMENTS.md, RECONNAISSANCE.md, BASELINE_INVESTIGATION.md,
+                                      ROOT_CAUSE_AND_BUSINESS_RULES.md, IMPLEMENTATION_NOTES.md,
+                                      BUSINESS_QUERIES.md, VERIFICATION_REPORT.md
 ```
 
-Then connect with any client (psql, IntelliJ's database tool, DBeaver) to
-`localhost:5432`, user `postgres`, password `lab`. Load the CSV files with your
-client's import tool or with `\copy` in psql.
+**The schema in one paragraph.** `akoma` holds 13 tables:
 
-## What you hand in
+- **People:** `staff` and `trainer` (a trainer is a kind of staff member), and `member`.
+- **Plans:** `membership_plan`, `plan_price` and `membership_period`.
+- **Classes and bookings:** `class_type`, `class_session` and `booking`.
+- **Audit:** `audit_log`.
+- **Attendance (the improvement):** `attendance` and `session_register`.
 
-See the lab brief for the full list. In short:
+`akoma_private.member_note` holds the free-form notes. Server roles `akoma_admin`, `akoma_app_role` and `akoma_notes_role` give each user
+only the access it needs.
 
-1. **MODEL.md**, committed before you write any schema: your draft ERD and your
-   ambiguity log. Your reviewer reads it, and when it was committed, in the live review.
-2. Your schema (DDL) and seed-data scripts. Your constraints must make an overbooked class impossible.
-3. Your SQL answers to every question in `BUSINESS_QUESTIONS.md`, each with a one-line note.
-4. A Java data-access layer over JDBC for two of your entities, with full create, read,
-   update and delete and a small runnable demo. Every query must use parameters: never
-   build SQL by pasting values into a string.
-5. Your design rationale and one improvement beyond the brief.
-   → [`DESIGN_RATIONALE.md`](DESIGN_RATIONALE.md) and [the attendance improvement](#improvement-beyond-the-brief-attendance-tracking).
+## 5. Prerequisites
 
-## Project work (this repository)
+- **PostgreSQL 18** with `psql` on your PATH. On Windows, `psql` is in `C:\Program Files\PostgreSQL\18\bin`. Setup needs a superuser
+  such as `postgres`.
+- **Java 21 or later** and **Maven**, for the Java layer.
+- **Windows PowerShell**, only for the automated test runners. The `psql` and `mvn` commands below also work in any shell.
+- **Run every command from the repository root**, except Maven commands, which run from `java/`. The seed reads `data/*.csv` by
+  relative path.
 
-| Phase | Document |
+## 6. Installation and setup
+
+The commands below are for PowerShell. To avoid typing the password for every command, set it for the current window only:
+`$env:PGPASSWORD = Read-Host "postgres password" -MaskInput` (PowerShell 7).
+
+**1. Get the repository**
+
+```powershell
+git clone https://github.com/Emmanuel-Asanga/db-fundamentals-a-akoma-fitness-studio.git
+cd db-fundamentals-a-akoma-fitness-studio
+```
+
+**2. Create the database and build the schema.** This runs scripts 01–20 in order, each in its own transaction.
+
+```powershell
+psql -U postgres -c "CREATE DATABASE akoma;"
+psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/schema/00_build_all.sql
+```
+
+**3. Load the seed data.** First do a dry run, which loads everything, runs checks C1–C11 and then rolls it all back. Commit only when
+every check shows PASS.
+
+```powershell
+psql -U postgres -d akoma -v fixtures=true -f db/seed/run_seed.sql                  # dry run
+psql -U postgres -d akoma -v commit=true -v fixtures=true -f db/seed/run_seed.sql   # for real
+```
+
+- `fixtures=true` adds two rows labelled **TEST FIXTURE**: a session nobody booked and a member who never booked. The "include rows
+  with no activity" questions need them, and so does the Java demo.
+- The seed refuses CSV booking 94 (it would overfill the class) and booking 95 (a duplicate). Both are kept in the `legacy` schema as
+  evidence. See `MODEL.md` AMB-03 and AMB-04.
+- History can never be deleted, so seeded rows can't be removed either. To start again, run `DROP DATABASE akoma;`. This permanently
+  deletes everything in `akoma`.
+
+**4. Create the login for the Java application.** The scripts create no logins and no passwords, so no secret is ever in the repository.
+
+```powershell
+psql -U postgres -d akoma
+```
+```sql
+CREATE ROLE akoma_java LOGIN;
+\password akoma_java
+GRANT akoma_app_role TO akoma_java;     -- SELECT/INSERT/UPDATE; no DELETE; no access to member notes
+```
+
+**5. Configure the Java settings.** `.env` is ignored by git, and only `.env.example` is committed.
+
+```powershell
+cd java
+Copy-Item .env.example .env
+notepad .env
+```
+
+| Key | Value |
 |---|---|
-| 1 Requirements | [`REQUIREMENTS.md`](REQUIREMENTS.md) |
-| 2 Reconnaissance | [`RECONNAISSANCE.md`](RECONNAISSANCE.md) |
-| 3 Baseline investigation | [`BASELINE_INVESTIGATION.md`](BASELINE_INVESTIGATION.md) |
-| 4 Root cause and business rules | [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](ROOT_CAUSE_AND_BUSINESS_RULES.md) |
-| 5 Data model, ERDs, ambiguity log | [`MODEL.md`](MODEL.md), [`erd/`](erd/) |
-| 6 Physical database | [`db/README.md`](db/README.md) (setup, run order, verification), [`IMPLEMENTATION_NOTES.md`](IMPLEMENTATION_NOTES.md) |
-| 7 SQL business queries | [`BUSINESS_QUERIES.md`](BUSINESS_QUERIES.md), [`sql/`](sql/) |
-| 8 Java JDBC data-access layer | [`java/README.md`](java/README.md) (setup, run, design, evidence) |
-| Design rationale | [`DESIGN_RATIONALE.md`](DESIGN_RATIONALE.md) (key decisions, capacity, 3NF, virtual classes, member notes) |
-| 9 Verification and testing | [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) (traceability matrix, evidence, defects found and fixed) |
-| Improvement beyond the brief | [Attendance tracking](#improvement-beyond-the-brief-attendance-tracking) (below), [`MODEL.md` §16](MODEL.md), [`db/schema/20_attendance.sql`](db/schema/20_attendance.sql) |
+| `AKOMA_DB_URL` | `jdbc:postgresql://localhost:5432/akoma` |
+| `AKOMA_DB_USER` / `AKOMA_DB_PASSWORD` | the `akoma_java` login (never `postgres`) |
+| `AKOMA_DEMO_ACTOR_STAFF_ID` | an active staff member, e.g. front desk: `SELECT staff_id, full_name, role FROM akoma.staff;` |
+| `AKOMA_DEMO_TRAINER_ID` | an active trainer: `SELECT trainer_id FROM akoma.trainer WHERE is_active;` |
+| `AKOMA_DEMO_CLASS_TYPE_ID` | the `TEST FIXTURE - empty session` class type: `SELECT class_type_id, name FROM akoma.class_type;` |
 
-## Improvement beyond the brief: attendance tracking
+These ids differ between database builds, so check them against your own database rather than copying the values in `.env.example`.
+An environment variable with the same name overrides `.env`.
 
-**The problem it solves.** The owner wants to know which members have *quietly stopped coming*. The brief's data can only answer that
-from **bookings** – but a booking is not a visit. A member who books every week and never turns up looks perfectly healthy on a
-bookings-only report, and the studio never notices them drifting away. Worse, every no-show in a **full** class holds a place that another
-member was turned away from – the exact situation the capacity rule exists to protect.
+**6. Build and check the connection**
 
-**What it adds.** Staff check members in at the door (or the trainer does, for a virtual class); after the class has started the trainer
-closes the register. From then on, a member with a booking but no check-in is a **no-show**. Two reports answer the owner's questions
-directly:
+```powershell
+mvn -q compile exec:java -Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck
+```
 
-- `attendance_by_member(from, to)` – for every active member, even those with no bookings: classes recorded, attended, no-shows, no-show
-  rate, last attended, and a follow-up flag (*booked but never came*, *frequent no-shows*).
-- `attendance_by_class(from, to)` – for every class: booked, attended, no-shows, and **places lost to no-shows in full classes**.
+Expected output ends with `RESULT: CONNECTION OK` and also shows `Can DELETE member: false`.
 
-Run them with `sql/attendance_report.sql` (default: the last 30 days).
+## 7. Running the SQL business queries
 
-**Why a separate table and not a new booking status.** The capacity rule counts bookings whose status is *booked*. If checking in changed
-the status to *attended*, the member's place would stop counting – and a full class could then be booked past capacity, the one thing the
-owner said must never happen. So `ATTENDANCE` is its own table (at most one check-in per booking), bookings and the capacity rule are
-untouched, and a checked-in member keeps their place.
+The five queries are in [`sql/business_queries.sql`](sql/business_queries.sql). Each starts with a one-line note on what it does.
+Following the lab's instructions, "today" is fixed at **2025-02-28**, so "last month" means February 2025. Times are read in the
+studio's time zone, Africa/Accra.
 
-**Why a missing check-in only counts once the register is closed.** The studio's history has no attendance at all. If "no check-in" alone
-meant "no-show", every one of the 93 migrated bookings – and every class where staff forgot to take attendance – would wrongly mark members
-as no-shows. A class only produces no-shows after its register is closed; everything else is reported as *not recorded*. No-show is
-calculated, never stored, so it can never disagree with the facts.
+```powershell
+psql -U postgres -d akoma -f sql/business_queries.sql
+```
 
-**Rules the database enforces** (like every other rule here, so no client can bypass them): check-in from 30 minutes before the start to the
-end of class, only for an active booking; none after the register is closed; check-in times are set by the database; a check-in is never
-edited or deleted – an owner or manager voids a mistake with a reason, and the history stays; every check-in, void and closing names an
-active staff member and is audited.
+| # | Question | Notes |
+|---|---|---|
+| Q1 | How full was each class last month? | Includes unbooked and studio-cancelled sessions |
+| Q2 | Which trainers are the most booked? | Trainers with no bookings rank last, at 0 |
+| Q3 | Which members have quietly stopped coming? | Includes members who never booked. Excludes anonymised members and members with a later booking already made |
+| Q4 | Kwame Owusu's booking history, for a disputed charge | Includes cancelled bookings, and the plan he was on when each booking was made |
+| Q5 | Which plan was Yaa Boateng on, on 2025-02-01? | Returns one row; the plan is empty if no period covers that date |
 
-**Trade-off.** Attendance history starts on the day this goes live: all earlier classes stay *not recorded*, and the reports only become
-meaningful as registers are closed. In return, nobody is ever labelled a no-show without evidence.
+Saved output: `sql/results/business_queries_akoma_2026-12-11.txt`. How each query works: [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md).
+Phase 7 report with expected answers: [`BUSINESS_QUERIES.md`](BUSINESS_QUERIES.md).
 
-**Evidence.** 49 database tests (every refusal with a control; each rule switched off once to prove a test catches it), a rehearsed change
-script for the existing database (`db/dev_changes/004_attendance_tracking.sql`), and a full regression – see `VERIFICATION_REPORT.md` §11A.
+**Edge-case tests.** These need a superuser. Each scenario runs inside a transaction that is rolled back, so nothing is kept.
 
+```powershell
+psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f sql/tests/business_queries_edge_cases.sql
+```
+
+**Attendance reports (the improvement).** By default they cover the last 30 days. You can pass a period instead:
+
+```powershell
+psql -U postgres -d akoma -f sql/attendance_report.sql
+psql -U postgres -d akoma -v att_from=2026-12-01 -v att_to=2027-01-01 -f sql/attendance_report.sql
+```
+
+## 8. Running the Java demo
+
+Complete setup steps 4–6 first. Then, from `java/`:
+
+```powershell
+mvn -q compile exec:java
+```
+
+`DaoDemo` runs create → read → update → read → delete for one member and one class session. Each step is a committed transaction. It
+then prints the audit trail, showing who made each change and when. It ends with `RESULT: DEMO COMPLETED - all checks passed`, or exits
+with code 1 if any check fails.
+
+"Delete" follows the business rules: a member is **anonymised** and a session is **cancelled**, because history is never deleted.
+Each demo run therefore permanently leaves one anonymised member and one cancelled session on the TEST FIXTURE class type, a year ahead,
+plus their audit rows. No seeded business row is changed. Design: [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md).
+
+## 9. Testing
+
+| What | Command (from the repository root unless stated) | Uses |
+|---|---|---|
+| Java Phase 8 tests (48 DAO and transaction tests) | `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The database in `.env`. Each test rolls back, so it is safe on `akoma` |
+| All 89 Java tests (adds the 41 Phase 9 verification tests) | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity6.ps1` | Throw-away `akoma_verify`. **Do not run plain `mvn test` against `akoma`**: the Phase 9 tests commit rows on purpose, and history can never be deleted |
+| Phase 6 database suite: structure, rules, two-connection capacity race, history, audit, privileges, index plans | `powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1` | Throw-away `akoma_verify`, then read-only checks on `akoma` |
+| Phase 9 suites, one per area (schema integrity, capacity and concurrency, history and audit, queries, Java, resources, integration, defect retests) | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity<N>.ps1` (N = 2–9) | Throw-away `akoma_verify`. `akoma` is only read |
+| Attendance tests plus full regression of all the above | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_attendance.ps1` | Throw-away `akoma_verify`. `akoma` is only read |
+
+The runners only ever create and drop `akoma_verify`. They never change `akoma`. Each run writes a timestamped log to
+`db/tests/results/`.
+
+**Where the evidence is.** Summary: [`docs/TESTING.md`](docs/TESTING.md). Full record: [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md), which covers 52 requirements, each with a status
+(PASS / FAIL / BLOCKED / NOT TESTED / NEEDS REVIEW) and the log that proves it. Latest totals: **51 PASS, 1 NEEDS REVIEW**. The one
+open item is VR-52: the latest commits have not yet been merged into `main`. The report also covers the five defects found in Phase 9
+and how each was fixed and retested.
+
+**Known test-environment issue.** In `run_verification.ps1`, the read-only check A1 on the real `akoma` compares against row counts
+fixed in Phase 6. Since then the Java demo has added rows, so A1 now reports FAIL on a database where the demo has run. Because A1 stops
+the script, the read-only checks A2–A4 on `akoma` are then skipped. The product is not at fault (OBS-20). The same checks pass on the
+fresh `akoma_verify` build.
+
+## 10. Improvement beyond the brief: attendance tracking
+
+**The problem it solves.** The owner wants to know which members have *quietly stopped coming*, but the brief's data can only answer
+that from **bookings**, and a booking is not a visit. A member who books every week and never turns up looks healthy on a bookings-only
+report. And every no-show in a **full** class holds a place that another member was turned away from.
+
+**What it adds.** Staff check members in. After the class starts, the trainer closes the register, and from then on a booking with no
+check-in is a **no-show**. Two reports, `attendance_by_member(from, to)` and `attendance_by_class(from, to)`, flag members who book but
+don't come and count the places lost to no-shows in full classes. Run them with `sql/attendance_report.sql`.
+
+**The key design choice.** Attendance is a **separate table**, not a new booking status. The capacity rule counts `booked` bookings, so an
+"attended" status would free the place and let a full class be overbooked. A missing check-in only counts once the register is closed, so
+the 93 migrated bookings, which have no attendance data, are *not recorded* rather than no-shows. No-show is calculated, never stored.
+
+**Status.** Implemented and live in `akoma`. 49 / 49 database tests pass, and the change script was rehearsed and applied.
+
+**Full justification:** [`docs/IMPROVEMENT.md`](docs/IMPROVEMENT.md). It covers the problem, why this was chosen over other candidates,
+the rules, the files changed, the tests, the business value and the trade-offs.
+
+## 11. Known limitations
+
+**Not implemented**
+
+- **"A plan is required to book" (PLN-09) is not enforced.** The model leaves this rule to the application (`MODEL.md` AMB-15). But the
+  Java layer covers members and class sessions only, not bookings, and the exception report was not built. Today the database accepts a
+  booking from a member who has no plan on that date. Q4 still lists such a booking, with an empty plan.
+- **Rooms are not modelled.** The brief mentions trainers but no rooms. Double-booking is prevented for trainers, and `MODEL.md` AMB-01
+  describes how rooms would be added.
+- **Charges and payments are out of scope** (AMB-16). A disputed charge is investigated from the booking history and the plan and price
+  on that date.
+- **The Java layer covers two entities only**, as the brief requires: `Member` and `ClassSession`. Bookings, plans and attendance are
+  used through SQL.
+
+**Decisions still waiting for the owner.** These are implemented with the provisional choice shown in `MODEL.md` §13:
+
+- AMB-08: the time zone (Africa/Accra assumed).
+- AMB-24: how wide the audit scope should be.
+- AMB-25: who may read member notes, and for how long they are kept.
+- AMB-27: whether a phone number is required.
+
+**Not tested, or only partly tested** (`VERIFICATION_REPORT.md` §12.2)
+
+- Setting up from a fresh clone by following this README, end to end.
+- Behaviour with realistic data volumes. Indexes were justified by query plans, not timed at scale.
+- Lock and statement timeouts. None are set, so a held lock blocks other bookings for the same class until it is released.
+- Retrying a SERIALIZABLE transaction that fails. It is safe, because no overbooking happens, but the Java layer does not retry. The
+  caller sees an error.
+- Running the Java layer in a time zone other than UTC+0.
+- A race between deactivating a trainer and scheduling a session for them. These two rules were tested one after the other, not
+  concurrently.
+
+**Fixed reporting dates.** Q1–Q3 use the lab's reference date, 2025-02-28. To run them for another period, edit the dates in the file.
+
+## 12. Further documentation
+
+| Topic | Document |
+|---|---|
+| Design decisions and why | [`docs/DESIGN_RATIONALE.md`](docs/DESIGN_RATIONALE.md) |
+| Improvement beyond the brief (attendance) | [`docs/IMPROVEMENT.md`](docs/IMPROVEMENT.md) |
+| Assumptions, open questions, reviewer feedback, model changes | [`docs/ASSUMPTIONS_AND_DECISIONS.md`](docs/ASSUMPTIONS_AND_DECISIONS.md) |
+| Data model, ERDs, ambiguity log | [`MODEL.md`](MODEL.md), [`erd/`](erd/) |
+| Database setup details, rules for applications, error codes `AK001`–`AK011` | [`db/README.md`](db/README.md) |
+| Schema implementation notes and deviations from the model | [`IMPLEMENTATION_NOTES.md`](IMPLEMENTATION_NOTES.md) |
+| SQL business queries: how each is answered | [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md) |
+| SQL business queries: Phase 7 report and results | [`BUSINESS_QUERIES.md`](BUSINESS_QUERIES.md) |
+| Java JDBC layer: design | [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md) |
+| Java JDBC layer: setup, run, evidence | [`java/README.md`](java/README.md) |
+| Testing summary: scope, status, defects | [`docs/TESTING.md`](docs/TESTING.md) |
+| Verification and testing evidence (full record) | [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) |
+| Earlier phases | [`REQUIREMENTS.md`](REQUIREMENTS.md), [`RECONNAISSANCE.md`](RECONNAISSANCE.md), [`BASELINE_INVESTIGATION.md`](BASELINE_INVESTIGATION.md), [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](ROOT_CAUSE_AND_BUSINESS_RULES.md) |
