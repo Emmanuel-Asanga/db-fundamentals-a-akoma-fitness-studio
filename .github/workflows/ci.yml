@@ -136,6 +136,7 @@ jobs:
     # binaries are the runner image's (the job stops if 17 is missing).
     name: Clean Windows machine follows README 6-9 (PostgreSQL 17)
     runs-on: windows-latest
+    timeout-minutes: 45   # a hang (as in the first run) must not hold the runner for the 6-hour default
     defaults:
       run:
         shell: powershell
@@ -161,8 +162,17 @@ jobs:
           & "$bin\initdb.exe" -D $data -U postgres --pwfile=$pwfile -A scram-sha-256 -E UTF8 --no-locale | Out-Host
           $code = $LASTEXITCODE; Remove-Item $pwfile
           if ($code -ne 0) { throw "initdb failed ($code)" }
-          & "$bin\pg_ctl.exe" -D $data -l (Join-Path $env:RUNNER_TEMP 'pg.log') -o '-p 5432' -w start | Out-Host
-          if ($LASTEXITCODE -ne 0) { throw 'pg_ctl start failed' }
+          $log = Join-Path $env:RUNNER_TEMP 'pg.log'
+          # Start pg_ctl through the shell: hidden window, no -NoNewWindow, no redirection, so neither pg_ctl nor the
+          # server inherits a handle of this step. Piped (pg_ctl ... | Out-Host), the running server kept the step's
+          # output pipe open and the step never ended (first CI run, 2026-12-12; reproduced locally).
+          $p = Start-Process -FilePath "$bin\pg_ctl.exe" -WindowStyle Hidden -PassThru `
+                 -ArgumentList @('-D', "`"$data`"", '-l', "`"$log`"", '-o', '"-p 5432"', '-w', 'start')
+          $null = $p.Handle   # keeps the exit code (Windows PowerShell 5.1 loses it otherwise)
+          if (-not $p.WaitForExit(120000)) { throw 'pg_ctl start did not return within 120 s' }
+          if ($p.ExitCode -ne 0) { Get-Content $log -ErrorAction SilentlyContinue | Out-Host; throw "pg_ctl start failed ($($p.ExitCode))" }
+          & "$bin\pg_isready.exe" -h localhost -p 5432 | Out-Host
+          if ($LASTEXITCODE -ne 0) { Get-Content $log | Out-Host; throw 'server not ready' }
           Add-Content $env:GITHUB_PATH $bin
           Add-Content $env:GITHUB_ENV "PGPASSWORD=$pw"
       - name: README 6.2 - create the database and build the schema
