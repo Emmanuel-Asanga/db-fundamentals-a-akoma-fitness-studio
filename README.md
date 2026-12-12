@@ -292,9 +292,9 @@ VR-52 (merge into `main`) was first closed with pull requests #1–#5. Later wor
 pre-submission fixes (D-01 to D-14) are listed in [`docs/TESTING.md`](docs/TESTING.md) §9, and the consistency-audit fixes (C-01 to C-19) in §10.
 
 **On Linux, macOS or Git Bash** (no PowerShell): `PGUSER=postgres bash db/tests/system/run_presubmission.sh` builds, seeds and runs every
-SQL suite, including `11_consistency_retests.sql` and `12_review_fixes_tests.sql`, runs the two-connection trainer race test
-`13_trainer_deactivation_race.sh`, and rehearses the change scripts 006, 007, 008 and 009 (each must give a database identical to a
-fresh build). It does not run the Java tests. CI runs it, and the Java tests, on
+SQL suite, including `11_consistency_retests.sql` and `12_review_fixes_tests.sql`, runs the two-connection race tests
+`13_trainer_deactivation_race.sh` and `14_room_deactivation_race.sh`, and rehearses the change scripts 006 to 010 (each must give a
+database identical to a fresh build). It does not run the Java tests. CI runs it, and the Java tests, on
 PostgreSQL 17 for every push and pull request.
 
 **Read-only checks on the real `akoma`.** Check A1 in `run_verification.ps1` used to compare total row counts with the Phase 6 seed,
@@ -365,10 +365,12 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 - Retrying a SERIALIZABLE transaction that fails. It is safe, because no overbooking happens, but the Java layer does not retry. The
   caller sees an error.
 - Running the Java layer in a time zone other than UTC+0.
-- A race between deactivating a **room** and scheduling a session in it. On 2026-12-12 a two-connection test showed that both can
-  commit, in either order, leaving an inactive room with a future scheduled session; it is not fixed yet. The same race for
-  **trainers** was fixed that day (advisory locks, `db/dev_changes/009_trainer_race_lock.sql`) and is tested by
-  `13_trainer_deactivation_race.sh` (locally on PostgreSQL 18.7; in CI once pushed).
+- Races between deactivating a **trainer** or a **room** and scheduling a session for it. On 2026-12-12 two-connection tests showed
+  that both could commit, in either order. Both are fixed with advisory locks (`db/dev_changes/009_trainer_race_lock.sql`,
+  `010_room_race_lock.sql`) and tested by `13_trainer_deactivation_race.sh` and `14_room_deactivation_race.sh` (locally on
+  PostgreSQL 18.7; in CI once pushed). Not tested: one transaction that deactivates a trainer **and** a room while another schedules
+  a session using both. The locks are taken in different orders there, so PostgreSQL could end one of them with a deadlock error
+  (40P01); the rule would still hold.
 
 **Fixed reporting dates.** Q1–Q3 use the lab's reference date, 2025-02-28. To run them for another period, edit the dates in the file.
 

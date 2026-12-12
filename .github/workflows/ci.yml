@@ -43,7 +43,7 @@ jobs:
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
       - name: Server version
         run: psql -X -d postgres -Atc "SELECT version()"
-      - name: Pre-submission cross-check (build, seed, every suite, trainer race test, migrations 007, 008 and 009 rehearsed)
+      - name: Pre-submission cross-check (build, seed, every suite, trainer and room race tests, migrations 007-010 rehearsed)
         run: bash db/tests/system/run_presubmission.sh
       - name: Show what failed
         if: failure()

@@ -17,6 +17,9 @@
 #   must be refused before 008 and on a second run; the two-connection race
 #   test 13_trainer_deactivation_race.sh runs on the fresh build (step 2)
 #   and on the migrated database (step 6)
+#   010 (room race lock, OBS-22 for rooms) is applied after 009 in steps 5
+#   and 6 and must be refused before 009 and on a second run;
+#   14_room_deactivation_race.sh runs in the same two places as 13_
 # Only akoma_verify, akoma_ps_tpl and akoma_ps_head are created and dropped.
 # Usage (repository root):  PGUSER=postgres bash db/tests/system/run_presubmission.sh
 # Output: db/tests/results/presubmission_<timestamp>.txt
@@ -56,11 +59,12 @@ for f in db/tests/verify/01_catalogue.sql db/tests/verify/02_constraints_and_key
          db/tests/system/11_consistency_retests.sql db/tests/system/12_review_fixes_tests.sql; do
   fresh; step "2 $f" akoma_verify -f "$f"
 done
-race() {  # race LABEL: the two-connection trainer race (13_) on akoma_verify; its output goes to the log
-  local out; if out=$(bash db/tests/system/13_trainer_deactivation_race.sh akoma_verify 2>&1); then say "$1 -> PASS"; else say "$1 -> FAIL Race: an order broke the rule (see log)"; FAILS=$((FAILS+1)); fi
+race() {  # race LABEL [SCRIPT]: a two-connection race test (default 13_ trainer) on akoma_verify; its output goes to the log
+  local out; if out=$(bash "${2:-db/tests/system/13_trainer_deactivation_race.sh}" akoma_verify 2>&1); then say "$1 -> PASS"; else say "$1 -> FAIL Race: an order broke the rule (see log)"; FAILS=$((FAILS+1)); fi
   echo "$out" >> "$LOG"
 }
 fresh; race "2 db/tests/system/13_trainer_deactivation_race.sh (two connections, both orders)"
+fresh; race "2 db/tests/system/14_room_deactivation_race.sh (two connections, both orders)" db/tests/system/14_room_deactivation_race.sh
 fresh; step "3 Official sql/business_queries.sql" akoma_verify -f sql/business_queries.sql
 
 # 4. rehearsal of 006 on the previous schema (git HEAD)
@@ -92,6 +96,7 @@ if [ -f db/dev_changes/007_consistency_fixes.sql ] && git cat-file -e "$REF:db/s
   # a database this old also needs every later change script before it can equal a fresh build
   [ -f db/dev_changes/008_review_fixes.sql ] && step "5 Then apply db/dev_changes/008_review_fixes.sql" akoma_ps_head -q -f db/dev_changes/008_review_fixes.sql
   [ -f db/dev_changes/009_trainer_race_lock.sql ] && step "5 Then apply db/dev_changes/009_trainer_race_lock.sql" akoma_ps_head -q -f db/dev_changes/009_trainer_race_lock.sql
+  [ -f db/dev_changes/010_room_race_lock.sql ] && step "5 Then apply db/dev_changes/010_room_race_lock.sql" akoma_ps_head -q -f db/dev_changes/010_room_race_lock.sql
   fresh
   d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')
   n=$(grep -c . <<<"$d"); say "5 Fingerprint migrated vs fresh build: $n difference(s) $([ "$n" -eq 0 ] && echo PASS || echo FAIL)"; [ -n "$d" ] && say "$d"
@@ -116,9 +121,16 @@ if [ -f db/dev_changes/008_review_fixes.sql ] && git cat-file -e "$REF8:db/schem
   fi
   step "6 Apply db/dev_changes/008_review_fixes.sql" akoma_ps_head -q -f db/dev_changes/008_review_fixes.sql
   if $P -d akoma_ps_head -q -f db/dev_changes/008_review_fixes.sql >/dev/null 2>&1; then say "6 Second run of 008 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 Second run of 008 -> refused as designed (PASS)"; fi
+  if [ -f db/dev_changes/010_room_race_lock.sql ]; then
+    if $P -d akoma_ps_head -q -f db/dev_changes/010_room_race_lock.sql >/dev/null 2>&1; then say "6 010 before 009 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 010 before 009 -> refused as designed (PASS)"; fi
+  fi
   if [ -f db/dev_changes/009_trainer_race_lock.sql ]; then
     step "6 Then apply db/dev_changes/009_trainer_race_lock.sql" akoma_ps_head -q -f db/dev_changes/009_trainer_race_lock.sql
     if $P -d akoma_ps_head -q -f db/dev_changes/009_trainer_race_lock.sql >/dev/null 2>&1; then say "6 Second run of 009 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 Second run of 009 -> refused as designed (PASS)"; fi
+  fi
+  if [ -f db/dev_changes/010_room_race_lock.sql ]; then
+    step "6 Then apply db/dev_changes/010_room_race_lock.sql" akoma_ps_head -q -f db/dev_changes/010_room_race_lock.sql
+    if $P -d akoma_ps_head -q -f db/dev_changes/010_room_race_lock.sql >/dev/null 2>&1; then say "6 Second run of 010 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 Second run of 010 -> refused as designed (PASS)"; fi
   fi
   fresh
   d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')
@@ -127,6 +139,7 @@ if [ -f db/dev_changes/008_review_fixes.sql ] && git cat-file -e "$REF8:db/schem
   $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_verify" -c "ALTER DATABASE akoma_ps_head RENAME TO akoma_verify" >/dev/null 2>&1
   step "6 12_review_fixes_tests.sql on the MIGRATED database" akoma_verify -f db/tests/system/12_review_fixes_tests.sql
   race "6 13_trainer_deactivation_race.sh on the MIGRATED database"
+  race "6 14_room_deactivation_race.sh on the MIGRATED database" db/tests/system/14_room_deactivation_race.sh
   $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_ps_head" >/dev/null 2>&1; rm -rf "$tmp"
 else
   say "6 Rehearsal of 008 SKIPPED: $REF8 already contains it, or 008 is missing"

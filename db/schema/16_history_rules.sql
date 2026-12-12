@@ -426,6 +426,14 @@ BEGIN
     v_legacy := akoma.is_legacy_import_staff(
                     CASE WHEN TG_OP = 'INSERT' THEN NEW.created_by_staff_id
                          ELSE akoma.current_actor_staff_id() END);
+    -- OBS-22 for rooms (2026-12-12): the same race as for trainers. A SHARED
+    -- advisory lock on the room (key space 2202) conflicts with the EXCLUSIVE
+    -- one trg_room_deactivation_guard takes, so a session for a room and that
+    -- room's deactivation cannot both commit; the second waits, then gets AK010.
+    -- Sessions in the same room share the lock and never wait for each other.
+    IF NOT coalesce(v_legacy, false) THEN
+        PERFORM pg_advisory_xact_lock_shared(2202, (NEW.room_id % 2147483648)::int);
+    END IF;
     IF NOT coalesce(v_legacy, false)
        AND EXISTS (SELECT 1 FROM akoma.room WHERE room_id = NEW.room_id AND NOT is_active) THEN
         RAISE EXCEPTION 'Room % is not active and cannot be used for a scheduled session', NEW.room_id
@@ -452,6 +460,10 @@ BEGIN
     IF NOT (OLD.is_active AND NOT NEW.is_active) THEN
         RETURN NEW;
     END IF;
+    -- OBS-22 for rooms: EXCLUSIVE advisory lock on the room (see the shared lock
+    -- in trg_class_session_room_available), so a session being created in it
+    -- right now is committed, and visible below, before this check runs.
+    PERFORM pg_advisory_xact_lock(2202, (NEW.room_id % 2147483648)::int);
     SELECT string_agg(session_id::text, ', ' ORDER BY starts_at)
     INTO   v_sessions
     FROM   akoma.class_session

@@ -1203,7 +1203,8 @@ Activity 10: 48 PASS · 4 NEEDS REVIEW (VR-10, VR-50, VR-51, VR-52)".*
   Low likelihood at this studio's scale. Listed for honesty (OBS-22).
   *Update 2026-12-12 (after this report):* a two-connection test proved the race real in both orders. It is fixed by
   `db/dev_changes/009_trainer_race_lock.sql` and tested by `db/tests/system/13_trainer_deactivation_race.sh`; see
-  `docs/TESTING.md` OBS-22 and §11. The same race for rooms is still open.
+  `docs/TESTING.md` OBS-22 and §11. The same race for rooms was found and fixed the same day
+  (`010_room_race_lock.sql`, `14_room_deactivation_race.sh`).
 
 ### 12.3 Evidence integrity
 
