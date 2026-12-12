@@ -77,7 +77,8 @@ mvn -q compile exec:java                                                        
    back**, so they leave no rows behind (identity numbers are still consumed).
    The 41 Phase 9 tests in `verification/` **commit rows on purpose**, and history can never be deleted. So run all 94 only
    through `..\db\tests\system\run_activity6.ps1`, which points them at a throw-away `akoma_verify` and drops it afterwards.
-   **Never run plain `mvn test` against `akoma`.**
+   Plain `mvn test` leaves `verification/` out on purpose (see `pom.xml`), so it is safe on `akoma`; the
+   `-Pverification` profile includes them and must only ever point at `akoma_verify`.
 3. **DaoDemo** runs full CRUD for one member and two sessions (one cancelled, one created by mistake and really deleted), each step a **committed** transaction, then prints
    the audit trail. It ends with `RESULT: DEMO COMPLETED - all checks passed`; any failed check exits with code 1.
 

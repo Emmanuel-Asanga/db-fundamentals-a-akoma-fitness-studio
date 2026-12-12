@@ -62,6 +62,16 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.5</version>
+                <configuration>
+                    <!-- Safety: the Phase 9 verification tests COMMIT rows on purpose, and
+                         history can never be deleted. Plain "mvn test" therefore runs only the
+                         rollback-only tests, which are safe on akoma. The verification tests run
+                         only with -Pverification (run_activity6.ps1, against akoma_verify).
+                         Note: an explicit -Dtest=... overrides this exclude. -->
+                    <excludes>
+                        <exclude>**/verification/**</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
@@ -70,4 +80,23 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- All tests, including the committing Phase 9 verification tests.
+             Use ONLY against the throw-away akoma_verify (run_activity6.ps1). -->
+        <profile>
+            <id>verification</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <excludes combine.self="override"/>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
