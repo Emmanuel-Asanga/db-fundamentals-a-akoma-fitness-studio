@@ -99,9 +99,11 @@ BEGIN
         'Comfort A. 44 #1, Daniel K. 27 #2, Priscilla O. 20 #3');
     PERFORM pg_temp.t_eq('BQ-02c', 'VR-35', 'Q2 total = Q1 total (no booking counted twice or lost)',
         (SELECT sum(february_bookings)::text FROM p9q.q2_base) || ' = ' || (SELECT sum(booked)::text FROM p9q.q1_base), '91 = 91');
-    PERFORM pg_temp.t_eq('BQ-02d', 'VR-35', 'Q2 edge: trainers with no February sessions still listed at 0; ties share a rank',
+    -- AMB-48 (2026-12-12): bookings on a class the STUDIO cancelled no longer count for its trainer.
+    -- Trainer A: E7 2 + E8 1 = 3 (was 5 with the 2 bookings on the studio-cancelled E6).
+    PERFORM pg_temp.t_eq('BQ-02d', 'VR-35, AMB-48', 'Q2 edge: zero-trainers listed at 0; ties share a rank; studio-cancelled E6 not credited',
         (SELECT string_agg(trainer || ' ' || february_bookings || ' #' || booking_rank, ', ' ORDER BY rn) FROM p9q.q2_edge),
-        'Comfort A. 44 #1, Daniel K. 27 #2, Priscilla O. 20 #3, P9Q Trainer A 5 #4, P9Q Trainer B 1 #5, P9Q Trainer Zero 0 #6');
+        'Comfort A. 44 #1, Daniel K. 27 #2, Priscilla O. 20 #3, P9Q Trainer A 3 #4, P9Q Trainer B 1 #5, P9Q Trainer Zero 0 #6');
 
     -- ================= Q3 =================
     PERFORM pg_temp.t_eq('BQ-03a', 'VR-36, FR-21', 'Q3 = independent answer from the raw CSV (+ active members never in the CSV)',

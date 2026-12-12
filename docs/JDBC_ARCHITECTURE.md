@@ -260,7 +260,7 @@ row is history yet:
 - A **session created by mistake** (still scheduled, not started, never booked) is not history. `delete()` removes it with a real SQL
   `DELETE`, and the audit trigger records who removed it and what it held (S23–S25). This is the application role's only DELETE
   privilege.
-- A session that was **booked, has started or was cancelled** is history: Q1/Q2 count it and disputes need it. The trigger
+- A session that was **booked, has started or was cancelled** is history: Q1 reports it (Q2 too, once it has gone ahead) and disputes need it. The trigger
   `trg_class_session_delete_rules` refuses `delete()` with AK009 (S26, S27), and `cancel()` is the operation to use.
 - A **member** is always history (their bookings point at them). "Delete" means removing their personal data with `anonymise()`,
   while their bookings and plan history stay as evidence (AMB-26). A real `DELETE FROM member` through the application login is

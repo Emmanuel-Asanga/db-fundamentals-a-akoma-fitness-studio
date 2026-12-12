@@ -42,6 +42,7 @@ JOIN akoma.staff              AS trainer_staff ON trainer_staff.staff_id = tr.tr
 LEFT JOIN akoma.class_session AS cs            ON cs.trainer_id = tr.trainer_id
                                               AND cs.starts_at >= TIMESTAMP '2025-02-01 00:00' AT TIME ZONE 'Africa/Accra'
                                               AND cs.starts_at <  TIMESTAMP '2025-03-01 00:00' AT TIME ZONE 'Africa/Accra'
+                                              AND cs.status    = 'scheduled'   -- only classes that went ahead (AMB-48)
 LEFT JOIN akoma.booking       AS b             ON b.session_id = cs.session_id
                                               AND b.status     = 'booked'
 GROUP BY tr.trainer_id, trainer_staff.full_name
