@@ -26,7 +26,7 @@ public final class ConnectionCheck {
                    current_setting('server_version')                AS server_version,
                    current_setting('TimeZone')                      AS session_time_zone,
                    pg_has_role(current_user, 'akoma_app_role', 'MEMBER') AS is_app_role,
-                   has_table_privilege('akoma.member', 'DELETE')    AS can_delete_member,
+                   has_table_privilege('akoma.booking', 'DELETE')   AS can_delete_booking,
                    (SELECT count(*) FROM akoma.member)              AS member_rows,
                    (SELECT count(*) FROM akoma.class_session)       AS session_rows
             """;
@@ -49,7 +49,7 @@ public final class ConnectionCheck {
             System.out.println("Server version   : " + row.getString("server_version"));
             System.out.println("Session time zone: " + row.getString("session_time_zone"));
             System.out.println("In akoma_app_role: " + row.getBoolean("is_app_role"));
-            System.out.println("Can DELETE member: " + row.getBoolean("can_delete_member"));
+            System.out.println("Can DELETE booking: " + row.getBoolean("can_delete_booking"));   // history: always false
             System.out.println("akoma.member rows: " + row.getLong("member_rows"));
             System.out.println("class_session rows: " + row.getLong("session_rows"));
             System.out.println("Autocommit default: " + connection.getAutoCommit());

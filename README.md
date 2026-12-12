@@ -189,7 +189,7 @@ An environment variable with the same name overrides `.env`.
 mvn -q compile exec:java -Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck
 ```
 
-Expected output ends with `RESULT: CONNECTION OK` and also shows `Can DELETE member: false`.
+Expected output ends with `RESULT: CONNECTION OK` and also shows `Can DELETE booking: false` (bookings are history and are never deleted).
 
 ## 7. Running the SQL business queries
 

@@ -150,12 +150,13 @@ END $$;
 -- DB-02  All expected tables exist (VR-02)
 -- =====================================================================
 -- Improvement (20_attendance.sql): +2 tables, attendance and session_register. Was 11.
-SELECT pg_temp.t_eq('DB-02a', 'VR-02', 'Exactly the 13 modelled tables exist in akoma / akoma_private (11 + attendance improvement)',
+-- Rooms (AMB-01, 2026-12-12): +1 table, room. Was 13.
+SELECT pg_temp.t_eq('DB-02a', 'VR-02', 'Exactly the 14 modelled tables exist in akoma / akoma_private (11 + attendance improvement + room)',
     (SELECT string_agg(n.nspname || '.' || c.relname, ', ' ORDER BY n.nspname, c.relname)
        FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE n.nspname IN ('akoma', 'akoma_private') AND c.relkind IN ('r', 'p')),
     'akoma.attendance, akoma.audit_log, akoma.booking, akoma.class_session, akoma.class_type, akoma.member, akoma.membership_period, '
-    'akoma.membership_plan, akoma.plan_price, akoma.session_register, akoma.staff, akoma.trainer, akoma_private.member_note');
+    'akoma.membership_plan, akoma.plan_price, akoma.room, akoma.session_register, akoma.staff, akoma.trainer, akoma_private.member_note');
 
 -- =====================================================================
 -- DB-03  Primary keys (VR-03)
@@ -180,9 +181,10 @@ SELECT pg_temp.t_err('DB-03f', 'VR-03', 'NULL primary key refused (trainer)',
 -- DB-04  Foreign keys enforce relationships (VR-04)
 -- =====================================================================
 -- Improvement: +5 foreign keys (attendance x3, session_register x2), all RESTRICT. Was 21.
+-- Rooms (AMB-01): +1 (fk_class_session_room), RESTRICT. Was 26.
 SELECT pg_temp.t_eq('DB-04a', 'VR-04', 'Foreign keys defined (MODEL sec. 6.2 / Phase 6 + attendance improvement)',
     (SELECT count(*)::text FROM pg_constraint k JOIN pg_namespace n ON n.oid = k.connamespace
-      WHERE n.nspname IN ('akoma', 'akoma_private') AND k.contype = 'f'), '26');
+      WHERE n.nspname IN ('akoma', 'akoma_private') AND k.contype = 'f'), '27');
 SELECT pg_temp.t_eq('DB-04b', 'VR-04', 'All foreign keys VALIDATED (existing rows were checked too)',
     (SELECT count(*)::text FROM pg_constraint k JOIN pg_namespace n ON n.oid = k.connamespace
       WHERE n.nspname IN ('akoma', 'akoma_private') AND k.contype = 'f' AND NOT k.convalidated) || ' not validated', '0 not validated');
@@ -228,12 +230,12 @@ SELECT pg_temp.t_eq('DB-05a', 'VR-05', 'ON DELETE actions (r = RESTRICT, a = NO 
     (SELECT string_agg(t || ':' || c, ', ' ORDER BY t) FROM (
         SELECT k.confdeltype::text AS t, count(*) AS c FROM pg_constraint k JOIN pg_namespace n ON n.oid = k.connamespace
          WHERE n.nspname IN ('akoma', 'akoma_private') AND k.contype = 'f' GROUP BY 1) s),
-    'a:1, r:25');   -- improvement: +5 RESTRICT (was r:20)
+    'a:1, r:26');   -- improvement: +5 RESTRICT (was r:20); rooms +1 (was r:25)
 SELECT pg_temp.t_eq('DB-05b', 'VR-05', 'ON UPDATE actions',
     (SELECT string_agg(t || ':' || c, ', ' ORDER BY t) FROM (
         SELECT k.confupdtype::text AS t, count(*) AS c FROM pg_constraint k JOIN pg_namespace n ON n.oid = k.connamespace
          WHERE n.nspname IN ('akoma', 'akoma_private') AND k.contype = 'f' GROUP BY 1) s),
-    'r:26');        -- improvement: +5 RESTRICT (was r:21)
+    'r:27');        -- improvement: +5 RESTRICT (was r:21); rooms +1 (was r:26)
 SELECT pg_temp.t_err('DB-05c', 'VR-05', 'Delete staff referenced by sessions/bookings -> RESTRICT',
     $q$DELETE FROM akoma.staff WHERE staff_id = pg_temp.id('desk')$q$, '23001|23503');
 SELECT pg_temp.t_err('DB-05d', 'VR-05', 'Delete plan referenced by a price/period -> RESTRICT',
@@ -323,7 +325,7 @@ SELECT pg_temp.t_eq('DB-06a', 'VR-06', 'Nullable columns = logical ERD optional 
     'audit_log.changed_by_member_id, audit_log.changed_by_staff_id, audit_log.new_values, audit_log.old_values, '
     'booking.booked_by_member_id, booking.booked_by_staff_id, booking.cancelled_at, booking.cancelled_by_member_id, '
     'booking.cancelled_by_staff_id, booking.legacy_booking_id, '
-    'class_session.cancelled_at, class_session.cancelled_by_staff_id, class_session.join_details, '
+    'class_session.cancelled_at, class_session.cancelled_by_staff_id, class_session.join_details, class_session.room_id, '   -- room_id: AMB-01, optional
     'class_type.default_capacity, class_type.default_duration_minutes, class_type.description, '
     'member.email, member.phone, member_note.supersedes_note_id, membership_period.end_date');
 
@@ -348,6 +350,7 @@ BEGIN
       'akoma.membership_period', jsonb_build_object('member_id', pg_temp.id('m2')::text, 'plan_id', pg_temp.id('plan')::text, 'start_date', current_date::text,
                                              'recorded_by_staff_id', pg_temp.id('mgr')::text, 'recorded_at', now()::text),
       'akoma.class_type', jsonb_build_object('name', 'P9 NN type'),
+      'akoma.room', jsonb_build_object('name', 'P9 NN room', 'is_active', 'true'),
       'akoma.class_session', jsonb_build_object('class_type_id', pg_temp.id('type')::text, 'trainer_id', pg_temp.id('tb')::text,
                                              'starts_at', (now() + interval '20 days')::text, 'ends_at', (now() + interval '20 days 1 hour')::text,
                                              'capacity', '5', 'delivery_mode', 'in_person', 'status', 'scheduled',
