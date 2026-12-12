@@ -40,6 +40,7 @@ This document contains no DDL, no data types and no implementation code. Those b
 14. Traceability matrix
 15. Decisions requiring reviewer approval
 16. Improvement beyond the brief: attendance tracking (added 2026-12-12)
+17. Changes after the grading review (2026-12-12)
 
 ---
 
@@ -131,7 +132,8 @@ Blue = a thing that exists over time; amber = an event or historical record that
    (never deleted), `CLASS_SESSION` (cancelled sessions kept). `AUDIT_LOG` answers *who changed it* and is deliberately separate from business history.
 4. **People:** `STAFF` is everyone working for the studio; `TRAINER` is a staff member who can lead classes; `MEMBER` is a customer. Both
    staff and members can be the actor in a change.
-5. **Deliberately absent:** no Booking → Plan line (plan is derived, D-C); `ROOM` dashed (AMB-01); no Payment, Attendance or Dispute.
+5. **Deliberately absent:** no Booking → Plan line (plan is derived, D-C); no Payment or Dispute. `ROOM` was drawn dashed (not modelled)
+   until 2026-12-12; it is now a solid entity with an optional link to `CLASS_SESSION` (AMB-01, §17).
 
 Conceptual simplifications: Member → Membership Period is drawn **1..\*** (business intent: everyone signs up on a plan); the logical ERD shows
 0..\* with the minimum enforced by the application (§7).
@@ -156,13 +158,16 @@ Each row shows key role (PK / FK / UK), attribute name, and **M** (mandatory) or
 | One active booking per member per session (BKG-03) | Booking | Uniqueness among active rows only |
 | A member's periods never overlap (PLN-01) | Membership Period | Cross-row range rule |
 | A trainer's sessions never overlap, in any mode (SCH-02) | Class Session | Cross-row range rule |
+| A room's sessions never overlap; only in-person sessions have a room (AMB-01, §17) | Class Session, Room | Cross-row range rule; single-row check |
+| A new booking needs a plan on the day it is made (PLN-09, AMB-15) | Booking, Membership Period | Cross-row |
+| A member's active bookings never overlap in time (AMB-46) | Booking, Class Session | Cross-row + transaction |
 | Bookings only into scheduled, not-yet-started sessions (AMB-36) | Booking, Class Session | Cross-row |
 | Virtual ⇒ join details present; in-person ⇒ absent (VIR-04) | Class Session | Single-row check |
 | Status and cancellation fields agree | Booking, Class Session | Single-row check |
 | Exactly one actor (staff or member) | Booking, Audit Log | Single-row check |
 | End after start (SCH-03); capacity ≥ 1 (CAP-05); price > 0 (PLN-08) | Session, Plan Price | Single-row check |
 | Status moves only booked → cancelled; session_id never changes (CAP-07, BKG-06) | Booking | Change rule |
-| History is not deleted (BKG-01, BKG-08). One exception: a session created by mistake (scheduled, not started, never booked) may be deleted, audited (AMB-45) | All | Foreign keys refuse deletion; triggers; permissions |
+| History is not deleted (BKG-01, BKG-08). Two exceptions, both audited: a session created by mistake (scheduled, not started, never booked, AMB-45) and a member created by mistake (no history at all, AMB-47) may be deleted | All | Foreign keys refuse deletion; triggers; permissions |
 | A class that has started keeps its type, trainer, times, capacity and delivery; its cancellation time is set by the database (C-02, C-05) | Class Session | Change rule |
 
 ## 6. Entity descriptions
@@ -180,7 +185,8 @@ moment once virtual classes run; a member can cancel and rebook the same session
 | `PLAN_PRICE` | Historical record | What a plan costs from a date | FR-05, PLN-07, RC-08 | amount (GHS, > 0), effective-from, recorded by / at |
 | `MEMBERSHIP_PERIOD` | Historical record (associative Member ↔ Plan over time) | A member was on plan X from A until B | FR-03/04, PLN-01–03, BQ4, BQ5 | start, optional exclusive end, recorded by / at |
 | `CLASS_TYPE` | Thing | Yoga, Spin, Strength, … | FR-07 | name (unique), description, default capacity and duration |
-| `CLASS_SESSION` | Event | One scheduled occurrence | FR-08/09; must exist without bookings (BQ1) | type, trainer, start, end, capacity, mode, join details, status, cancellation, created by / at |
+| `ROOM` *(added 2026-12-12, §17)* | Thing | A physical space where in-person classes are held | Rubric: a room must never be booked twice (AMB-01) | name (unique ignoring case), active flag |
+| `CLASS_SESSION` | Event | One scheduled occurrence | FR-08/09; must exist without bookings (BQ1) | type, trainer, start, end, capacity, mode, join details, optional room (in person only), status, cancellation, created by / at |
 | `BOOKING` | Event (associative Member ↔ Session) | A member holds a place | FR-10–14, CAP-01–03, BKG-01–05 | booked at / by, status, cancelled at / by, legacy CSV id |
 | `AUDIT_LOG` | Historical record (technical) | Who changed which row, when, from what to what | FR-15/16, AUD-01–08 | entity, record id, action, when, actor, old / new values |
 | `MEMBER_NOTE` | Thing owned by a member | One note about a member | FR-18, NOTE-01–05 | category, content, written by / at, optional link to the note it supersedes |
@@ -217,8 +223,9 @@ Principle: **history is never deleted, so nothing that history points to can be 
 |---|---|---|
 | Trainer → Staff | Refuse | A trainer with sessions is part of history; deactivate instead |
 | Plan Price, Membership Period → Plan | Refuse | Withdraw a plan with `is_active`, never erase it |
-| Membership Period, Booking, Member Note → Member | Refuse | Members are anonymised, not deleted (AMB-26) |
+| Membership Period, Booking, Member Note → Member | Refuse | Members with history are anonymised, not deleted (AMB-26). Only a member with no history may be deleted (AMB-47) |
 | Class Session → Class Type, Trainer | Refuse | Past sessions must keep their type and trainer (BQ2). A trigger also refuses changing them once the class has started (C-02) |
+| Class Session → Room | Refuse | A room that has held sessions is part of their history; deactivate it instead (§17) |
 | Booking → Class Session | Refuse | Sessions that are history are cancelled, not deleted (SCH-05). Only a never-booked future session created by mistake may be deleted (AMB-45) |
 | All `*_by_staff_id`, `*_by_member_id` → Staff / Member | Refuse | Audit "who" must stay resolvable |
 | Member Note → Member Note (supersedes) | Refuse | The correction chain is part of the safety record. Implemented as `NO ACTION` (checked at the end of the statement): deleting one note of a chain is still refused, but a retention job can delete a whole chain in one statement |
@@ -236,6 +243,7 @@ Principle: **history is never deleted, so nothing that history points to can be 
 | **Member ↔ Session overall** | **many-to-many** | Resolved by Booking, an event with its own identity, time, actor and status |
 | Trainer — Class Session | 1 — 0..\* | Priscilla leads every Strength session; a new trainer leads none. Exactly one trainer per session (SCH-01, AMB-20); no overlapping times (SCH-02) |
 | Class Type — Class Session | 1 — 0..\* | Yoga has many sessions |
+| Room — Class Session *(§17)* | 0..1 — 0..\* | An in-person session may be held in one room; a virtual session in none. No room holds two overlapping scheduled sessions. The migrated sessions have no room recorded |
 | Staff — Trainer | 1 — 0..1 | Some staff teach; every trainer is one staff member |
 | Member — Member Note | 1 — 0..\* | Notes belong to the member, not to a booking (NOTE-02) |
 | Member Note — Member Note | 0..1 — 0..1 | A note may supersede one earlier note |
@@ -457,7 +465,7 @@ available to ask). **Open** = no decision yet. Nothing here is a requirement sta
 
 | ID | Question | Why it matters | Interpretations | Recommended decision | Impact on model | Confirm by | Status |
 |---|---|---|---|---|---|---|---|
-| **AMB-01** | Rubric: "a tutor or room booked twice". Brief: trainers, no rooms. Data: no rooms, no end times | Rubric "must never happen" example | Generic rubric wording; studio has rooms; both expected | "Tutor" = trainer; trainer no-overlap enforced **across in-person and virtual**; rooms not modelled; ROOM shown dashed on the conceptual ERD with extension path (Room entity + optional link + same overlap rule) | One entity and one rule if rooms are required | **Reviewer – first question** | Provisional |
+| **AMB-01** | Rubric: "a tutor or room booked twice". Brief: trainers, no rooms. Data: no rooms, no end times | Rubric "must never happen" example | Generic rubric wording; studio has rooms; both expected | "Tutor" = trainer; trainer no-overlap enforced **across in-person and virtual**. **Revised 2026-12-12 (§17): rooms are now modelled.** A `ROOM` entity; an in-person session *may* name a room (a virtual one may not); no room can hold two overlapping scheduled sessions. The room is optional because the export names no rooms, so the 21 migrated sessions keep "room not recorded" rather than an invented one | `ROOM` entity, optional Session → Room link, room no-overlap rule | Reviewer | Provisional |
 | AMB-02 | Is every export row a live booking? How do cancellations work? | All counts | All live; some cancelled | All 95 live at export; new system uses status and keeps cancelled records | Booking.status | Owner | Provisional |
 | AMB-03 | Which of bookings 86–94 overfilled Strength 2025-02-07? | Seed cannot contain a breach | Highest id last; other | Seed 86–93; booking 94 kept as a refused test; **BQ1 shows 100 % (not 112.5 %), BQ2 Priscilla 20 (not 21)** | Seed and expected answers | Owner + reviewer | Provisional |
 | AMB-04 | Booking 95: duplicate or guest? | BQ4 count | Re-entry; guest | Duplicate; not migrated; no guest bookings | One active booking per member per session | Owner | Provisional |
@@ -471,7 +479,7 @@ available to ask). **Open** = no decision yet. Nothing here is a requirement sta
 | AMB-12 | Empty note = nothing to note? | Avoid empty records | Nothing; lost note | Nothing to note; no note row | Note.content mandatory | Owner | Provisional |
 | AMB-13 | Must plan changes record who and when? | Disputes | Required; optional | Required | Period.recorded_by mandatory | Reviewer | Provisional |
 | AMB-14 | Gaps in plan history? | One-answer rule vs leavers | No gaps; gaps on leaving | At most one plan; gaps only when membership ended | End date stored | Owner | Provisional |
-| AMB-15 | Plan required to book (PLN-09)? Drop-ins? | Chargeability | Required; drop-ins | Required, PAY_AS_YOU_GO covers drop-ins; **enforced by the application plus an exception report**, not the database | No model change | Owner + reviewer | Provisional |
+| AMB-15 | Plan required to book (PLN-09)? Drop-ins? | Chargeability | Required; drop-ins | Required, PAY_AS_YOU_GO covers drop-ins. **Revised 2026-12-12 (§17): enforced by the database.** A new booking is refused unless the member has a membership period covering the day the booking is made (studio time), the same date BQ4 uses for "the plan he was on when he made it". Migrated bookings are exempt (they all have one anyway) | Booking rule (AK012), no new entity | Owner + reviewer | Provisional |
 | AMB-16 | Charges / payments in scope? | Disputes mentioned, no data | Out; in | Out; plan and price on a date suffice | No Payment entity | Reviewer | Provisional |
 | AMB-17 | Zero-price plans? | Price check | Positive only; free trials | Price > 0 | Check on Plan Price | Owner | Provisional |
 | AMB-18 | Class duration | Trainer overlap needs end times | Per type; per session | End time per session; seed assumes 60 minutes | Session.ends_at mandatory | Owner | Provisional |
@@ -482,9 +490,9 @@ available to ask). **Open** = no decision yet. Nothing here is a requirement sta
 | AMB-23 | Who is "Front desk (Esi)"? Change log includes "Owner" | Identifiable "who" | Staff Esi; member Esi Quaye | Staff rows "Esi (front desk)" and "Owner"; not linked to member Esi Quaye | Staff entity | Owner | Provisional |
 | AMB-24 | What else is audited? | Accountability | Minimum; wider | Bookings, prices, plan periods, capacity, session time / trainer / cancellation; notes audited without content | Audit triggers | Owner | Open |
 | AMB-25 | Notes: purpose, access, retention, storage | Health data | – | **Storage decided:** relational, isolated schema (§11). Access (trainers of the member + managers?) and retention period still open | Member Note | Owner + legal advice | Open |
-| AMB-26 | Member erasure vs history | Privacy | Delete; anonymise | Anonymise personal details and remove notes; keep bookings and periods. *Not complete today:* note removal is not automated and the admin-only legacy CSV copy keeps names and e-mails (`docs/DESIGN_RATIONALE.md` §9.4) | Member.status; FKs refuse delete | Reviewer + legal | Provisional |
+| AMB-26 | Member erasure vs history | Privacy | Delete; anonymise | Anonymise personal details and remove notes; keep bookings and periods. *Not complete today:* note removal is not automated and the admin-only legacy CSV copy keeps names and e-mails (`docs/DESIGN_RATIONALE.md` §9.4). A member **with no history** may be deleted outright (AMB-47) | Member.status; FKs refuse delete | Reviewer + legal | Provisional |
 | AMB-27 | Email required? Phone needed? | Identity; data minimisation | Required; optional | Email required and unique ignoring case; phone optional pending owner | Member attributes | Owner | Open |
-| AMB-28 | Do studio-cancelled sessions appear in BQ1? How are their bookings shown? | Report completeness | Include; exclude | Included, labelled cancelled; bookings unchanged, status derived from the session | No copy on bookings | Owner | Provisional |
+| AMB-28 | Do studio-cancelled sessions appear in BQ1? How are their bookings shown? | Report completeness | Include; exclude | Included, labelled cancelled; bookings unchanged, status derived from the session. BQ2 and BQ3 leave them out (AMB-48) | No copy on bookings | Owner | Provisional |
 | AMB-29 | Refuse changes with no identifiable user? | Audit bypass | Refuse; allow | Refuse; migrated rows use the "Legacy import" staff identity | Exactly-one-actor rule | Reviewer | Provisional |
 | AMB-30 | Do members book for themselves, or only through staff? | Who can be an actor | Staff only; both | Both: staff and member actor links, exactly one filled | Drop member links if staff-only | Owner | Provisional |
 | AMB-31 | Are trainers system users or only class leaders? | Actor and permissions | Users; teaching only | Trainer is a Staff specialisation either way | Permissions only | Owner | Provisional |
@@ -501,14 +509,18 @@ available to ask). **Open** = no decision yet. Nothing here is a requirement sta
 | AMB-42 | When is a missing check-in a no-show? | Old data has no attendance at all | Any past booking without check-in; tracking start date; register closed | Only after the class's register is closed; otherwise "not recorded" | New `SESSION_REGISTER` entity; no-show derived | Owner | Resolved 2026-12-11 |
 | AMB-43 | When may a member be checked in? | Late check-ins weaken dispute evidence | Any time; class day; window | 30 minutes before the start until the end of the class | Rule (AK011) | Owner | Resolved 2026-12-11 |
 | AMB-44 | How is a mistaken check-in corrected? | History is never lost | Delete; edit; void | Owner/manager voids it with a reason; the row stays | Void attributes on `ATTENDANCE` | Owner | Resolved 2026-12-11 |
-| AMB-45 | The brief asks for a real delete in the Java layer, but sessions are history (SCH-05). May a session ever be deleted? | Full CRUD vs history never lost | Never; always; only before it becomes history | Only a session created by mistake – still scheduled, not started, never booked – may be deleted; the delete is audited. Everything else is cancelled (D-01, 2026-12-12; added to the model after the reviewer's approval) | Trigger `trg_class_session_delete_rules`; app role DELETE on `class_session` only | Reviewer | Provisional |
+| AMB-45 | The brief asks for a real delete in the Java layer, but sessions are history (SCH-05). May a session ever be deleted? | Full CRUD vs history never lost | Never; always; only before it becomes history | Only a session created by mistake – still scheduled, not started, never booked – may be deleted; the delete is audited. Everything else is cancelled (D-01, 2026-12-12; added to the model after the reviewer's approval) | Trigger `trg_class_session_delete_rules`; app role DELETE on `class_session` (and, since AMB-47, on `member`) | Reviewer | Provisional |
+| AMB-46 | May a member hold places in two classes that overlap in time? | A member cannot be in two classes at once; a second place blocks someone else | Allowed; refused | Refused for a new booking: a member cannot have two active bookings for scheduled classes whose times overlap (in person or virtual). The export has no such pair (no member has two bookings at the same start time). Added 2026-12-12 (§17) | Booking rule (AK013), also checked when a class is rescheduled | Owner | Provisional |
+| AMB-47 | The brief asks for full CRUD in the Java layer, but members are history (AMB-26). May a member ever be deleted? | Full CRUD vs history never lost | Never; always; only before they become history | Same principle as AMB-45: a member **created by mistake** – no booking, plan period or note, and never named as the actor of a change – may be deleted, and the delete is audited. Anyone with history is anonymised instead. Added 2026-12-12 (§17) | Trigger `trg_member_delete_rules`; app role DELETE on `member` | Reviewer | Provisional |
+| AMB-48 | Do bookings on a class the studio cancelled count in BQ2 (trainer ranking)? | Consistency between BQ2 and BQ3 | Count them as demand; leave them out | Left out: a trainer is credited only for classes that went ahead, the same rule BQ3 uses for "coming". BQ1 still lists cancelled sessions, labelled. No seeded session is cancelled, so the BQ2 answer is unchanged (44 / 27 / 20). Added 2026-12-12 (§17) | Query rule only | Owner | Provisional |
 
-**Totals: 45 entries – 35 provisional, 4 open (AMB-08, 24, 25, 27), 5 resolved (AMB-11, AMB-41–44), 1 closed.**
+**Totals: 48 entries – 38 provisional, 4 open (AMB-08, 24, 25, 27), 5 resolved (AMB-11, AMB-41–44), 1 closed.**
+*(2026-12-12, after the grading review: AMB-46–48 added; AMB-01 and AMB-15 revised, see §17.)*
 *(Phase 10 review, 2026-12-12: the line previously read "40 entries … 1 resolved", written before AMB-41–44 were added.)*
 
-> **Phase 10 note – decisions recorded here that are not implemented.** AMB-15 (a plan is required to book, PLN-09) was assigned to
-> the application, but the Java layer does not make bookings and no exception report exists, so the rule is **not enforced**. The same
-> applies to "every member has at least one period" (§7) and to category-based access to notes (AMB-25). Full list:
+> **Phase 10 note – decisions recorded here that are not implemented.** "Every member has at least one period" (§7) and category-based
+> access to notes (AMB-25) are not enforced. *(AMB-15, a plan is required to book, was on this list; since 2026-12-12 the database
+> enforces it, §17.)* Full list:
 > [`docs/ASSUMPTIONS_AND_DECISIONS.md`](docs/ASSUMPTIONS_AND_DECISIONS.md) §4.
 (Correction: Phase 4's summary said "22 provisional, 5 open"; its table actually held 23 provisional and 4 open.)
 
@@ -568,7 +580,7 @@ In priority order for the modelling check-in:
 | 9 | Changes with no identifiable actor refused; "Legacy import" identity; staff and member actor links | AMB-29, AMB-30 | Affects the Java layer |
 | 10 | Plan changes audited; members anonymised, never deleted | AMB-13, AMB-26 | Beyond the brief's explicit wording |
 | 11 | Notes relational in an isolated schema; audit holds no note content | §11, AMB-25 | Graded design call |
-| 12 | PLN-09 enforced by the application, not the database | AMB-15 | Rubric favours database enforcement |
+| 12 | PLN-09 enforced by the application, not the database – *revised 2026-12-12: now enforced by the database (§17)* | AMB-15 | Rubric favours database enforcement |
 | 13 | Booking/session status kept alongside cancelled_at (controlled redundancy) | §12.3 | Departs from strict 3NF |
 
 **Gate:** no production DDL and no Phase 6 work until the reviewer has checked this document, the conceptual and logical ERDs, and the ambiguity log.
@@ -582,7 +594,7 @@ These are my modelling decisions. For each one I should be able to give the reas
 
 1. Why Staff with a Trainer specialisation rather than a role column?
 2. Why dated price records rather than relying on the audit log?
-3. Why PLN-09 is an application rule rather than a database constraint?
+3. Why PLN-09 is now a database rule, and why it checks the day the booking was made rather than the class day? (§17)
 4. Why plan *periods* rather than a log of plan *changes* make BQ5 easy?
 5. Why Plan Price has no end date but Membership Period does?
 6. Why the audit log's `record_id` has no foreign key, and why that is acceptable?
@@ -617,3 +629,20 @@ row has an active, accountable staff author and is audited (AMB-41 – AMB-44).
 **What did not change:** bookings, the capacity rule (a checked-in member still holds the place), BQ1–BQ5. Implementation:
 `db/schema/20_attendance.sql`; reports `attendance_by_member` / `attendance_by_class` (`sql/attendance_report.sql`); evidence in
 `VERIFICATION_REPORT.md` §11A.
+
+## 17. Changes after the grading review (2026-12-12)
+
+A self-assessment against the rubric found four places where the model asked a reader to accept a gap. Each was closed with the
+smallest change that keeps every earlier answer and rule intact. The owner-facing decisions are in the ambiguity log (§13).
+
+| Change | Why | Model impact | Ambiguity entry |
+|---|---|---|---|
+| **Rooms modelled.** New `ROOM` entity. An in-person session may name a room, a virtual session may not, and a room never holds two overlapping scheduled sessions (the same rule as for trainers) | The rubric names "a room booked twice" as a thing that must never happen | One entity, one optional link, one overlap rule. The 21 migrated sessions keep no room: the export does not say where they were held, and inventing a room would be invented data | AMB-01 |
+| **A plan is required to book**, enforced by the database for every new booking | The rule was in the model but nothing enforced it (PLN-09) | A booking rule; no new entity. The plan is looked up on the day the booking is made, the same date BQ4 uses | AMB-15 |
+| **No overlapping bookings for one member** | A member cannot attend two classes at once, and the second place blocks someone else | A booking rule, checked again when a class is rescheduled | AMB-46 |
+| **A member created by mistake may be deleted** | "Full CRUD" for members without losing history | A delete rule mirroring AMB-45 for sessions; members with any history are still anonymised | AMB-47 |
+| **BQ2 counts only classes that went ahead** | BQ2 and BQ3 treated studio-cancelled classes differently | Query rule only; BQ1 still lists cancelled sessions | AMB-48 |
+
+**What did not change:** the capacity rule, history and audit rules, the existing entities and keys, and the answers to BQ1–BQ5 on the
+seeded data. Implementation: `db/schema/` for a fresh build, `db/dev_changes/008_review_fixes.sql` for a database built before it.
+
