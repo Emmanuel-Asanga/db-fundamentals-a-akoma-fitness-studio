@@ -328,6 +328,17 @@ BEGIN
     v_legacy := akoma.is_legacy_import_staff(
                     CASE WHEN TG_OP = 'INSERT' THEN NEW.created_by_staff_id
                          ELSE akoma.current_actor_staff_id() END);
+    -- OBS-22 (2026-12-12): without a lock, deactivating the trainer at the same
+    -- moment could also pass, leaving an inactive trainer with a future session.
+    -- A SHARED advisory lock on the trainer (key space 2201) conflicts with the
+    -- EXCLUSIVE one trg_trainer_deactivation_guard takes, so one of the two
+    -- waits for the other to commit and then sees its result. Sessions for the
+    -- same trainer share the lock and never wait for each other. Advisory locks
+    -- need no table privilege: the application stays read-only on trainer and
+    -- staff (D-03). Held until the transaction ends.
+    IF NOT coalesce(v_legacy, false) THEN
+        PERFORM pg_advisory_xact_lock_shared(2201, (NEW.trainer_id % 2147483648)::int);
+    END IF;
     IF NOT coalesce(v_legacy, false)
        AND NOT EXISTS (SELECT 1
                        FROM   akoma.trainer t
@@ -365,6 +376,10 @@ BEGIN
         RETURN NEW;
     END IF;
     v_id := (to_jsonb(NEW) ->> CASE TG_TABLE_NAME WHEN 'trainer' THEN 'trainer_id' ELSE 'staff_id' END)::bigint;
+    -- OBS-22: EXCLUSIVE advisory lock on the trainer (see the shared lock in
+    -- trg_class_session_trainer_available), so a session being created for
+    -- them right now is committed, and visible below, before this check runs.
+    PERFORM pg_advisory_xact_lock(2201, (v_id % 2147483648)::int);
     SELECT string_agg(session_id::text, ', ' ORDER BY starts_at)
     INTO   v_sessions
     FROM   akoma.class_session

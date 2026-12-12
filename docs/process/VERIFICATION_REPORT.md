@@ -1201,6 +1201,9 @@ Activity 10: 48 PASS · 4 NEEDS REVIEW (VR-10, VR-50, VR-51, VR-52)".*
 - **Concurrency of the new rules:** the deactivation guard and the trainer rule were tested sequentially, not raced against each other.
   A trainer deactivated at the same instant as a new session is created for them is a theoretical race (two different rows are locked).
   Low likelihood at this studio's scale. Listed for honesty (OBS-22).
+  *Update 2026-12-12 (after this report):* a two-connection test proved the race real in both orders. It is fixed by
+  `db/dev_changes/009_trainer_race_lock.sql` and tested by `db/tests/system/13_trainer_deactivation_race.sh`; see
+  `docs/TESTING.md` OBS-22 and §11. The same race for rooms is still open.
 
 ### 12.3 Evidence integrity
 

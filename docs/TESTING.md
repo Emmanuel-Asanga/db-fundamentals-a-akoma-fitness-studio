@@ -207,7 +207,7 @@ failing test pass. Each change is commented in its file (`process/VERIFICATION_R
 | OBS-20 | **Fixed before submission.** Check A1 compared total row counts with the Phase 6 seed, so it failed once the Java demo had added rows | A1 now counts only the rows the seed loaded (audited as the Legacy import) and reports the rows added since |
 | OBS-17 | **Fixed for the Java layer (2026-12-12).** `ConnectionFactory` sets `lock_timeout` 5 s and `statement_timeout` 30 s; R-D04 shows a blocked call ending with 55P03 after about 5 s. Clients other than the Java layer still set none | A lock held by such a client still blocks bookings for that one class |
 | OBS-14 | No automatic retry after a SERIALIZABLE `40001` | Only matters if a caller chooses SERIALIZABLE. The Java layer uses READ COMMITTED |
-| OBS-22 | Deactivating a trainer and creating a session for them at the same instant was tested one after the other, not raced | A theoretical race, unlikely at this studio's scale |
+| OBS-22 | **Fixed for trainers (2026-12-12).** A two-connection test (`13_trainer_deactivation_race.sh`) showed that deactivating a trainer and creating a session for them could both commit, in either order. Migration 009 adds advisory locks; the test now passes in both orders (§11). **The same race for rooms is still open**: reproduced with the same method, not fixed | Until fixed, an inactive room can end up with a future scheduled session |
 
 **Not tested, or only partly** (§12.2):
 - **Setting up from a fresh clone on a new machine, end to end.** VR-46 covers the settings template, not a full walk-through of the
@@ -325,9 +325,16 @@ What changed, in plain words, and the test that covers each change. The decision
 
 Existing suites were updated where the new rules changed what is valid: members who book in a test now get a plan first, and the
 catalogue counts include the new table, foreign key, constraint, index and triggers.
+| Trainer race (OBS-22) | Deactivating a trainer and creating a session for them can no longer both commit: whichever comes second waits, then gets AK010. Shared/exclusive advisory locks (key space 2201), so the application stays read-only on trainer and staff | `13_trainer_deactivation_race.sh` (two connections, both orders) in `run_presubmission.sh` steps 2 and 6; `db/dev_changes/009_trainer_race_lock.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 008 and on a second run) |
 
 **Status.** These tests were written on 2026-12-12 and have **not yet been run** by the PowerShell runners. The saved logs in
 `db/tests/results/` predate them. The evidence for this section is the CI run on PostgreSQL 17. To run them locally:
 `PGUSER=postgres bash db/tests/system/run_presubmission.sh`, then `run_attendance.ps1` for the Java tests. To update the real
-`akoma`: `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/dev_changes/008_review_fixes.sql`.
+`akoma`: `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/dev_changes/008_review_fixes.sql`, then the same with
+`009_trainer_race_lock.sql`.
+
+The trainer-race fix (row above) was run locally on 2026-12-12 on PostgreSQL 18.7: `run_presubmission.sh` with 0 steps not passed;
+the race test 10 times on a fresh build and 3 times on a database migrated with 009 (every run: both orders refused with AK010,
+no deadlock); all 100 Java tests; `run_verification.ps1` and `run_activity3.ps1`. Those runs' logs were not saved in
+`db/tests/results/`. It is CI-verified on PostgreSQL 17 only once pushed.
 
