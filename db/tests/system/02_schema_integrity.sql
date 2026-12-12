@@ -325,6 +325,7 @@ SELECT pg_temp.t_eq('DB-06a', 'VR-06', 'Nullable columns = logical ERD optional 
       WHERE n.nspname IN ('akoma', 'akoma_private') AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped AND NOT a.attnotnull),
     'attendance.void_reason, attendance.voided_at, attendance.voided_by_staff_id, '   -- improvement: optional until a check-in is voided
     'audit_log.changed_by_member_id, audit_log.changed_by_staff_id, audit_log.new_values, audit_log.old_values, '
+    'audit_log.session_login, '   -- evaluation issue 10 (2026-12-12): NULL on rows written before db/dev_changes/012
     'booking.booked_by_member_id, booking.booked_by_staff_id, booking.cancelled_at, booking.cancelled_by_member_id, '
     'booking.cancelled_by_staff_id, booking.legacy_booking_id, '
     'class_session.cancelled_at, class_session.cancelled_by_staff_id, class_session.join_details, class_session.room_id, '   -- room_id: AMB-01, optional

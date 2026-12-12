@@ -30,14 +30,17 @@ can bypass the rule. It never loses history. And it records who changed a bookin
 
 ## 2. Key features
 
-Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md).
+Every feature below is implemented and has tests. Evidence: the saved local logs summarised in
+[`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md), except for the 2026-12-12 review fixes (rooms, plan to book, no
+overlapping bookings, member delete, the Q2 rule), whose evidence is the CI run on PostgreSQL 17 and the saved local full regression
+`db/tests/results/system_attendance_2026-12-12_1522.txt` (section 11).
 
 | Feature | How it works | Where |
 |---|---|---|
 | Member and membership management | Members, plans, dated prices and membership periods. A member with history is anonymised, never deleted; a member created by mistake (no history at all) may be deleted | `db/schema/04`–`07`, `16` |
 | Scheduled classes, in person and virtual | One `class_session` table with a `delivery_mode`. Join details are required exactly when a class is virtual | `db/schema/08`–`09` |
 | Booking management with capacity enforcement | A trigger locks the session row, then counts bookings, so two people cannot take the last place at the same time (error `AK001`) | `db/schema/10`, `13` |
-| No double-booked trainers or rooms | Exclusion constraints stop a trainer leading two overlapping sessions (both delivery modes), and a room holding two overlapping in-person sessions. A room is optional: migrated sessions have none | `db/schema/08a`, `09` |
+| No double-booked trainers or rooms | Exclusion constraints stop a trainer leading two overlapping sessions (both delivery modes), and a room holding two overlapping in-person sessions. The room rule applies only to sessions that have a room recorded: a room is optional, and migrated sessions have none | `db/schema/08a`, `09` |
 | Booking rules | A member needs a plan on the booking day (`AK012`) and cannot hold two overlapping classes (`AK013`), also when a class is moved | `db/schema/13` |
 | Membership history | Plan periods `[start, end)`. Which plan a member was on, on any date, is one lookup | `db/schema/07`, `16` |
 | Booking history | Bookings are cancelled, never deleted. The database stamps who booked and cancelled, and when | `db/schema/10`, `13`, `16` |
@@ -52,7 +55,7 @@ Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.m
 
 | Component | Version | Source of the version |
 |---|---|---|
-| PostgreSQL | **18.7** (every recorded test run) | Logs in `db/tests/results/` |
+| PostgreSQL | **17** (supported baseline: the version the brief names, run by CI on every push and pull request). Also verified locally on 18.7; SQL only on 16.15 | `.github/workflows/ci.yml`; logs in `db/tests/results/` |
 | PostgreSQL extension | `btree_gist` (ships with the standard installers) | `db/schema/01_extensions_and_schemas.sql` |
 | Java | Compiled with `--release 21`, so it needs Java 21 or later. Run and tested on OpenJDK 25 | `java/pom.xml`, `java/README.md` |
 | JDBC driver | `org.postgresql:postgresql` **42.7.15** (runtime scope) | `java/pom.xml` |
@@ -61,10 +64,17 @@ Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.m
 | Maven plugins | compiler 3.15.0, surefire 3.5.5, exec 3.6.3 | `java/pom.xml` |
 | Test runners | Windows PowerShell scripts that drive `psql` and Maven; a bash runner; GitHub Actions on PostgreSQL 17 | `db/tests/**/*.ps1`, `db/tests/system/run_presubmission.sh`, `.github/workflows/ci.yml` |
 
-Built and tested on PostgreSQL 18.7. The schema, the seed and the SQL suites have also been run on PostgreSQL 16.15. The
-RESTRICT tests accept either error code (23001 on 18, 23503 on 16). **Use PostgreSQL 16 or later.** The schema itself needs 15+
-(`security_invoker` views). PostgreSQL 17, the version the brief names, is covered by CI: every push and pull request builds,
-seeds and runs every SQL suite and all Java tests on a `postgres:17` container (`.github/workflows/ci.yml`).
+**Supported baseline: PostgreSQL 17**, the version the brief names. CI builds, seeds and runs every SQL suite and all Java tests
+on a `postgres:17` container for every push and pull request (`.github/workflows/ci.yml`).
+
+Also verified, with limits:
+
+- **PostgreSQL 18.7** (local): build, seed, every SQL suite and all Java tests, in the saved logs in `db/tests/results/`. The latest,
+  `system_attendance_2026-12-12_1522.txt`, includes the 2026-12-12 review fixes (section 11); see section 10 for its one step that does not pass.
+- **PostgreSQL 16.15**: schema, seed and SQL suites only, no Java tests (`presubmission_*` logs, also before the review fixes).
+  The RESTRICT tests accept either error code (23001 on 18, 23503 on 16).
+
+The schema itself needs 15+ (`security_invoker` views). Versions other than 17 are not part of the supported baseline.
 
 ## 4. Project structure
 
@@ -114,7 +124,7 @@ only the access it needs.
 
 ## 5. Prerequisites
 
-- **PostgreSQL 16 or later** (tested on 18.7 and 16.15) with `psql` on your PATH. On Windows, `psql` is in
+- **PostgreSQL 17** (the supported baseline; 18.7 also verified, 16.15 for SQL only, see section 3) with `psql` on your PATH. On Windows, `psql` is in
   `C:\Program Files\PostgreSQL\<version>\bin`. Setup needs a superuser such as `postgres`.
 - **Java 21 or later** and **Maven**, for the Java layer.
 - **Windows PowerShell**, only for the automated test runners. The `psql` and `mvn` commands below also work in any shell.
@@ -188,7 +198,7 @@ An environment variable with the same name overrides `.env`.
 **6. Build and check the connection**
 
 ```powershell
-mvn -q compile exec:java -Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck
+mvn -q compile exec:java "-Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck"
 ```
 
 Expected output ends with `RESULT: CONNECTION OK` and also shows `Can DELETE booking: false` (bookings are history and are never deleted).
@@ -211,8 +221,8 @@ psql -U postgres -d akoma -f sql/business_queries.sql
 | Q4 | Kwame Owusu's booking history, for a disputed charge | Includes cancelled bookings, and the plan he was on when each booking was made |
 | Q5 | Which plan was Yaa Boateng on, on 2025-02-01? | Returns one row; the plan is empty if no period covers that date |
 
-Saved output: `sql/results/business_queries_akoma_2026-12-11.txt` (saved before the D-05 change to Q3's text; Q3's answer is unchanged,
-re-checked on a fresh build on 2026-12-12). How each query works: [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md).
+Saved output: `sql/results/business_queries_fresh_build_2026-12-12.txt` (the committed queries on a fresh build; all five answers equal `MODEL.md` §14). Edge cases:
+`sql/results/edge_cases_fresh_build_2026-12-12.txt`. How each query works: [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md).
 Phase 7 report with expected answers: [`BUSINESS_QUERIES.md`](docs/process/BUSINESS_QUERIES.md).
 
 **Edge-case tests.** These need a superuser. Each scenario runs inside a transaction that is rolled back, so nothing is kept.
@@ -258,16 +268,16 @@ be forgotten is anonymised, not deleted, because their bookings must still count
 
 Each demo run permanently leaves one anonymised member and one cancelled session on the TEST FIXTURE class type, a year ahead, plus their
 audit rows. The second session it creates is genuinely deleted; only its audit rows remain. No seeded business row is changed.
-A long-used `akoma` can also hold rows added after the seed by earlier development runs. The read-only check A1 lists them; at the last
-run (`verification_2026-12-12_0710.txt`) these were 32 members, 14 sessions and 10 bookings. A fresh build has none of them.
+A long-used `akoma` can also hold rows added after the seed by earlier development runs. The read-only check A1 lists them (the counts
+from the latest run are in [`docs/TESTING.md`](docs/TESTING.md) §9). A fresh build has none of them.
 Design: [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md).
 
 ## 9. Testing
 
 | What | Command (from the repository root unless stated) | Uses |
 |---|---|---|
-| Java Phase 8 tests (53 DAO and transaction tests) | `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The database in `.env`. Each test rolls back, so it is safe on `akoma` |
-| All 94 Java tests (adds the 41 Phase 9 verification tests) | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity6.ps1` | Throw-away `akoma_verify`. The Phase 9 tests commit rows on purpose, and history can never be deleted, so plain `mvn test` leaves them out; only the script's `mvn -Pverification test` includes them. Never use `-Pverification` against `akoma` |
+| Java Phase 8 tests (58 DAO and transaction tests) | `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The database in `.env`. Each test rolls back, so it is safe on `akoma`. Plain `mvn test` is safe there too: it runs these 58 and reports the 42 Phase 9 tests as skipped |
+| All 100 Java tests (adds the 42 Phase 9 verification tests) | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity6.ps1` | Throw-away `akoma_verify`. The Phase 9 tests commit rows on purpose, and history can never be deleted, so they run only in `akoma_verify`: plain `mvn test` runs all 100 there and skips the 42 (with the reason) anywhere else; the script's `mvn -Pverification test` fails instead of skipping if the database is wrong |
 | Phase 6 database suite: structure, rules, two-connection capacity race, history, audit, privileges, index plans | `powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1` | Throw-away `akoma_verify`, then read-only checks on `akoma` |
 | Phase 9 suites, one per area (schema integrity, capacity and concurrency, history and audit, queries, Java, resources, integration, defect retests) | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity<N>.ps1` (N = 2–9) | Throw-away `akoma_verify`. `akoma` is only read |
 | Attendance tests plus full regression of all the above | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_attendance.ps1` | Throw-away `akoma_verify`. `akoma` is only read |
@@ -276,14 +286,17 @@ The runners only ever create and drop `akoma_verify`. They never change `akoma`.
 `db/tests/results/`.
 
 **Where the evidence is.** Summary: [`docs/TESTING.md`](docs/TESTING.md). Full record: [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md), which covers 52 requirements, each with a status
-(PASS / FAIL / BLOCKED / NOT TESTED / NEEDS REVIEW) and the log that proves it. All 52 now PASS: VR-52 (merge into `main`) was
-completed with pull requests #1–#5. The report also covers the five defects found in Phase 9 and how each was fixed and retested. The
+(PASS / FAIL / BLOCKED / NOT TESTED / NEEDS REVIEW) and the log that proves it. All 52 PASS in the saved local logs (PostgreSQL 18.7);
+VR-52 (merge into `main`) was first closed with pull requests #1–#5. Later work was merged afterwards (pull requests #6–#8, then the
+2026-12-12 review fixes). Those review fixes are not among the 52 requirements: their
+evidence is the CI run on PostgreSQL 17 and the saved local full regression `db/tests/results/system_attendance_2026-12-12_1522.txt` (PostgreSQL 18.7). The report also covers the five defects found in Phase 9 and how each was fixed and retested. The
 pre-submission fixes (D-01 to D-14) are listed in [`docs/TESTING.md`](docs/TESTING.md) §9, and the consistency-audit fixes (C-01 to C-19) in §10.
 
 **On Linux, macOS or Git Bash** (no PowerShell): `PGUSER=postgres bash db/tests/system/run_presubmission.sh` builds, seeds and runs every
-SQL suite, including `11_consistency_retests.sql` and `12_review_fixes_tests.sql`, and rehearses the change scripts 006, 007 and
-008 (each must give a database identical to a fresh build). It does not run the Java tests. CI runs it, and the Java tests, on
-PostgreSQL 17 for every push and pull request.
+SQL suite, including `11_consistency_retests.sql`, `12_review_fixes_tests.sql` and `15_privacy_fixes_tests.sql`, runs the
+two-connection race tests `13_trainer_deactivation_race.sh` and `14_room_deactivation_race.sh`, and rehearses the change scripts 006
+to 013 (each must give a database identical to a fresh build). It does not run the Java tests. CI runs it and the Java tests on
+PostgreSQL 17 for every push and pull request, and a third job, `clean-machine`, follows sections 6–9 on a fresh Windows runner.
 
 **Read-only checks on the real `akoma`.** Check A1 in `run_verification.ps1` used to compare total row counts with the Phase 6 seed,
 so it failed once the Java demo had added rows (OBS-20, a tooling problem). It now counts only the rows the seed loaded, and reports
@@ -305,7 +318,8 @@ the 93 migrated bookings, which have no attendance data, are *not recorded* rath
 
 **Status.** Implemented and live in `akoma`. 49 / 49 attendance tests pass on a fresh build and on a database migrated with
 `db/dev_changes/004` (rehearsal log `system_attendance_2026-12-12_0002.txt`, 0 fingerprint differences). Latest full regression on
-PostgreSQL 18: `system_attendance_2026-12-12_0710.txt`, 23 steps, 0 not passed; on PostgreSQL 16: `presubmission_*` logs (§9). The
+PostgreSQL 18: `system_attendance_2026-12-12_1522.txt`, 25 steps, 24 passed; the one not passed is Activity 8's comparison of the real `akoma` with a fresh
+build, because `akoma` has not had change scripts 008–010 applied (`docs/TESTING.md` §8); on PostgreSQL 16: `presubmission_*` logs (§9). The
 older log `..._0021.txt` (3 "not passed", none a product defect) is explained in [`docs/TESTING.md`](docs/TESTING.md) §8.
 
 **Full justification:** [`docs/IMPROVEMENT.md`](docs/IMPROVEMENT.md). It covers the problem, why this was chosen over other candidates,
@@ -315,16 +329,21 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 
 **Not implemented**
 
-- **Rooms are optional.** The CSVs have no room, so the 21 migrated sessions have none, and a new in-person session may leave it
-  empty. A session with no room cannot clash with anything. Once the studio records rooms, the database refuses a double-booked room.
+- **Rooms are optional, so the "no double-booked room" rule is conditional.** The CSVs have no room, so the 21 migrated sessions
+  have none, and a new in-person session may leave it empty. The database refuses two overlapping scheduled sessions in the **same
+  recorded room**. A session with no room is not checked against any room, so two roomless in-person sessions at the same time, with
+  different trainers, are accepted. The rule protects the studio only for sessions where it records the room. Making the room
+  mandatory for new in-person sessions would be a business-rule change (AMB-01) and has not been made.
 - **The audit trusts the application to name the right person.** The database records *who* changed a row from
   `akoma.set_actor_staff(id)`. The application cannot create or promote staff (D-03), but it can name any active staff member. Tying
-  the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. See
-  `docs/DESIGN_RATIONALE.md`, "Trust boundary".
-- **Erasure is not complete.** `anonymise()` removes a member's name, e-mail and phone from `akoma.member` and the audit log never
-  held them. But the member's notes stay until a notes-role user deletes them, and the admin-only raw CSV copy
-  (`legacy.class_bookings`) keeps every original member's name and e-mail, because the independent query tests read it. See
-  `docs/DESIGN_RATIONALE.md` §9.4.
+  the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. Since
+  2026-12-12 each audit row also records the database login (`audit_log.session_login`); with one shared application login that
+  tells the application from an admin session, not one person from another. See `docs/DESIGN_RATIONALE.md`, "Trust boundary", and §9.5.
+- **Erasure reaches everything in the database, but not the input files.** `anonymise()` removes a member's name, e-mail and phone
+  from `akoma.member`, the audit log never held them, and since 2026-12-12 the database deletes the member's notes in the same
+  transaction and the admin-only raw CSV copy (`legacy`) holds no names, e-mails, phones or notes after the import. The lab's input
+  files in `data/` are kept unchanged in the repository and still hold them, and so would any backup. See
+  `docs/DESIGN_RATIONALE.md` §9.4 and §9.5.
 - **Charges and payments are out of scope** (AMB-16). A disputed charge is investigated from the booking history and the plan and price
   on that date.
 - **The Java layer covers two entities only**, as the brief requires: `Member` and `ClassSession`. Bookings, plans and attendance are
@@ -339,17 +358,27 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 
 **Not tested, or only partly tested** (`docs/process/VERIFICATION_REPORT.md` §12.2)
 
-- The grading-review fixes of 2026-12-12 (rooms, plan to book, no overlapping bookings, member delete, Q2 rule) came after the last
-  saved PowerShell regression log in `db/tests/results/`. Their tests are `db/tests/system/12_review_fixes_tests.sql` and Java M18–M21;
-  the evidence for them is the CI run on PostgreSQL 17, not those older logs.
-- Setting up from a fresh clone by following this README, end to end.
-- Behaviour with realistic data volumes. Indexes were justified by query plans, not timed at scale.
-- Lock and statement timeouts. None are set, so a held lock blocks other bookings for the same class until it is released.
+- The real `akoma` does not have the grading-review fixes of 2026-12-12 yet: change scripts 008–013 have not been applied to it.
+  The fixes themselves pass on fresh builds (`system_attendance_2026-12-12_1522.txt`: `12_review_fixes_tests.sql` and Java M18–M21; CI on PostgreSQL 17).
+  Applying them is the database owner's step: `db/tests/verify/92_dev_changes_status.sql` (read-only) lists which of 008–013 a database
+  has and prints the command for each missing one; on 2026-12-12 it showed all six missing in `akoma`. Details in `docs/TESTING.md` §11.
+- Setting up on a clean machine. Sections 6–9 were followed from a fresh clone on this machine, with throw-away database names
+  (`docs/TESTING.md` §11). The CI job `clean-machine` repeats them on a fresh Windows runner with a new PostgreSQL 17 cluster; it runs
+  only once pushed, and the runner image already has Maven and the PostgreSQL binaries, so installing those tools is not tested.
+- Load at realistic volumes. Query plans at volume exist (`19_index_checks.sql`; the five business queries at about 175,000 bookings in
+  `20_business_query_plans.sql`, `docs/TESTING.md` §11), but there is no load test with concurrent users.
+- Lock and statement timeouts outside the Java layer. Java connections give up a lock wait after 5 s (`lock_timeout`, 55P03) and
+  cancel any statement after 30 s (`statement_timeout`), set in `ConnectionFactory` and tested by R-D04 (locally on PostgreSQL 18.7,
+  2026-12-12). Other clients, such as `psql`, set no timeout, so a lock they hold still blocks bookings for that class until released.
 - Retrying a SERIALIZABLE transaction that fails. It is safe, because no overbooking happens, but the Java layer does not retry. The
   caller sees an error.
 - Running the Java layer in a time zone other than UTC+0.
-- A race between deactivating a trainer and scheduling a session for them. These two rules were tested one after the other, not
-  concurrently.
+- Races between deactivating a **trainer** or a **room** and scheduling a session for it. On 2026-12-12 two-connection tests showed
+  that both could commit, in either order. Both are fixed with advisory locks (`db/dev_changes/009_trainer_race_lock.sql`,
+  `010_room_race_lock.sql`) and tested by `13_trainer_deactivation_race.sh` and `14_room_deactivation_race.sh` (locally on
+  PostgreSQL 18.7; in CI once pushed). Not tested: one transaction that deactivates a trainer **and** a room while another schedules
+  a session using both. The locks are taken in different orders there, so PostgreSQL could end one of them with a deadlock error
+  (40P01); the rule would still hold.
 
 **Fixed reporting dates.** Q1–Q3 use the lab's reference date, 2025-02-28. To run them for another period, edit the dates in the file.
 
@@ -368,6 +397,7 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 | Java JDBC layer: design | [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md) |
 | Java JDBC layer: setup, run, evidence | [`java/README.md`](java/README.md) |
 | Testing summary: scope, status, defects | [`docs/TESTING.md`](docs/TESTING.md) |
+| Known flaws in the commit history (not rewritten) | [`docs/history/commit_history_notes.md`](docs/history/commit_history_notes.md) |
 | Verification and testing evidence (full record) | [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md) |
 | Internal codes (AMB-, D-, C-, DEF-, AK0xx ...) in plain words | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) |
-| Earlier phases | [`REQUIREMENTS.md`](docs/process/REQUIREMENTS.md), [`RECONNAISSANCE.md`](docs/process/RECONNAISSANCE.md), [`BASELINE_INVESTIGATION.md`](docs/process/BASELINE_INVESTIGATION.md), [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](docs/process/ROOT_CAUSE_AND_BUSINESS_RULES.md) |
+| Earlier phases (all phase reports: [`docs/process/`](docs/process)) | [`REQUIREMENTS.md`](docs/process/REQUIREMENTS.md), [`RECONNAISSANCE.md`](docs/process/RECONNAISSANCE.md), [`BASELINE_INVESTIGATION.md`](docs/process/BASELINE_INVESTIGATION.md), [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](docs/process/ROOT_CAUSE_AND_BUSINESS_RULES.md) |

@@ -266,4 +266,30 @@ class JdbcMemberDaoIntegrationTest extends DatabaseTestSupport {
         BusinessRuleException e = assertThrows(BusinessRuleException.class, () -> members.delete(saved.id()));
         assertEquals("AK009", e.sqlState());
     }
+
+    @Test
+    @DisplayName("M22 test helper: a CLOSED period that covers today counts as a plan today (same test as AK012)")
+    void ensurePlanTodayAcceptsClosedPeriodCoveringToday() throws SQLException {
+        Member saved = saveNewMember("m22");
+        // [today, today + 30): ended, but still covers today. The old guard looked only for end_date IS NULL,
+        // added an open period from today, and the period no-overlap rule refused it (23P01).
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO akoma.membership_period (member_id, plan_id, start_date, end_date, recorded_by_staff_id) "
+                + "SELECT ?, plan_id, (now() AT TIME ZONE 'Africa/Accra')::date, "
+                + "(now() AT TIME ZONE 'Africa/Accra')::date + 30, ? "
+                + "FROM akoma.membership_plan WHERE plan_code = 'PAY_AS_YOU_GO'")) {
+            statement.setLong(1, saved.id());
+            statement.setLong(2, actorStaffId);
+            assertEquals(1, statement.executeUpdate());
+        }
+        TestPlans.ensurePlanToday(connection, saved.id(), actorStaffId);
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT count(*) FROM akoma.membership_period WHERE member_id = ?")) {
+            statement.setLong(1, saved.id());
+            try (ResultSet row = statement.executeQuery()) {
+                assertTrue(row.next());
+                assertEquals(1, row.getLong(1), "the covering period was recognised, so no second period was added");
+            }
+        }
+    }
 }

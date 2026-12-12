@@ -70,8 +70,9 @@ BEGIN
     -- Attendance improvement: +11 (2 audit, 2 delete guards, 5 rule triggers, 2 actor checks). Was 32.
     -- Review fixes (2026-12-12): +4 (room audit; room availability, room deactivation guard,
     -- member overlap on reschedule); member delete guard replaced, not added. Was 43.
-    IF n <> 47 THEN RAISE EXCEPTION 'FAIL S6: % triggers (expected 47: 13 audit, 7 delete guards, 18 rule triggers, 7 actor checks, 2 audit-log guards)', n; END IF;
-    RAISE NOTICE 'PASS S6: 47 triggers (13 audit, 7 delete guards, 18 rule triggers, 7 actor checks, 2 audit-log guards)';
+    -- Evaluation issue 11 (2026-12-12): +1 rule trigger (anonymising erases the member's notes). Was 47.
+    IF n <> 48 THEN RAISE EXCEPTION 'FAIL S6: % triggers (expected 48: 13 audit, 7 delete guards, 19 rule triggers, 7 actor checks, 2 audit-log guards)', n; END IF;
+    RAISE NOTICE 'PASS S6: 48 triggers (13 audit, 7 delete guards, 19 rule triggers, 7 actor checks, 2 audit-log guards)';
 
     -- S7 roles, extension, time zone, system identity
     IF (SELECT count(*) FROM pg_roles WHERE rolname IN ('akoma_admin','akoma_app_role','akoma_notes_role') AND NOT rolcanlogin) <> 3 THEN

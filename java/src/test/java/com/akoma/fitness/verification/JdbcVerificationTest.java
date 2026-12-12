@@ -25,6 +25,7 @@ import com.akoma.fitness.model.ClassSession;
 import com.akoma.fitness.model.Member;
 import com.akoma.fitness.model.MemberStatus;
 import com.akoma.fitness.model.SessionStatus;
+import com.akoma.fitness.testsupport.ThrowawayDatabase;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -45,14 +46,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Phase 9 · Activity 6 · additional verification of the JDBC layer.
  *
- * <p>Complements the Phase 8 tests (53 since D-01); it does not replace or change them. Run against the THROW-AWAY
+ * <p>Complements the Phase 8 tests (58 since the 2026-12-12 review fixes); it does not replace or change them. Run against the THROW-AWAY
  * database akoma_verify (the runner points AKOMA_DB_URL there; environment variables win over .env).
  *
  * <p>Two kinds of transaction are used on purpose:
@@ -67,6 +70,7 @@ import org.junit.jupiter.api.Test;
  * (they pass and print what was observed). Tests named "(expected FAIL: DEF-nn / OBS-nn)" state the
  * business expectation; if they fail, that failure IS the evidence of the defect.
  */
+@ExtendWith(ThrowawayDatabase.SkipOutsideThrowaway.class)   // skipped, with the reason, outside akoma_verify
 class JdbcVerificationTest {
 
     private static final EnvSettings SETTINGS = EnvSettings.load(Path.of(".env"));
@@ -77,6 +81,11 @@ class JdbcVerificationTest {
     private long trainer;        // active trainer (AKOMA_DEMO_TRAINER_ID)
     private long classType;      // TEST FIXTURE class type (AKOMA_DEMO_CLASS_TYPE_ID)
     private Connection rollbackConnection;
+
+    @BeforeAll
+    static void throwawayDatabaseOnly() throws SQLException {
+        ThrowawayDatabase.require(CONNECTIONS);   // commits rows: akoma_verify only
+    }
 
     @BeforeEach
     void open() throws SQLException {

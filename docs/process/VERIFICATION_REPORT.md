@@ -72,8 +72,8 @@ check, UI, deployment.
 |---|---|
 | `db/tests/results/verification_2026-12-11_1711.txt` | Run 1: tooling failure, nothing executed (kept – good practice) |
 | `db/tests/results/verification_2026-12-11_1713.txt` | 15/15 steps PASS incl. K01–K33, R1–R12, H/U/PV, race, A1–A4 |
-| `sql/results/business_queries_akoma_2026-12-11.txt` | Q1–Q5 results on `akoma` |
-| `sql/results/edge_cases_akoma_2026-12-11.txt` | Edge scenarios S1–S4 on `akoma`, baseline unchanged after |
+| `sql/results/business_queries_akoma_2026-12-11.txt` | Q1–Q5 results on `akoma` (replaced on 2026-12-12 by `sql/results/business_queries_fresh_build_2026-12-12.txt`) |
+| `sql/results/edge_cases_akoma_2026-12-11.txt` | Edge scenarios S1–S4 on `akoma`, baseline unchanged after (replaced on 2026-12-12 by `sql/results/edge_cases_fresh_build_2026-12-12.txt`) |
 | `java/evidence/test_run.txt` | 48 tests, 0 failures, BUILD SUCCESS (**untracked in git**) |
 | `java/evidence/demo_run.txt` | Demo run `20261211-191847`, "all checks passed" |
 | `java/evidence/db_state.txt` | Post-demo state read-only as `akoma_java` (**untracked in git**) |
@@ -1201,6 +1201,10 @@ Activity 10: 48 PASS · 4 NEEDS REVIEW (VR-10, VR-50, VR-51, VR-52)".*
 - **Concurrency of the new rules:** the deactivation guard and the trainer rule were tested sequentially, not raced against each other.
   A trainer deactivated at the same instant as a new session is created for them is a theoretical race (two different rows are locked).
   Low likelihood at this studio's scale. Listed for honesty (OBS-22).
+  *Update 2026-12-12 (after this report):* a two-connection test proved the race real in both orders. It is fixed by
+  `db/dev_changes/009_trainer_race_lock.sql` and tested by `db/tests/system/13_trainer_deactivation_race.sh`; see
+  `docs/TESTING.md` OBS-22 and §11. The same race for rooms was found and fixed the same day
+  (`010_room_race_lock.sql`, `14_room_deactivation_race.sh`).
 
 ### 12.3 Evidence integrity
 

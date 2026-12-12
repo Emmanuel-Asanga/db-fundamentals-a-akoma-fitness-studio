@@ -158,8 +158,8 @@ Each query below says how it avoids these traps, and which wrong version was run
 
 | Phase | What was done | Result |
 |---|---|---|
-| 7 | Each query compared with hand-worked expected answers (`MODEL.md` §14). Wrong versions run to show what each design choice prevents | All match. Output: `sql/results/business_queries_akoma_2026-12-11.txt` |
-| 7 | Edge cases S1–S4 (`sql/tests/business_queries_edge_cases.sql`): cancellations, zero activity and privacy, date boundaries, one plan per date. Each scenario runs inside a rolled-back transaction | Run on `akoma`: `sql/results/edge_cases_akoma_2026-12-11.txt`. Data identical before and after |
+| 7 | Each query compared with hand-worked expected answers (`MODEL.md` §14). Wrong versions run to show what each design choice prevents | All match. Output (fresh build, 2026-12-12): `sql/results/business_queries_fresh_build_2026-12-12.txt` |
+| 7 | Edge cases S1–S4 (`sql/tests/business_queries_edge_cases.sql`): cancellations, zero activity and privacy, date boundaries, one plan per date. Each scenario runs inside a rolled-back transaction | Output (fresh build, 2026-12-12): `sql/results/edge_cases_fresh_build_2026-12-12.txt`. Data identical before and after |
 | 9 | The delivered file run unchanged. Every base answer **re-derived independently from the CSV files** and compared exactly. Edge data passed through every real trigger and constraint. All five queries run with the client in UTC+14 and UTC−11 | 46 PASS, 1 FAIL (DEF-03), 1 REVIEW. DEF-03 was fixed and retested. Final: **all PASS** (`process/VERIFICATION_REPORT.md` §7.4, §11) |
 
 ## Known limitations across all queries

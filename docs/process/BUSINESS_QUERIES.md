@@ -9,7 +9,7 @@ Phase 7 · 2026-12-11 · Deliverables: [`sql/business_queries.sql`](../../sql/bu
 |---|---|---|
 | 1 Review database and questions | Done | Readiness check on `akoma` (§1) |
 | 2–6 Questions 1–5 | Done | All five answered; real `akoma` results = expected answers (§5) |
-| 7 Edge cases | Done on the replica and on `akoma` | §6; script `sql/tests/business_queries_edge_cases.sql`; output `sql/results/edge_cases_akoma_2026-12-11.txt` |
+| 7 Edge cases | Done on the replica and on `akoma` | §6; script `sql/tests/business_queries_edge_cases.sql`; output `sql/results/edge_cases_fresh_build_2026-12-12.txt` (fresh build, 2026-12-12) |
 | 8 SQL file and report | Done | This file; `sql/business_queries.sql` |
 
 Open items: owner confirmation of the provisional rules the queries apply (§8).
@@ -99,8 +99,8 @@ psql -U postgres -d akoma -v q5_member_email=kwame.o@example.com -v q5_on_date=2
 
 ## 5. Execution results on `akoma`
 
-Full output: [`sql/results/business_queries_akoma_2026-12-11.txt`](../../sql/results/business_queries_akoma_2026-12-11.txt) (saved before
-the D-05 change to Q3's text; Q3's answer, 3 rows, is unchanged). All results equal
+Full output: [`sql/results/business_queries_fresh_build_2026-12-12.txt`](../../sql/results/business_queries_fresh_build_2026-12-12.txt), regenerated on 2026-12-12 from the committed queries on a fresh build
+(the 2026-12-11 run on `akoma` it replaces is in git history; same answers, different surrogate ids). All results equal
 the hand-checked answers in MODEL.md §14. Surrogate ids differ from the replica (identity values are used up by rolled-back dry runs),
 so no query or test relies on them.
 
@@ -161,6 +161,6 @@ data identical before and after (93 bookings, 21 sessions, 15 periods, 0 cancell
 - **Migrated `booked_at` = class start time** (AMB-06): in the seed data "when he made it" and "class date" coincide; the difference
   is demonstrated only with test data (S3).
 - **Dates in Q1–Q3 are fixed** to the lab's reference date (2025-02-28). Making them parameterised functions is a possible next step; the Java layer does not run these queries.
-- **Edge-case script** needs a superuser (it bypasses triggers for test data) and has been run on the replica and on `akoma`
-  (`sql/results/edge_cases_akoma_2026-12-11.txt`; data identical before and after).
+- **Edge-case script** needs a superuser (it bypasses triggers for test data) and has been run on the replica, on `akoma`
+  and, on 2026-12-12, on a fresh build (`sql/results/edge_cases_fresh_build_2026-12-12.txt`; data identical before and after).
 - **Replica version:** PostgreSQL 16 for development/testing; `akoma` is PostgreSQL 18. All main results were re-run on `akoma`.

@@ -15,6 +15,7 @@ import com.akoma.fitness.db.TransactionRunner;
 import com.akoma.fitness.exception.DataAccessException;
 import com.akoma.fitness.model.ClassSession;
 import com.akoma.fitness.model.Member;
+import com.akoma.fitness.testsupport.ThrowawayDatabase;
 import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -41,9 +42,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Phase 9 · Activity 7 · resource management, measured rather than assumed.
@@ -59,6 +62,7 @@ import org.junit.jupiter.api.Test;
  * </ul>
  * Run against the throw-away database akoma_verify (see run_activity7.ps1).
  */
+@ExtendWith(ThrowawayDatabase.SkipOutsideThrowaway.class)   // skipped, with the reason, outside akoma_verify
 class ResourceManagementTest {
 
     private static final EnvSettings SETTINGS = EnvSettings.load(Path.of(".env"));
@@ -72,6 +76,11 @@ class ResourceManagementTest {
     private Connection raw;            // real connection, rolled back after each test
     private Counters n;
     private Connection tracked;        // counting proxy around raw - this is what the DAOs get
+
+    @BeforeAll
+    static void throwawayDatabaseOnly() throws SQLException {
+        ThrowawayDatabase.require(CONNECTIONS);   // commits rows: akoma_verify only
+    }
 
     @BeforeEach
     void open() throws SQLException {
@@ -428,7 +437,7 @@ class ResourceManagementTest {
     }
 
     @Test
-    @DisplayName("R-D03 [REVIEW] OBS-17: a capacity change blocked by another transaction's lock waits with NO timeout")
+    @DisplayName("R-D03 [REVIEW] OBS-17: a capacity change blocked by another transaction's lock is still waiting after 3 s (lock_timeout is 5 s)")
     void blockedCallHasNoTimeout() throws Exception {
         int day = 700 + (int) (System.currentTimeMillis() / 1000 % 5000);
         ClassSession s = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).create(
@@ -446,7 +455,7 @@ class ResourceManagementTest {
                     + "AND application_name = 'akoma-dal' AND wait_event_type = 'Lock'");
             boolean stillBlocked = !blocked.isDone();
             System.out.println("[REVIEW R-D03] after 3 s: Java call still blocked = " + stillBlocked
-                    + ", application sessions waiting on a lock = " + waiting + " (no statement_timeout / lock_timeout configured)");
+                    + ", application sessions waiting on a lock = " + waiting + " (lock_timeout 5 s not yet reached)");
             holder.rollback();                                       // release: the blocked call must now finish
             boolean finished = blocked.get(10, TimeUnit.SECONDS);
             long left = settle(obs, OPEN_APP_SESSIONS, 1);
@@ -455,6 +464,34 @@ class ResourceManagementTest {
                     () -> assertEquals(1, waiting, "observation: its backend was waiting on a lock"),
                     () -> assertTrue(finished, "once the lock was released the update completed"),
                     () -> assertEquals(1, left, "and its connection was closed afterwards (only this test's own remains)"));
+        }
+    }
+
+    @Test
+    @DisplayName("R-D04 OBS-17: a call blocked by a lock that is never released gives up after the 5 s lock_timeout (55P03), rolled back and closed")
+    void blockedCallTimesOut() throws Exception {
+        int day = 5800 + (int) (System.currentTimeMillis() / 1000 % 1000);   // apart from R-D02/R-D03's days
+        ClassSession s = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).create(
+                ClassSession.newInPerson(classType, trainer, slot(day), slot(day).plusHours(1), 5, actor)));
+        try (Connection holder = observer("p9-holder"); Connection obs = observer("p9-observer")) {
+            holder.setAutoCommit(false);
+            try (PreparedStatement lock = holder.prepareStatement("SELECT 1 FROM akoma.class_session WHERE session_id = ? FOR UPDATE")) {
+                lock.setLong(1, s.id());
+                lock.executeQuery().close();
+            }
+            long started = System.nanoTime();
+            DataAccessException e = assertThrows(DataAccessException.class,
+                    () -> TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).update(s.withCapacity(9))));
+            long waitedMs = (System.nanoTime() - started) / 1_000_000;
+            holder.rollback();
+            long left = settle(obs, OPEN_APP_SESSIONS, 1);
+            System.out.println("[R-D04] blocked call ended after " + waitedMs + " ms with SQLSTATE " + e.sqlState());
+            assertAll(
+                    () -> assertEquals("55P03", e.sqlState(), "lock_timeout, not a hang and not another error"),
+                    () -> assertTrue(waitedMs >= 4_500 && waitedMs < 15_000, "gave up near 5 s, waited " + waitedMs + " ms"),
+                    () -> assertEquals(5, TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).findById(s.id())).orElseThrow().capacity(),
+                            "nothing was changed"),
+                    () -> assertEquals(1, left, "its connection was closed (only this test's own remains)"));
         }
     }
 

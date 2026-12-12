@@ -289,6 +289,37 @@ CREATE TRIGGER trg_member_rules
     BEFORE UPDATE ON akoma.member
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_member_rules();
 
+-- ---------------- member: anonymising also erases the member's notes ----------------
+-- AMB-26 (2026-12-12 review, issue 11): an erasure must not leave health notes
+-- behind. When a member becomes anonymised, every note of that member is
+-- deleted in the same statement, so both happen or neither does. One DELETE
+-- removes whole correction chains (fk_member_note_supersedes_same_member is
+-- NO ACTION, checked at the end of the statement). trg_audit_member_note
+-- records each deletion with the acting staff member and no content.
+-- SECURITY DEFINER: the application role cannot touch akoma_private. As a
+-- trigger function it cannot be called directly, and it acts only on the row
+-- being anonymised.
+CREATE FUNCTION akoma.trg_member_anonymise_erases_notes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, akoma, akoma_private
+AS $$
+BEGIN
+    DELETE FROM akoma_private.member_note WHERE member_id = NEW.member_id;
+    RETURN NULL;   -- AFTER trigger: return value ignored
+END;
+$$;
+
+CREATE TRIGGER trg_member_anonymise_erases_notes
+    AFTER UPDATE OF status ON akoma.member
+    FOR EACH ROW
+    WHEN (OLD.status IS DISTINCT FROM 'anonymised' AND NEW.status = 'anonymised')
+    EXECUTE FUNCTION akoma.trg_member_anonymise_erases_notes();
+
+COMMENT ON FUNCTION akoma.trg_member_anonymise_erases_notes() IS
+    'AMB-26: anonymising a member deletes all their notes in the same transaction; each deletion is audited without content.';
+
 -- ---------------- member_note: append-only ----------------
 CREATE FUNCTION akoma.trg_member_note_append_only()
 RETURNS trigger
@@ -328,6 +359,17 @@ BEGIN
     v_legacy := akoma.is_legacy_import_staff(
                     CASE WHEN TG_OP = 'INSERT' THEN NEW.created_by_staff_id
                          ELSE akoma.current_actor_staff_id() END);
+    -- OBS-22 (2026-12-12): without a lock, deactivating the trainer at the same
+    -- moment could also pass, leaving an inactive trainer with a future session.
+    -- A SHARED advisory lock on the trainer (key space 2201) conflicts with the
+    -- EXCLUSIVE one trg_trainer_deactivation_guard takes, so one of the two
+    -- waits for the other to commit and then sees its result. Sessions for the
+    -- same trainer share the lock and never wait for each other. Advisory locks
+    -- need no table privilege: the application stays read-only on trainer and
+    -- staff (D-03). Held until the transaction ends.
+    IF NOT coalesce(v_legacy, false) THEN
+        PERFORM pg_advisory_xact_lock_shared(2201, (NEW.trainer_id % 2147483648)::int);
+    END IF;
     IF NOT coalesce(v_legacy, false)
        AND NOT EXISTS (SELECT 1
                        FROM   akoma.trainer t
@@ -365,6 +407,10 @@ BEGIN
         RETURN NEW;
     END IF;
     v_id := (to_jsonb(NEW) ->> CASE TG_TABLE_NAME WHEN 'trainer' THEN 'trainer_id' ELSE 'staff_id' END)::bigint;
+    -- OBS-22: EXCLUSIVE advisory lock on the trainer (see the shared lock in
+    -- trg_class_session_trainer_available), so a session being created for
+    -- them right now is committed, and visible below, before this check runs.
+    PERFORM pg_advisory_xact_lock(2201, (v_id % 2147483648)::int);
     SELECT string_agg(session_id::text, ', ' ORDER BY starts_at)
     INTO   v_sessions
     FROM   akoma.class_session
@@ -411,6 +457,14 @@ BEGIN
     v_legacy := akoma.is_legacy_import_staff(
                     CASE WHEN TG_OP = 'INSERT' THEN NEW.created_by_staff_id
                          ELSE akoma.current_actor_staff_id() END);
+    -- OBS-22 for rooms (2026-12-12): the same race as for trainers. A SHARED
+    -- advisory lock on the room (key space 2202) conflicts with the EXCLUSIVE
+    -- one trg_room_deactivation_guard takes, so a session for a room and that
+    -- room's deactivation cannot both commit; the second waits, then gets AK010.
+    -- Sessions in the same room share the lock and never wait for each other.
+    IF NOT coalesce(v_legacy, false) THEN
+        PERFORM pg_advisory_xact_lock_shared(2202, (NEW.room_id % 2147483648)::int);
+    END IF;
     IF NOT coalesce(v_legacy, false)
        AND EXISTS (SELECT 1 FROM akoma.room WHERE room_id = NEW.room_id AND NOT is_active) THEN
         RAISE EXCEPTION 'Room % is not active and cannot be used for a scheduled session', NEW.room_id
@@ -437,6 +491,10 @@ BEGIN
     IF NOT (OLD.is_active AND NOT NEW.is_active) THEN
         RETURN NEW;
     END IF;
+    -- OBS-22 for rooms: EXCLUSIVE advisory lock on the room (see the shared lock
+    -- in trg_class_session_room_available), so a session being created in it
+    -- right now is committed, and visible below, before this check runs.
+    PERFORM pg_advisory_xact_lock(2202, (NEW.room_id % 2147483648)::int);
     SELECT string_agg(session_id::text, ', ' ORDER BY starts_at)
     INTO   v_sessions
     FROM   akoma.class_session

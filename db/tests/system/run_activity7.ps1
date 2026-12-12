@@ -5,7 +5,7 @@
 #      (java/.env is read, never changed; the password is never printed)
 #   3. mvn test for the resource tests only:
 #        TransactionRunnerIntegrationTest (Phase 8, 7 tests)
-#        ResourceManagementTest     (Phase 9, 11 tests: counting proxies,
+#        ResourceManagementTest     (Phase 9, 12 tests: counting proxies,
 #          pg_stat_activity, locks, 1,000-call loop, inspection + negative control)
 #   4. after the JVM has exited: no application session or lock left on the server
 #   5. drops akoma_verify

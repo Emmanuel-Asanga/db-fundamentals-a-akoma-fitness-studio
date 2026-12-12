@@ -17,6 +17,12 @@ CREATE TABLE akoma.audit_log (
     changed_by_member_id  bigint,
     old_values            jsonb,                  -- row before the change
     new_values            jsonb,                  -- row after the change
+    -- The database login of the session that made the change (evaluation issue 10,
+    -- 2026-12-12). Filled by the default, never by the application. It is recorded
+    -- NEXT TO the named actor: with one shared application login it shows "the
+    -- application" vs. "an admin in psql", not the person (DESIGN_RATIONALE 9.5).
+    -- NULL on rows written before db/dev_changes/012 added it.
+    session_login         text        DEFAULT session_user,
 
     CONSTRAINT pk_audit_log PRIMARY KEY (audit_id),
 
@@ -54,5 +60,6 @@ CREATE TABLE akoma.audit_log (
 
 COMMENT ON TABLE  akoma.audit_log IS 'Append-only change log written by triggers. Never holds member note content.';
 COMMENT ON COLUMN akoma.audit_log.record_id IS 'Primary key value of the changed row in entity_name. No FK by design.';
+COMMENT ON COLUMN akoma.audit_log.session_login IS 'Database login (session_user) that made the change; NULL for rows written before 012.';
 
 COMMIT;

@@ -23,6 +23,21 @@ import java.util.Objects;
  * </ol>
  *
  * <p>DAOs never commit, roll back or close: they only borrow the Connection.
+ *
+ * <p>Retries (caller contract). This runner never retries. It runs at the
+ * server's default isolation level, READ COMMITTED (nothing in this layer
+ * raises it; db/README.md). If PostgreSQL still aborts the transaction with a
+ * serialization failure (SQLSTATE 40001) or a deadlock (40P01), the work has
+ * already been rolled back and a DataAccessException is thrown whose
+ * {@code sqlState()} names the cause. The caller may then call
+ * {@code inTransaction} again: a retry re-runs the WHOLE unit of work from the
+ * start, and is safe only if the work does nothing outside this transaction
+ * (no e-mail sent, no file written). The same applies to a lock wait that
+ * hit lock_timeout (55P03) or a statement cancelled by statement_timeout
+ * (57014), both set by ConnectionFactory. A business-rule refusal (AK0xx,
+ * BusinessRuleException) or a constraint violation (class 23,
+ * ConstraintViolationException) is a final answer: retrying gives the same
+ * refusal.
  */
 public final class TransactionRunner {
 
