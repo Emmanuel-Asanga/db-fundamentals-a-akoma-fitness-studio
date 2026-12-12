@@ -158,7 +158,7 @@ class JdbcClassSessionDaoIntegrationTest extends DatabaseTestSupport {
     @DisplayName("S08 update: unknown id returns false")
     void updateUnknown() {
         ClassSession ghost = new ClassSession(Long.MAX_VALUE, classTypeId, trainerId, slot, slot.plusHours(1),
-                10, DeliveryMode.IN_PERSON, null, SessionStatus.SCHEDULED, null, null, actorStaffId, null);
+                10, DeliveryMode.IN_PERSON, null, SessionStatus.SCHEDULED, null, null, actorStaffId, null, null);
         assertFalse(sessions.update(ghost));
     }
 
@@ -322,7 +322,7 @@ class JdbcClassSessionDaoIntegrationTest extends DatabaseTestSupport {
     void inPersonWithJoinDetailsRefused() {
         ClassSession bad = new ClassSession(null, classTypeId, trainerId, slot, slot.plusHours(1), 10,
                 DeliveryMode.IN_PERSON, "https://should-not-be-here", SessionStatus.SCHEDULED,
-                null, null, actorStaffId, null);
+                null, null, actorStaffId, null, null);
         ConstraintViolationException e = assertThrows(ConstraintViolationException.class,
                 () -> sessions.create(bad));
         assertEquals("23514", e.sqlState());
@@ -358,7 +358,7 @@ class JdbcClassSessionDaoIntegrationTest extends DatabaseTestSupport {
     @DisplayName("S22 a session with an id is rejected in Java before any SQL is sent")
     void createWithIdRejected() {
         ClassSession withId = new ClassSession(5L, classTypeId, trainerId, slot, slot.plusHours(1), 10,
-                DeliveryMode.IN_PERSON, null, SessionStatus.SCHEDULED, null, null, actorStaffId, null);
+                DeliveryMode.IN_PERSON, null, SessionStatus.SCHEDULED, null, null, actorStaffId, null, null);
         assertThrows(IllegalArgumentException.class, () -> sessions.create(withId));
     }
 }

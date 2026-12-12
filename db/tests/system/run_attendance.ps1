@@ -111,6 +111,7 @@ if ((Invoke-Step 'A Build schema incl. 20_attendance.sql (00_build_all.sql)' $Ve
     Invoke-Step 'A Attendance report after the tests, around today (sql/attendance_report.sql)' $VerifyDb @('-v', "att_from=$((Get-Date).AddDays(-1).ToString('yyyy-MM-dd'))", '-v', "att_to=$((Get-Date).AddDays(2).ToString('yyyy-MM-dd'))", '-f', 'sql/attendance_report.sql') | Out-Null
     Invoke-Step 'A Activity 9 defect retests still pass (09_defect_retests.sql)' $VerifyDb @('-f', 'db/tests/system/09_defect_retests.sql') | Out-Null
     Invoke-Step 'A Consistency-audit retests (11_consistency_retests.sql)' $VerifyDb @('-f', 'db/tests/system/11_consistency_retests.sql') | Out-Null
+    Invoke-Step 'A Review fixes: rooms, booking rules, member delete, Q2 (12_review_fixes_tests.sql)' $VerifyDb @('-f', 'db/tests/system/12_review_fixes_tests.sql') | Out-Null
 }
 
 # ======================= B. change-script rehearsal =======================

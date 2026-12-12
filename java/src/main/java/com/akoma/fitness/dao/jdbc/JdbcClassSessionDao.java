@@ -28,13 +28,13 @@ public final class JdbcClassSessionDao implements ClassSessionDao {
 
     private static final String COLUMNS =
             "session_id, class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, "
-            + "join_details, status, cancelled_at, cancelled_by_staff_id, created_by_staff_id, created_at";
+            + "join_details, status, cancelled_at, cancelled_by_staff_id, created_by_staff_id, created_at, room_id";
 
     // status, cancellation columns and created_at are left to the database ('scheduled', NULL, now()).
     private static final String INSERT =
             "INSERT INTO akoma.class_session "
-            + "(class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id) "
-            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING " + COLUMNS;
+            + "(class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id, room_id) "
+            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING " + COLUMNS;
 
     private static final String SELECT_BY_ID =
             "SELECT " + COLUMNS + " FROM akoma.class_session WHERE session_id = ?";
@@ -47,7 +47,7 @@ public final class JdbcClassSessionDao implements ClassSessionDao {
     // Only the schedulable details. class_type_id, status, cancellation and creation columns are never updated here.
     private static final String UPDATE_SCHEDULE =
             "UPDATE akoma.class_session "
-            + "SET trainer_id = ?, starts_at = ?, ends_at = ?, capacity = ?, delivery_mode = ?, join_details = ? "
+            + "SET trainer_id = ?, starts_at = ?, ends_at = ?, capacity = ?, delivery_mode = ?, join_details = ?, room_id = ? "
             + "WHERE session_id = ?";
 
     // The database sets the time (now()), the caller says who cancelled.
@@ -86,6 +86,7 @@ public final class JdbcClassSessionDao implements ClassSessionDao {
                             statement.setString(6, session.deliveryMode().dbValue());
                             statement.setString(7, session.joinDetails());       // null for in person
                             statement.setLong(8, session.createdByStaffId());
+                            statement.setObject(9, session.roomId(), java.sql.Types.BIGINT);   // null = no room
                         },
                         JdbcClassSessionDao::mapRow)
                 .orElseThrow(() -> new DataAccessException("create session returned no row", null, null));
@@ -145,7 +146,8 @@ public final class JdbcClassSessionDao implements ClassSessionDao {
         statement.setInt(4, session.capacity());
         statement.setString(5, session.deliveryMode().dbValue());
         statement.setString(6, session.joinDetails());
-        statement.setLong(7, session.id());
+        statement.setObject(7, session.roomId(), java.sql.Types.BIGINT);
+        statement.setLong(8, session.id());
     }
 
     /** One row -> one ClassSession, columns read by name. */
@@ -163,6 +165,7 @@ public final class JdbcClassSessionDao implements ClassSessionDao {
                 row.getObject("cancelled_at", OffsetDateTime.class),
                 row.getObject("cancelled_by_staff_id", Long.class),   // NULL -> null (getLong would give 0)
                 row.getLong("created_by_staff_id"),
-                row.getObject("created_at", OffsetDateTime.class));
+                row.getObject("created_at", OffsetDateTime.class),
+                row.getObject("room_id", Long.class));                  // NULL -> null
     }
 }
