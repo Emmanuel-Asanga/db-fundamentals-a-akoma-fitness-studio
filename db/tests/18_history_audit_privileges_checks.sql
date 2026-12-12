@@ -115,11 +115,17 @@ BEGIN
         RAISE EXCEPTION 'FAIL H11b';
     EXCEPTION WHEN SQLSTATE 'AK003' THEN RAISE NOTICE 'PASS H11b: %', SQLERRM; END;
 
+    -- 2026-12-12 (AMB-47): a member with NO history may now be deleted, so H12a
+    -- deletes v_m (plan history and a booking) and, after anonymising, v_m2.
     BEGIN
-        DELETE FROM akoma.member WHERE member_id = v_m2;
+        DELETE FROM akoma.member WHERE member_id = v_m;
         RAISE EXCEPTION 'FAIL H12a';
     EXCEPTION WHEN SQLSTATE 'AK009' THEN RAISE NOTICE 'PASS H12a: %', SQLERRM; END;
     UPDATE akoma.member SET status = 'anonymised', full_name = 'Anonymised member', email = NULL, phone = NULL WHERE member_id = v_m2;
+    BEGIN
+        DELETE FROM akoma.member WHERE member_id = v_m2;
+        RAISE EXCEPTION 'FAIL H12a2';
+    EXCEPTION WHEN SQLSTATE 'AK009' THEN RAISE NOTICE 'PASS H12a2: anonymised member is history: %', SQLERRM; END;
     BEGIN
         UPDATE akoma.member SET full_name = 'Back again' WHERE member_id = v_m2;
         RAISE EXCEPTION 'FAIL H12b';

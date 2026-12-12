@@ -23,6 +23,10 @@ TO akoma_app_role;
 -- booked). trg_class_session_delete_rules refuses every other session (AK009)
 -- and the delete is audited (D-01).
 GRANT DELETE ON akoma.class_session TO akoma_app_role;
+-- The same for a member created by mistake (no booking, plan period, note or
+-- recorded action). trg_member_delete_rules refuses every other member
+-- (AK009); the delete is audited (AMB-47).
+GRANT DELETE ON akoma.member TO akoma_app_role;
 
 -- Staff and trainers: read only (D-03). The audit records WHO made a change
 -- from akoma.set_actor_staff(id), which accepts any active staff id. If the

@@ -5,6 +5,7 @@ import com.akoma.fitness.exception.BusinessRuleException;
 import com.akoma.fitness.exception.ConstraintViolationException;
 import com.akoma.fitness.model.Member;
 import com.akoma.fitness.model.MemberStatus;
+import com.akoma.fitness.testsupport.TestPlans;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -221,5 +222,48 @@ class JdbcMemberDaoIntegrationTest extends DatabaseTestSupport {
                 noActor.rollback();
             }
         }
+    }
+
+    // ---------------- DELETE (AMB-47, 2026-12-12) ----------------
+
+    @Test
+    @DisplayName("M18 delete: a member created by mistake is really deleted, and the delete is audited")
+    void deleteMistakenMember() throws SQLException {
+        Member saved = saveNewMember("m18");
+        assertTrue(members.delete(saved.id()));
+        assertEquals(Optional.empty(), members.findById(saved.id()));
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT changed_by_staff_id FROM akoma.audit_log "
+                + "WHERE entity_name = 'member' AND record_id = ? AND action = 'delete'")) {
+            statement.setLong(1, saved.id());
+            try (ResultSet row = statement.executeQuery()) {
+                assertTrue(row.next(), "expected an audit row for the delete");
+                assertEquals(actorStaffId, row.getLong("changed_by_staff_id"));
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("M19 delete: unknown id returns false")
+    void deleteUnknown() {
+        assertFalse(members.delete(Long.MAX_VALUE));
+    }
+
+    @Test
+    @DisplayName("M20 delete: a member with plan history is history - refused (AK009), row kept")
+    void deleteMemberWithHistoryRefused() throws SQLException {
+        Member saved = saveNewMember("m20");
+        TestPlans.ensurePlanToday(connection, saved.id(), actorStaffId);
+        BusinessRuleException e = assertThrows(BusinessRuleException.class, () -> members.delete(saved.id()));
+        assertEquals("AK009", e.sqlState());
+    }
+
+    @Test
+    @DisplayName("M21 delete: an anonymised member is history - refused (AK009)")
+    void deleteAnonymisedRefused() {
+        Member saved = saveNewMember("m21");
+        members.anonymise(saved.id());
+        BusinessRuleException e = assertThrows(BusinessRuleException.class, () -> members.delete(saved.id()));
+        assertEquals("AK009", e.sqlState());
     }
 }

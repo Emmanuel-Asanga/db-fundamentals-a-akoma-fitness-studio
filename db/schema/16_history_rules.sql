@@ -7,7 +7,12 @@
 --                      only end_date may ever change; never deleted
 --   plan_price         PLN-07/12  never edited, never deleted, no back-dating
 --                              (legacy import exempt); recorded_at set by the DB
---   booking, member   never deleted (cancel / anonymise instead)
+--   booking            never deleted (cancel instead)
+--   member             never deleted once it is history (anonymise instead).
+--                      The ONE exception, like D-01 for sessions: a member
+--                      created by mistake - no booking, plan period or note,
+--                      never the actor of a change - may be deleted (AMB-47);
+--                      the delete is audited
 --   class_session      never deleted once it is history (cancel instead). The
 --                      ONE exception: a session created by mistake - still
 --                      scheduled, not started, never booked - may be deleted
@@ -44,8 +49,6 @@ $$;
 
 CREATE TRIGGER trg_booking_no_delete           BEFORE DELETE ON akoma.booking
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('cancel the booking instead');
-CREATE TRIGGER trg_member_no_delete            BEFORE DELETE ON akoma.member
-    FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('anonymise the member instead');
 CREATE TRIGGER trg_membership_period_no_delete BEFORE DELETE ON akoma.membership_period
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_refuse_delete('close the period instead');
 CREATE TRIGGER trg_plan_price_no_delete        BEFORE DELETE ON akoma.plan_price
@@ -217,6 +220,53 @@ $$;
 CREATE TRIGGER trg_class_session_rules
     BEFORE UPDATE ON akoma.class_session
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_class_session_rules();
+
+-- ---------------- member: delete only a member created by mistake (AMB-47) ----------------
+-- A member becomes history the moment anything refers to them: a booking
+-- (held, made or cancelled by them), a plan period, a note, or an audit row
+-- naming them as the actor. From then on they are anonymised, never
+-- deleted. Before that the row is only a mistaken entry, and removing it
+-- loses nothing the business needs. The DELETE itself is audited
+-- (17_audit.sql: action 'delete', acting staff member).
+-- SECURITY DEFINER: the check must see member notes, which the application
+-- role cannot read (akoma_private); it reveals only "has notes", never content.
+-- The RESTRICT foreign keys stay behind this as the last line of defence.
+CREATE FUNCTION akoma.trg_member_delete_rules()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, akoma, akoma_private
+AS $$
+DECLARE
+    v_reason text;
+BEGIN
+    v_reason := CASE
+        WHEN OLD.status = 'anonymised'
+            THEN 'is anonymised'
+        WHEN EXISTS (SELECT 1 FROM akoma.booking
+                     WHERE OLD.member_id IN (member_id, booked_by_member_id, cancelled_by_member_id))
+            THEN 'has bookings'
+        WHEN EXISTS (SELECT 1 FROM akoma.membership_period WHERE member_id = OLD.member_id)
+            THEN 'has plan history'
+        WHEN EXISTS (SELECT 1 FROM akoma_private.member_note WHERE member_id = OLD.member_id)
+            THEN 'has notes'
+        WHEN EXISTS (SELECT 1 FROM akoma.audit_log WHERE changed_by_member_id = OLD.member_id)
+            THEN 'is the actor of recorded changes'
+    END;
+    IF v_reason IS NOT NULL THEN
+        RAISE EXCEPTION 'member rows are history and are never deleted: member % %; anonymise the member instead', OLD.member_id, v_reason
+            USING ERRCODE = 'AK009';
+    END IF;
+    RETURN OLD;
+END;
+$$;
+
+CREATE TRIGGER trg_member_delete_rules
+    BEFORE DELETE ON akoma.member
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_member_delete_rules();
+
+COMMENT ON FUNCTION akoma.trg_member_delete_rules() IS
+    'AMB-47: only a member with no history (no booking, period, note or recorded action) may be deleted (AK009 otherwise). Audited.';
 
 -- ---------------- member: anonymised is final ----------------
 CREATE FUNCTION akoma.trg_member_rules()

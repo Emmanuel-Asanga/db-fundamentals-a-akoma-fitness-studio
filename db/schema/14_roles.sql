@@ -31,7 +31,7 @@ END
 $$;
 
 COMMENT ON ROLE akoma_admin      IS 'Akoma: migrations and legacy import; may act as the system identity.';
-COMMENT ON ROLE akoma_app_role   IS 'Akoma: Java application. DELETE only on unbooked future sessions, staff read-only, audit read-only, no member notes.';
+COMMENT ON ROLE akoma_app_role   IS 'Akoma: Java application. DELETE only on unbooked future sessions and members with no history, staff read-only, audit read-only, no member notes.';
 COMMENT ON ROLE akoma_notes_role IS 'Akoma: staff permitted to read/write member notes (health data).';
 
 COMMIT;

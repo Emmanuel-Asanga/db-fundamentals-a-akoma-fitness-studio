@@ -289,21 +289,14 @@ class JdbcVerificationTest {
     }
 
     @Test
-    @DisplayName("J-D02 a real DELETE through the application login is refused (42501) and translated to DataAccessException")
-    void hardDeleteRefusedForApp() throws SQLException {
+    @DisplayName("J-D02 a real DELETE of a member WITH history (Kwame) is refused by the database (AK009) and translated to BusinessRuleException")
+    void hardDeleteOfHistoryRefused() throws SQLException {
+        // 2026-12-12 (AMB-47): the app login may now DELETE a member created by mistake,
+        // so the refusal for a member with history comes from the history rule, not from a missing grant.
         long seeded = scalarLong(rollbackConnection, "SELECT member_id FROM akoma.member WHERE email = 'kwame.o@example.com'");
-        DataAccessException e;
-        try (PreparedStatement d = rollbackConnection.prepareStatement("DELETE FROM akoma.member WHERE member_id = ?")) {
-            d.setLong(1, seeded);
-            d.executeUpdate();
-            fail("DELETE was accepted");
-            return;
-        } catch (SQLException raw) {
-            e = SqlErrorTranslator.translate("delete member", raw);
-        }
-        assertEquals("42501", e.sqlState());
-        assertFalse(e instanceof ConstraintViolationException || e instanceof BusinessRuleException,
-                "a permission error is neither a constraint nor a business rule");
+        BusinessRuleException e = assertThrows(BusinessRuleException.class,
+                () -> new JdbcMemberDao(rollbackConnection).delete(seeded));
+        assertEquals("AK009", e.sqlState());
     }
 
     @Test

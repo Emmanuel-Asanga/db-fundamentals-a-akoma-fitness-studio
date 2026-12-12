@@ -11,9 +11,11 @@ import java.util.Optional;
  * <p>Every method runs inside the caller's transaction, which must already
  * have identified the acting staff member (audit rule AUD-08).
  *
- * <p>"Delete" is {@link #anonymise(long)}: members are never physically
- * deleted (AMB-26). Their bookings and plan history stay as evidence; only
- * the personal details are removed.
+ * <p>Two kinds of delete, decided by the database (AMB-26, AMB-47):
+ * {@link #delete(long)} is a real SQL DELETE, allowed only for a member
+ * created by mistake (no booking, plan period, note or recorded action);
+ * {@link #anonymise(long)} is the delete of a member who is history: their
+ * bookings and plan history stay as evidence, only personal details go.
  *
  * <p>Failures: {@link com.akoma.fitness.exception.ConstraintViolationException}
  * for invalid data, {@link com.akoma.fitness.exception.BusinessRuleException}
@@ -65,4 +67,16 @@ public interface MemberDao {
      *         the member is already anonymised (AK006)
      */
     boolean anonymise(long id);
+
+    /**
+     * Real SQL DELETE of a member created by mistake. The database allows it
+     * only while the member has no history at all - no booking, plan period,
+     * note, and no change recorded with them as the actor - and audits it.
+     * Anyone else is history: use {@link #anonymise(long)}.
+     *
+     * @return true if the member was deleted, false if no member has that id
+     * @throws com.akoma.fitness.exception.BusinessRuleException
+     *         the member has history or is anonymised (AK009)
+     */
+    boolean delete(long id);
 }
