@@ -38,6 +38,7 @@ with its investigation. Each section below links to the relevant part. All resul
 | **BLOCKED** | Could not be executed (for example a missing script or broken tooling). Not counted as PASS or FAIL |
 | **NOT TESTED** | No fresh execution yet |
 | **NEEDS REVIEW** | Executed or inspected, but the outcome needs a decision or action from the owner, not a code fix |
+| **CI-VERIFIED** | Executed and passed only in CI (GitHub Actions, PostgreSQL 17); no saved local log yet. Used for §11 |
 
 Within a test log, **REVIEW** marks a probe whose correct answer was an owner decision, and **INFO** marks an observation with no
 pass/fail.
@@ -52,6 +53,9 @@ overturn it. None of them was made by the business.
 
 Over time: 39 PASS and 4 FAIL after the first Phase 9 runs, then 47 PASS after the defect fixes, 50 after the improvement and owner
 decisions, 51 after the design rationale, and 52 once the work was merged into `main` (VR-52, PRs #4 and #5).
+
+These 52 results come from the saved local logs. They do not cover the 2026-12-12 grading-review fixes (§11), merged after PRs #6–#8:
+those are **CI-VERIFIED** only.
 
 ## 4. Requirements traceability
 
@@ -321,11 +325,11 @@ What changed, in plain words, and the test that covers each change. The decision
 | Member delete (AMB-47) | A member with no booking, plan, note or recorded action may be deleted, and the delete is audited; anyone else gets AK009 | MD-a…MD-g; Java M18–M21 and J-D02 |
 | Q2 rule (AMB-48) | Q2 counts only classes that went ahead, like Q3 | `05_queries_verdicts.sql` BQ-02d; edge scenario S1 in `sql/tests/business_queries_edge_cases.sql` |
 | Existing databases | `db/dev_changes/008_review_fixes.sql` brings a database built before these fixes to the same state as a fresh build | `run_presubmission.sh` step 6: fingerprint against a fresh build, a second run refused, then `12_` on the migrated copy |
+| Trainer race (OBS-22) | Deactivating a trainer and creating a session for them can no longer both commit: whichever comes second waits, then gets AK010. Shared/exclusive advisory locks (key space 2201), so the application stays read-only on trainer and staff | `13_trainer_deactivation_race.sh` (two connections, both orders) in `run_presubmission.sh` steps 2 and 6; `db/dev_changes/009_trainer_race_lock.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 008 and on a second run) |
 | PostgreSQL 17 | Build, seed, every SQL suite and all Java tests | `.github/workflows/ci.yml` |
 
 Existing suites were updated where the new rules changed what is valid: members who book in a test now get a plan first, and the
 catalogue counts include the new table, foreign key, constraint, index and triggers.
-| Trainer race (OBS-22) | Deactivating a trainer and creating a session for them can no longer both commit: whichever comes second waits, then gets AK010. Shared/exclusive advisory locks (key space 2201), so the application stays read-only on trainer and staff | `13_trainer_deactivation_race.sh` (two connections, both orders) in `run_presubmission.sh` steps 2 and 6; `db/dev_changes/009_trainer_race_lock.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 008 and on a second run) |
 
 **Status.** These tests were written on 2026-12-12 and have **not yet been run** by the PowerShell runners. The saved logs in
 `db/tests/results/` predate them. The evidence for this section is the CI run on PostgreSQL 17. To run them locally:

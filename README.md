@@ -30,14 +30,16 @@ can bypass the rule. It never loses history. And it records who changed a bookin
 
 ## 2. Key features
 
-Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md).
+Every feature below is implemented and has tests. Evidence: the saved local logs summarised in
+[`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md), except for the 2026-12-12 review fixes (rooms, plan to book, no
+overlapping bookings, member delete, the Q2 rule), whose only evidence so far is the CI run on PostgreSQL 17 (section 11).
 
 | Feature | How it works | Where |
 |---|---|---|
 | Member and membership management | Members, plans, dated prices and membership periods. A member with history is anonymised, never deleted; a member created by mistake (no history at all) may be deleted | `db/schema/04`–`07`, `16` |
 | Scheduled classes, in person and virtual | One `class_session` table with a `delivery_mode`. Join details are required exactly when a class is virtual | `db/schema/08`–`09` |
 | Booking management with capacity enforcement | A trigger locks the session row, then counts bookings, so two people cannot take the last place at the same time (error `AK001`) | `db/schema/10`, `13` |
-| No double-booked trainers or rooms | Exclusion constraints stop a trainer leading two overlapping sessions (both delivery modes), and a room holding two overlapping in-person sessions. A room is optional: migrated sessions have none | `db/schema/08a`, `09` |
+| No double-booked trainers or rooms | Exclusion constraints stop a trainer leading two overlapping sessions (both delivery modes), and a room holding two overlapping in-person sessions. The room rule applies only to sessions that have a room recorded: a room is optional, and migrated sessions have none | `db/schema/08a`, `09` |
 | Booking rules | A member needs a plan on the booking day (`AK012`) and cannot hold two overlapping classes (`AK013`), also when a class is moved | `db/schema/13` |
 | Membership history | Plan periods `[start, end)`. Which plan a member was on, on any date, is one lookup | `db/schema/07`, `16` |
 | Booking history | Bookings are cancelled, never deleted. The database stamps who booked and cancelled, and when | `db/schema/10`, `13`, `16` |
@@ -52,7 +54,7 @@ Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.m
 
 | Component | Version | Source of the version |
 |---|---|---|
-| PostgreSQL | **18.7** (every recorded test run) | Logs in `db/tests/results/` |
+| PostgreSQL | **17** (supported baseline: the version the brief names, run by CI on every push and pull request). Also verified locally on 18.7; SQL only on 16.15 | `.github/workflows/ci.yml`; logs in `db/tests/results/` |
 | PostgreSQL extension | `btree_gist` (ships with the standard installers) | `db/schema/01_extensions_and_schemas.sql` |
 | Java | Compiled with `--release 21`, so it needs Java 21 or later. Run and tested on OpenJDK 25 | `java/pom.xml`, `java/README.md` |
 | JDBC driver | `org.postgresql:postgresql` **42.7.15** (runtime scope) | `java/pom.xml` |
@@ -61,10 +63,17 @@ Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.m
 | Maven plugins | compiler 3.15.0, surefire 3.5.5, exec 3.6.3 | `java/pom.xml` |
 | Test runners | Windows PowerShell scripts that drive `psql` and Maven; a bash runner; GitHub Actions on PostgreSQL 17 | `db/tests/**/*.ps1`, `db/tests/system/run_presubmission.sh`, `.github/workflows/ci.yml` |
 
-Built and tested on PostgreSQL 18.7. The schema, the seed and the SQL suites have also been run on PostgreSQL 16.15. The
-RESTRICT tests accept either error code (23001 on 18, 23503 on 16). **Use PostgreSQL 16 or later.** The schema itself needs 15+
-(`security_invoker` views). PostgreSQL 17, the version the brief names, is covered by CI: every push and pull request builds,
-seeds and runs every SQL suite and all Java tests on a `postgres:17` container (`.github/workflows/ci.yml`).
+**Supported baseline: PostgreSQL 17**, the version the brief names. CI builds, seeds and runs every SQL suite and all Java tests
+on a `postgres:17` container for every push and pull request (`.github/workflows/ci.yml`).
+
+Also verified, with limits:
+
+- **PostgreSQL 18.7** (local): build, seed, every SQL suite and all Java tests, in the saved logs in `db/tests/results/`. Those logs
+  predate the 2026-12-12 review fixes (section 11), which so far have been run by CI on 17 only.
+- **PostgreSQL 16.15**: schema, seed and SQL suites only, no Java tests (`presubmission_*` logs, also before the review fixes).
+  The RESTRICT tests accept either error code (23001 on 18, 23503 on 16).
+
+The schema itself needs 15+ (`security_invoker` views). Versions other than 17 are not part of the supported baseline.
 
 ## 4. Project structure
 
@@ -114,7 +123,7 @@ only the access it needs.
 
 ## 5. Prerequisites
 
-- **PostgreSQL 16 or later** (tested on 18.7 and 16.15) with `psql` on your PATH. On Windows, `psql` is in
+- **PostgreSQL 17** (the supported baseline; 18.7 also verified, 16.15 for SQL only, see section 3) with `psql` on your PATH. On Windows, `psql` is in
   `C:\Program Files\PostgreSQL\<version>\bin`. Setup needs a superuser such as `postgres`.
 - **Java 21 or later** and **Maven**, for the Java layer.
 - **Windows PowerShell**, only for the automated test runners. The `psql` and `mvn` commands below also work in any shell.
@@ -258,8 +267,8 @@ be forgotten is anonymised, not deleted, because their bookings must still count
 
 Each demo run permanently leaves one anonymised member and one cancelled session on the TEST FIXTURE class type, a year ahead, plus their
 audit rows. The second session it creates is genuinely deleted; only its audit rows remain. No seeded business row is changed.
-A long-used `akoma` can also hold rows added after the seed by earlier development runs. The read-only check A1 lists them; at the last
-run (`verification_2026-12-12_0710.txt`) these were 32 members, 14 sessions and 10 bookings. A fresh build has none of them.
+A long-used `akoma` can also hold rows added after the seed by earlier development runs. The read-only check A1 lists them (the counts
+from the latest run are in [`docs/TESTING.md`](docs/TESTING.md) §9). A fresh build has none of them.
 Design: [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md).
 
 ## 9. Testing
@@ -276,8 +285,10 @@ The runners only ever create and drop `akoma_verify`. They never change `akoma`.
 `db/tests/results/`.
 
 **Where the evidence is.** Summary: [`docs/TESTING.md`](docs/TESTING.md). Full record: [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md), which covers 52 requirements, each with a status
-(PASS / FAIL / BLOCKED / NOT TESTED / NEEDS REVIEW) and the log that proves it. All 52 now PASS: VR-52 (merge into `main`) was
-completed with pull requests #1–#5. The report also covers the five defects found in Phase 9 and how each was fixed and retested. The
+(PASS / FAIL / BLOCKED / NOT TESTED / NEEDS REVIEW) and the log that proves it. All 52 PASS in the saved local logs (PostgreSQL 18.7);
+VR-52 (merge into `main`) was first closed with pull requests #1–#5. Later work was merged afterwards (pull requests #6–#8, then the
+2026-12-12 review fixes). Those review fixes are **CI-verified only** (PostgreSQL 17): they have no saved local log yet, so the
+52 PASS results do not cover them. The report also covers the five defects found in Phase 9 and how each was fixed and retested. The
 pre-submission fixes (D-01 to D-14) are listed in [`docs/TESTING.md`](docs/TESTING.md) §9, and the consistency-audit fixes (C-01 to C-19) in §10.
 
 **On Linux, macOS or Git Bash** (no PowerShell): `PGUSER=postgres bash db/tests/system/run_presubmission.sh` builds, seeds and runs every
@@ -316,8 +327,11 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 
 **Not implemented**
 
-- **Rooms are optional.** The CSVs have no room, so the 21 migrated sessions have none, and a new in-person session may leave it
-  empty. A session with no room cannot clash with anything. Once the studio records rooms, the database refuses a double-booked room.
+- **Rooms are optional, so the "no double-booked room" rule is conditional.** The CSVs have no room, so the 21 migrated sessions
+  have none, and a new in-person session may leave it empty. The database refuses two overlapping scheduled sessions in the **same
+  recorded room**. A session with no room is not checked against any room, so two roomless in-person sessions at the same time, with
+  different trainers, are accepted. The rule protects the studio only for sessions where it records the room. Making the room
+  mandatory for new in-person sessions would be a business-rule change (AMB-01) and has not been made.
 - **The audit trusts the application to name the right person.** The database records *who* changed a row from
   `akoma.set_actor_staff(id)`. The application cannot create or promote staff (D-03), but it can name any active staff member. Tying
   the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. See
@@ -375,4 +389,4 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 | Testing summary: scope, status, defects | [`docs/TESTING.md`](docs/TESTING.md) |
 | Verification and testing evidence (full record) | [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md) |
 | Internal codes (AMB-, D-, C-, DEF-, AK0xx ...) in plain words | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) |
-| Earlier phases | [`REQUIREMENTS.md`](docs/process/REQUIREMENTS.md), [`RECONNAISSANCE.md`](docs/process/RECONNAISSANCE.md), [`BASELINE_INVESTIGATION.md`](docs/process/BASELINE_INVESTIGATION.md), [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](docs/process/ROOT_CAUSE_AND_BUSINESS_RULES.md) |
+| Earlier phases (all phase reports: [`docs/process/`](docs/process)) | [`REQUIREMENTS.md`](docs/process/REQUIREMENTS.md), [`RECONNAISSANCE.md`](docs/process/RECONNAISSANCE.md), [`BASELINE_INVESTIGATION.md`](docs/process/BASELINE_INVESTIGATION.md), [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](docs/process/ROOT_CAUSE_AND_BUSINESS_RULES.md) |
