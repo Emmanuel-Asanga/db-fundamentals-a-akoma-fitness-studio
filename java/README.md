@@ -66,7 +66,7 @@ and `SELECT class_type_id, name FROM akoma.class_type;`.
 ## 3. Run
 
 ```powershell
-mvn -q compile exec:java -Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck   # 1. can Java connect?
+mvn -q compile exec:java "-Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck"   # 1. can Java connect?
 mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"   # 2. the 58 DAO and transaction tests
 mvn -q compile exec:java                                                           # 3. the CRUD demo
 ```

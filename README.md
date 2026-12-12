@@ -197,7 +197,7 @@ An environment variable with the same name overrides `.env`.
 **6. Build and check the connection**
 
 ```powershell
-mvn -q compile exec:java -Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck
+mvn -q compile exec:java "-Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck"
 ```
 
 Expected output ends with `RESULT: CONNECTION OK` and also shows `Can DELETE booking: false` (bookings are history and are never deleted).
@@ -357,7 +357,8 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 - The grading-review fixes of 2026-12-12 (rooms, plan to book, no overlapping bookings, member delete, Q2 rule) came after the last
   saved PowerShell regression log in `db/tests/results/`. Their tests are `db/tests/system/12_review_fixes_tests.sql` and Java M18–M21;
   the evidence for them is the CI run on PostgreSQL 17, not those older logs.
-- Setting up from a fresh clone by following this README, end to end.
+- Setting up on a clean machine. Sections 6–9 were followed from a fresh clone on this machine, with throw-away database names
+  (`docs/TESTING.md` §11); a machine without the tools already installed was not tried.
 - Load at realistic volumes. Query plans at volume exist (`19_index_checks.sql`; the five business queries at about 175,000 bookings in
   `20_business_query_plans.sql`, `docs/TESTING.md` §11), but there is no load test with concurrent users.
 - Lock and statement timeouts outside the Java layer. Java connections give up a lock wait after 5 s (`lock_timeout`, 55P03) and

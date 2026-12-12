@@ -215,8 +215,8 @@ failing test pass. Each change is commented in its file (`process/VERIFICATION_R
 | OBS-22 | **Fixed for trainers (2026-12-12).** A two-connection test (`13_trainer_deactivation_race.sh`) showed that deactivating a trainer and creating a session for them could both commit, in either order. Migration 009 adds advisory locks; the test now passes in both orders (§11). **Fixed for rooms (2026-12-12)**: the same race, reproduced by `14_room_deactivation_race.sh` (both orders failed), is fixed by migration 010 the same way | Not raced: one transaction deactivating a trainer and a room together against a session using both; possible deadlock error (40P01), rule kept |
 
 **Not tested, or only partly** (§12.2):
-- **Setting up from a fresh clone on a new machine, end to end.** VR-46 covers the settings template, not a full walk-through of the
-  README.
+- **Setting up on a new machine.** README sections 6–9 were followed from a fresh clone on 2026-12-12 (§11), but on this machine,
+  with its tools already installed, and with throw-away names in place of `akoma` and `akoma_java`. A clean machine was not tried.
 - **Volume and performance.** The suites run on the seed plus test rows (about 100 bookings). Query plans at volume exist for the
   access patterns (`19_index_checks.sql`, 20,000 bookings) and for the five business queries (`20_business_query_plans.sql`, about
   175,000 bookings, §11). Neither is a load test: no concurrent users, single runs, warm cache.
@@ -369,3 +369,14 @@ build gave the same plans and buffer counts).
 booking and audit look-ups in a dispute (`19_index_checks.sql`). No index was added. Each run leaves dead rows behind until vacuum:
 on a database that had already run the script four times, the planner switched Q1 and Q2 to the `ix_booking_session_status` index
 (9 and 17 ms). That is why the saved evidence is a first run on a fresh build.
+
+**Fresh-clone walk-through (2026-12-12).** README sections 6–9 were followed in order from a fresh clone of `fix/evaluation-hygiene`
+(at `f681682`), in Windows PowerShell 5.1 with PostgreSQL 18.7, by a script that logs every command and its output: `db/tests/results/fresh_clone_2026-12-12_1518.txt`.
+Deviations, each recorded in the log: cloned from the local repository (the branch was not pushed yet); database `akoma_fc` and login
+`akoma_java_fc` instead of `akoma` and `akoma_java`, which already exist on this server; the password set with `ALTER ROLE` instead of
+the interactive `\password`; `.env` filled in by the script with the ids the README's own queries return; `psql` added to PATH.
+Result: the build, dry run (rolled back, 0 bookings), seed (C1–C12 PASS), login, `.env` (ignored by git), business queries (20 / 3 /
+3 / 10 / 1 rows), the demo, the 58 Phase 8 tests and `run_activity6.ps1` (100 / 100) all worked as written. **One defect found:**
+step 6, `mvn -q compile exec:java -Dexec.mainClass=...`, fails in PowerShell, which splits the unquoted argument at the dot. README
+§6 and `java/README.md` §3 now quote it; the corrected command was re-run in the same clone (`RESULT: CONNECTION OK`). The log also
+records that the script first mis-typed the §8 command; §8 as written was re-run and passed.
