@@ -27,6 +27,9 @@
 #   013 (legacy names/e-mails blanked) follows 012; in step 6 the legacy copy
 #   is first reloaded from data/*.csv (as a database seeded before 013 holds
 #   it), then 013 must blank it and a second run must change nothing
+#   014 (rooms required, staff own login) must be refused while the legacy
+#   copy still holds names (before 013), then follows 013, changes no
+#   existing session, and is refused on a second run
 # Only akoma_verify, akoma_ps_tpl and akoma_ps_head are created and dropped.
 # Usage (repository root):  PGUSER=postgres bash db/tests/system/run_presubmission.sh
 # Output: db/tests/results/presubmission_<timestamp>.txt
@@ -108,6 +111,7 @@ if [ -f db/dev_changes/007_consistency_fixes.sql ] && git cat-file -e "$REF:db/s
   [ -f db/dev_changes/011_anonymise_erases_notes.sql ] && step "5 Then apply db/dev_changes/011_anonymise_erases_notes.sql" akoma_ps_head -q -f db/dev_changes/011_anonymise_erases_notes.sql
   [ -f db/dev_changes/012_audit_session_login.sql ] && step "5 Then apply db/dev_changes/012_audit_session_login.sql" akoma_ps_head -q -f db/dev_changes/012_audit_session_login.sql
   [ -f db/dev_changes/013_redact_legacy_names_emails.sql ] && step "5 Then apply db/dev_changes/013_redact_legacy_names_emails.sql" akoma_ps_head -q -f db/dev_changes/013_redact_legacy_names_emails.sql
+  [ -f db/dev_changes/014_rooms_required_staff_login.sql ] && step "5 Then apply db/dev_changes/014_rooms_required_staff_login.sql" akoma_ps_head -q -f db/dev_changes/014_rooms_required_staff_login.sql
   fresh
   d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')
   n=$(grep -c . <<<"$d"); say "5 Fingerprint migrated vs fresh build: $n difference(s) $([ "$n" -eq 0 ] && echo PASS || echo FAIL)"; [ -n "$d" ] && say "$d"
@@ -171,11 +175,23 @@ if [ -f db/dev_changes/008_review_fixes.sql ] && git cat-file -e "$REF8:db/schem
        -c "\copy legacy.plan_changes FROM 'data/plan_changes.csv' WITH (FORMAT csv, HEADER true)" \
        -c "UPDATE legacy.class_bookings SET member_notes = NULL, member_phone = NULL" >/dev/null 2>&1
     say "6 Legacy copy before 013 (rows with name/e-mail, plan-change e-mails, rows, plan-change rows): $($P -d akoma_ps_head -At -c "$lg" 2>&1)"
+    if [ -f db/dev_changes/014_rooms_required_staff_login.sql ]; then
+      if $P -d akoma_ps_head -q -f db/dev_changes/014_rooms_required_staff_login.sql >/dev/null 2>&1; then say "6 014 before 013 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 014 before 013 -> refused as designed (PASS)"; fi
+    fi
     step "6 Then apply db/dev_changes/013_redact_legacy_names_emails.sql" akoma_ps_head -q -f db/dev_changes/013_redact_legacy_names_emails.sql
     r=$($P -d akoma_ps_head -At -c "$lg" 2>&1)
     if [ "$r" = "0 0 95 3" ]; then say "6 Legacy copy after 013: $r -> no names or e-mails, rows kept (PASS)"; else say "6 Legacy copy after 013: '$r' (expected '0 0 95 3') FAIL"; FAILS=$((FAILS+1)); fi
     o=$($P -d akoma_ps_head -v ON_ERROR_STOP=1 -f db/dev_changes/013_redact_legacy_names_emails.sql 2>&1)
     if [ $? -eq 0 ] && [ "$(grep -c '^UPDATE 0$' <<<"$o")" -eq 2 ]; then say "6 Second run of 013 -> 0 rows changed, as designed (PASS)"; else say "6 Second run of 013 -> FAIL: $o"; FAILS=$((FAILS+1)); fi
+  fi
+  if [ -f db/dev_changes/014_rooms_required_staff_login.sql ]; then
+    # 014 invents no room: the sessions that had none keep none, and nothing else changes
+    rq="SELECT count(*) FILTER (WHERE room_id IS NULL) || ' ' || count(*) || ' ' || md5(string_agg(session_id || ':' || coalesce(room_id::text, '-') || ':' || delivery_mode || ':' || status, ',' ORDER BY session_id)) FROM akoma.class_session"
+    r0=$($P -d akoma_ps_head -At -c "$rq" 2>&1)
+    step "6 Then apply db/dev_changes/014_rooms_required_staff_login.sql" akoma_ps_head -q -f db/dev_changes/014_rooms_required_staff_login.sql
+    if $P -d akoma_ps_head -q -f db/dev_changes/014_rooms_required_staff_login.sql >/dev/null 2>&1; then say "6 Second run of 014 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 Second run of 014 -> refused as designed (PASS)"; fi
+    r1=$($P -d akoma_ps_head -At -c "$rq" 2>&1)
+    if [ "$r0" = "$r1" ] && [ "${r0%% *}" -gt 0 ] 2>/dev/null; then say "6 Sessions after 014: ${r0%% *} without a room kept, none changed (PASS)"; else say "6 Sessions after 014: before '$r0', after '$r1' FAIL"; FAILS=$((FAILS+1)); fi
   fi
   fresh
   d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')

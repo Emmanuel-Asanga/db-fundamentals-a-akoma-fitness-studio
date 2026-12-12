@@ -7,6 +7,7 @@
 -- Helper: expect(label, sql, sqlstate) runs sql and requires that error.
 -- =====================================================================
 \set ON_ERROR_STOP 1
+\ir ../_room_helper.sql
 BEGIN;
 
 CREATE FUNCTION pg_temp.expect(p_label text, p_sql text, p_state text)
@@ -49,8 +50,8 @@ BEGIN
     INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (v_m, v_plan, current_date, v_desk);
     -- 2026-12-12 (PLN-09, AK012): v_m2 is used by booking probes that expect a CHECK error, so it needs a plan too
     INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (v_m2, v_plan, current_date, v_desk);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, v_tr, now() + interval '1 day', now() + interval '1 day 45 minutes', 10, 'in_person', v_desk) RETURNING session_id INTO v_s;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, v_tr, now() + interval '1 day', now() + interval '1 day 45 minutes', 10, 'in_person', v_desk, pg_temp.room()) RETURNING session_id INTO v_s;
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id)
     VALUES (v_type, v_tr2, now() + interval '1 day', now() + interval '1 day 45 minutes', 40, 'virtual', 'https://meet.example.com/barre', v_desk);
     INSERT INTO akoma.booking (member_id, session_id, booked_by_member_id) VALUES (v_m, v_s, v_m) RETURNING booking_id INTO v_bk;
@@ -77,12 +78,12 @@ BEGIN
     PERFORM pg_temp.expect('K16 zero-length period',        format('INSERT INTO akoma.membership_period (member_id, plan_id, start_date, end_date, recorded_by_staff_id) VALUES (%s, %s, current_date, current_date, %s)', v_m2, v_plan, v_desk), '23514');
     PERFORM pg_temp.expect('K17 class type name ignoring case', $q$INSERT INTO akoma.class_type (name) VALUES ('v barre')$q$, '23505');
     PERFORM pg_temp.expect('K18 virtual without join details', format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id) VALUES (%s, %s, now() + interval '5 days', now() + interval '5 days 1 hour', 10, 'virtual', %s)$q$, v_type, v_tr, v_desk), '23514');
-    PERFORM pg_temp.expect('K19 in person with join details',  format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id) VALUES (%s, %s, now() + interval '5 days', now() + interval '5 days 1 hour', 10, 'in_person', 'x', %s)$q$, v_type, v_tr, v_desk), '23514');
+    PERFORM pg_temp.expect('K19 in person with join details',  format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id, room_id) VALUES (%s, %s, now() + interval '5 days', now() + interval '5 days 1 hour', 10, 'in_person', 'x', %s, pg_temp.room())$q$, v_type, v_tr, v_desk), '23514');
     PERFORM pg_temp.expect('K20 delivery mode missing',        format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, created_by_staff_id) VALUES (%s, %s, now() + interval '5 days', now() + interval '5 days 1 hour', 10, %s)$q$, v_type, v_tr, v_desk), '23502');
     PERFORM pg_temp.expect('K21 trainer double-booked across modes', format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id) VALUES (%s, %s, now() + interval '1 day 15 minutes', now() + interval '1 day 1 hour', 10, 'virtual', 'https://x', %s)$q$, v_type, v_tr, v_desk), '23P01');
-    PERFORM pg_temp.expect('K22 session ends before start',    format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id) VALUES (%s, %s, now() + interval '6 days', now() + interval '5 days', 10, 'in_person', %s)$q$, v_type, v_tr, v_desk), '23514');
-    PERFORM pg_temp.expect('K23 capacity zero',                format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id) VALUES (%s, %s, now() + interval '6 days', now() + interval '6 days 1 hour', 0, 'in_person', %s)$q$, v_type, v_tr, v_desk), '23514');
-    PERFORM pg_temp.expect('K24 session led by non-trainer',   format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id) VALUES (%s, %s, now() + interval '6 days', now() + interval '6 days 1 hour', 10, 'in_person', %s)$q$, v_type, v_desk, v_desk), '23503');
+    PERFORM pg_temp.expect('K22 session ends before start',    format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id) VALUES (%s, %s, now() + interval '6 days', now() + interval '5 days', 10, 'in_person', %s, pg_temp.room())$q$, v_type, v_tr, v_desk), '23514');
+    PERFORM pg_temp.expect('K23 capacity zero',                format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id) VALUES (%s, %s, now() + interval '6 days', now() + interval '6 days 1 hour', 0, 'in_person', %s, pg_temp.room())$q$, v_type, v_tr, v_desk), '23514');
+    PERFORM pg_temp.expect('K24 session led by non-trainer',   format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id) VALUES (%s, %s, now() + interval '6 days', now() + interval '6 days 1 hour', 10, 'in_person', %s, pg_temp.room())$q$, v_type, v_desk, v_desk), '23503');
     PERFORM pg_temp.expect('K25 session cancelled without who', format($q$UPDATE akoma.class_session SET status = 'cancelled' WHERE session_id = %s$q$, v_s), '23514');
     PERFORM pg_temp.expect('K26 booking without booker',       format('INSERT INTO akoma.booking (member_id, session_id) VALUES (%s, %s)', v_m2, v_s), '23514');
     PERFORM pg_temp.expect('K27 member books for someone else', format('INSERT INTO akoma.booking (member_id, session_id, booked_by_member_id) VALUES (%s, %s, %s)', v_m2, v_s, v_m), '23514');

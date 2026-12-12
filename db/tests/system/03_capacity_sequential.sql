@@ -39,24 +39,24 @@ BEGIN
         VALUES (v, (SELECT plan_id FROM akoma.membership_plan WHERE plan_code = 'PAY_AS_YOU_GO'), current_date, pg_temp.id('mgr'));
     END LOOP;
     -- sA capacity 3 · sB capacity 2 · sC cancelled · sD already started · sE starts in 8 seconds · sF open, capacity 5
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('type'), pg_temp.id('t1'), now() + interval '7 days', now() + interval '7 days 1 hour', 3, 'in_person', pg_temp.id('mgr')) RETURNING session_id INTO v;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('type'), pg_temp.id('t1'), now() + interval '7 days', now() + interval '7 days 1 hour', 3, 'in_person', pg_temp.id('mgr'), pg_temp.room()) RETURNING session_id INTO v;
     PERFORM pg_temp.set_id('sA', v);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('type'), pg_temp.id('t1'), now() + interval '8 days', now() + interval '8 days 1 hour', 2, 'in_person', pg_temp.id('mgr')) RETURNING session_id INTO v;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('type'), pg_temp.id('t1'), now() + interval '8 days', now() + interval '8 days 1 hour', 2, 'in_person', pg_temp.id('mgr'), pg_temp.room()) RETURNING session_id INTO v;
     PERFORM pg_temp.set_id('sB', v);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('type'), pg_temp.id('t1'), now() + interval '9 days', now() + interval '9 days 1 hour', 5, 'in_person', pg_temp.id('mgr')) RETURNING session_id INTO v;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('type'), pg_temp.id('t1'), now() + interval '9 days', now() + interval '9 days 1 hour', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room()) RETURNING session_id INTO v;
     PERFORM pg_temp.set_id('sC', v);
     UPDATE akoma.class_session SET status = 'cancelled', cancelled_at = now(), cancelled_by_staff_id = pg_temp.id('mgr') WHERE session_id = v;
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('type'), pg_temp.id('t2'), now() - interval '30 minutes', now() + interval '30 minutes', 5, 'in_person', pg_temp.id('mgr')) RETURNING session_id INTO v;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('type'), pg_temp.id('t2'), now() - interval '30 minutes', now() + interval '30 minutes', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room()) RETURNING session_id INTO v;
     PERFORM pg_temp.set_id('sD', v);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('type'), pg_temp.id('t1'), clock_timestamp() + interval '8 seconds', clock_timestamp() + interval '1 hour', 5, 'in_person', pg_temp.id('mgr')) RETURNING session_id INTO v;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('type'), pg_temp.id('t1'), clock_timestamp() + interval '8 seconds', clock_timestamp() + interval '1 hour', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room()) RETURNING session_id INTO v;
     PERFORM pg_temp.set_id('sE', v);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('type'), pg_temp.id('t1'), now() + interval '10 days', now() + interval '10 days 1 hour', 5, 'in_person', pg_temp.id('mgr')) RETURNING session_id INTO v;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('type'), pg_temp.id('t1'), now() + interval '10 days', now() + interval '10 days 1 hour', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room()) RETURNING session_id INTO v;
     PERFORM pg_temp.set_id('sF', v);   -- open session for the isolation-level tests
 END $$;
 

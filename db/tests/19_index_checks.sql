@@ -22,18 +22,23 @@ SELECT 'IDX trainer ' || g, 'general' FROM generate_series(1, 20) g;
 INSERT INTO akoma.trainer (trainer_id)
 SELECT staff_id FROM akoma.staff WHERE full_name LIKE 'IDX trainer %';
 INSERT INTO akoma.class_type (name) VALUES ('IDX class');
+INSERT INTO akoma.room (name)   -- one room per trainer: an in-person session must name one (AK014)
+SELECT 'IDX room ' || g FROM generate_series(1, 20) g;
 INSERT INTO akoma.membership_plan (plan_code, plan_name, billing_unit) VALUES ('IDX_PLAN', 'IDX plan', 'per month');
 
--- 2,000 sessions: blocks of 20 at the same time, one per trainer, blocks 2 h apart (no trainer overlap)
+-- 2,000 sessions: blocks of 20 at the same time, one per trainer and room, blocks 2 h apart (no overlap)
 WITH t AS (SELECT staff_id, row_number() OVER (ORDER BY staff_id) - 1 AS n
-           FROM akoma.staff WHERE full_name LIKE 'IDX trainer %')
-INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+           FROM akoma.staff WHERE full_name LIKE 'IDX trainer %'),
+     r AS (SELECT room_id, row_number() OVER (ORDER BY room_id) - 1 AS n
+           FROM akoma.room WHERE name LIKE 'IDX room %')
+INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
 SELECT ct.class_type_id, t.staff_id,
        date_trunc('hour', now()) + interval '1 day' + (g / 20) * interval '2 hours',
        date_trunc('hour', now()) + interval '1 day' + (g / 20) * interval '2 hours' + interval '1 hour',
-       30, 'in_person', t.staff_id
+       30, 'in_person', t.staff_id, r.room_id
 FROM   generate_series(0, 1999) g
 JOIN   t ON t.n = g % 20
+JOIN   r ON r.n = t.n
 CROSS  JOIN akoma.class_type ct WHERE ct.name = 'IDX class';
 
 INSERT INTO akoma.member (full_name, email)

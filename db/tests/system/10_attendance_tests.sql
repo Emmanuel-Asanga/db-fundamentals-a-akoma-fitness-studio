@@ -44,19 +44,19 @@ BEGIN
     END LOOP;
 
     -- s_now: starts in 3 seconds (the script then waits), FULL: capacity 4, 4 bookings
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, pg_temp.id('tr'), clock_timestamp() + interval '3 seconds', clock_timestamp() + interval '1 hour', 4, 'in_person', pg_temp.id('mgr'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, pg_temp.id('tr'), clock_timestamp() + interval '3 seconds', clock_timestamp() + interval '1 hour', 4, 'in_person', pg_temp.id('mgr'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('s_now', v);
     -- s_soon: starts in 29 minutes (check-in window already open); s_later: in 2 hours (not open)
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id)
     VALUES (v_type, pg_temp.id('tr2'), now() + interval '29 minutes', now() + interval '89 minutes', 6, 'virtual', 'https://meet.example/p9a', pg_temp.id('mgr'))
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('s_soon', v);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, pg_temp.id('tr'), now() + interval '2 hours', now() + interval '3 hours', 6, 'in_person', pg_temp.id('mgr'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, pg_temp.id('tr'), now() + interval '2 hours', now() + interval '3 hours', 6, 'in_person', pg_temp.id('mgr'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('s_later', v);
     -- s_cx: a future session the studio cancels
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, pg_temp.id('tr'), now() + interval '5 hours', now() + interval '6 hours', 6, 'in_person', pg_temp.id('mgr'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, pg_temp.id('tr'), now() + interval '5 hours', now() + interval '6 hours', 6, 'in_person', pg_temp.id('mgr'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('s_cx', v);
 
     INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (pg_temp.id('m1'), pg_temp.id('s_now'), pg_temp.id('desk')) RETURNING booking_id INTO v; PERFORM pg_temp.set_id('b1', v);
@@ -73,8 +73,8 @@ BEGIN
 
     -- s_past: a class that ended 2 hours ago, recorded by the legacy import (administrator)
     PERFORM akoma.set_actor_staff(pg_temp.id('sys'));
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, pg_temp.id('tr2'), now() - interval '3 hours', now() - interval '2 hours', 6, 'in_person', pg_temp.id('sys'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, pg_temp.id('tr2'), now() - interval '3 hours', now() - interval '2 hours', 6, 'in_person', pg_temp.id('sys'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('s_past', v);
     INSERT INTO akoma.booking (member_id, session_id, booked_at, booked_by_staff_id) VALUES (pg_temp.id('m1'), pg_temp.id('s_past'), now() - interval '1 day', pg_temp.id('sys')) RETURNING booking_id INTO v; PERFORM pg_temp.set_id('b7', v);
     INSERT INTO akoma.booking (member_id, session_id, booked_at, booked_by_staff_id) VALUES (pg_temp.id('m8'), pg_temp.id('s_past'), now() - interval '1 day', pg_temp.id('sys')) RETURNING booking_id INTO v; PERFORM pg_temp.set_id('b11', v);

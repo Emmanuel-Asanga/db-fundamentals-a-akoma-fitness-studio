@@ -32,8 +32,8 @@ BEGIN
     PERFORM pg_temp.set_id('yoga', (SELECT class_type_id FROM akoma.class_type WHERE name = 'Yoga'));
     -- a future session created by the front desk
     PERFORM akoma.set_actor_staff(pg_temp.id('desk'));
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('yoga'), pg_temp.id('comfort'), now() + interval '30 days', now() + interval '30 days 1 hour', 6, 'in_person', pg_temp.id('desk'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('comfort'), now() + interval '30 days', now() + interval '30 days 1 hour', 6, 'in_person', pg_temp.id('desk'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('future', v);
 END $$;
 

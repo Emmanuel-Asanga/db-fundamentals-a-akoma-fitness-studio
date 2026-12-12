@@ -19,6 +19,7 @@
 --                         another tries to book
 -- =====================================================================
 \set ON_ERROR_STOP 1
+\ir ../_room_helper.sql
 DO $$ BEGIN
     IF current_database() <> 'akoma_verify' THEN
         RAISE EXCEPTION 'Refusing to run in database "%"', current_database();
@@ -83,8 +84,8 @@ BEGIN
 
     FOR sc IN SELECT * FROM p9cc.scenario ORDER BY test_id LOOP
         d := d + 1;
-        INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-        VALUES (v_type, v_tr, now() + make_interval(days => d), now() + make_interval(days => d, hours => 1), sc.capacity, 'in_person', v_mgr)
+        INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+        VALUES (v_type, v_tr, now() + make_interval(days => d), now() + make_interval(days => d, hours => 1), sc.capacity, 'in_person', v_mgr, pg_temp.room())
         RETURNING session_id INTO v;
         UPDATE p9cc.scenario SET session_id = v, staff_id = v_mgr WHERE test_id = sc.test_id;
         -- pre-booked places

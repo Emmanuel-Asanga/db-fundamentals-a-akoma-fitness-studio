@@ -13,8 +13,16 @@ CREATE TABLE akoma.staff (
     role        text        NOT NULL,
     is_active   boolean     NOT NULL DEFAULT true,
     created_at  timestamptz NOT NULL DEFAULT now(),
+    -- The staff member's OWN database login, if they have one (evaluation,
+    -- 2026-12-12, D-03). A session connected with it may act only as this
+    -- staff member (akoma.set_actor_staff). Set by an administrator; the
+    -- shared application login is nobody's own login. Last column, so a
+    -- database migrated by db/dev_changes/014 has the same column order.
+    db_login    text,
 
     CONSTRAINT pk_staff PRIMARY KEY (staff_id),
+    CONSTRAINT uq_staff_db_login UNIQUE (db_login),
+    CONSTRAINT ck_staff_db_login_format CHECK (db_login ~ '^[a-z_][a-z0-9_]{0,62}$'),
     CONSTRAINT ck_staff_full_name_not_blank CHECK (btrim(full_name) <> ''),
     CONSTRAINT ck_staff_full_name_length    CHECK (char_length(full_name) <= 200),   -- E-06 decision (as member)
     -- "trainer" is deliberately NOT a role: being a trainer means having a
@@ -33,5 +41,6 @@ CREATE UNIQUE INDEX uq_staff_single_system_row
 COMMENT ON TABLE  akoma.staff IS 'People who work for the studio, plus one system identity for legacy imports.';
 COMMENT ON COLUMN akoma.staff.role IS 'Access role: owner | manager | front_desk | general (no office access) | system. Teaching is recorded in akoma.trainer, not here.';
 COMMENT ON COLUMN akoma.staff.is_active IS 'False when the person has left. Staff are deactivated, never deleted.';
+COMMENT ON COLUMN akoma.staff.db_login IS 'The staff member''s own database login (optional). A session with this login may act only as this staff member.';
 
 COMMIT;

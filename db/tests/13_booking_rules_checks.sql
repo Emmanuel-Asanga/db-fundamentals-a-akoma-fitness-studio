@@ -4,6 +4,7 @@
 -- race for the last place is tested separately (13_concurrency_*.sql).
 -- Sessions are placed relative to now() so the test stays valid any day.
 -- =====================================================================
+\ir _room_helper.sql
 BEGIN;
 
 DO $$
@@ -30,16 +31,16 @@ BEGIN
     -- v_future: tomorrow, capacity 2      v_roomy: in 3 days, capacity 5 (trainer 2)
     -- v_started: began 30 min ago          v_cancelled: cancelled by the studio
     -- v_past: 20 days ago, capacity 1 (for the legacy import)
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, v_tr, now() + interval '1 day', now() + interval '1 day 1 hour', 2, 'in_person', v_desk) RETURNING session_id INTO v_future;
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, v_tr2, now() + interval '3 days', now() + interval '3 days 1 hour', 5, 'in_person', v_desk) RETURNING session_id INTO v_roomy;
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, v_tr, now() - interval '30 minutes', now() + interval '30 minutes', 8, 'in_person', v_desk) RETURNING session_id INTO v_started;
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, status, cancelled_at, cancelled_by_staff_id)
-    VALUES (v_type, v_tr, now() + interval '2 days', now() + interval '2 days 1 hour', 8, 'in_person', v_desk, 'cancelled', now(), v_desk) RETURNING session_id INTO v_cancelled;
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, v_tr, now() - interval '20 days', now() - interval '20 days' + interval '1 hour', 1, 'in_person', v_desk) RETURNING session_id INTO v_past;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, v_tr, now() + interval '1 day', now() + interval '1 day 1 hour', 2, 'in_person', v_desk, pg_temp.room()) RETURNING session_id INTO v_future;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, v_tr2, now() + interval '3 days', now() + interval '3 days 1 hour', 5, 'in_person', v_desk, pg_temp.room()) RETURNING session_id INTO v_roomy;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, v_tr, now() - interval '30 minutes', now() + interval '30 minutes', 8, 'in_person', v_desk, pg_temp.room()) RETURNING session_id INTO v_started;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, status, cancelled_at, cancelled_by_staff_id, room_id)
+    VALUES (v_type, v_tr, now() + interval '2 days', now() + interval '2 days 1 hour', 8, 'in_person', v_desk, 'cancelled', now(), v_desk, pg_temp.room()) RETURNING session_id INTO v_cancelled;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, v_tr, now() - interval '20 days', now() - interval '20 days' + interval '1 hour', 1, 'in_person', v_desk, pg_temp.room()) RETURNING session_id INTO v_past;
 
     INSERT INTO akoma.member (full_name, email) VALUES ('Test A', 'test.a@example.com') RETURNING member_id INTO v_a;
     INSERT INTO akoma.member (full_name, email) VALUES ('Test B', 'test.b@example.com') RETURNING member_id INTO v_b;

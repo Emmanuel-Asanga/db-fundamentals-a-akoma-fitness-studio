@@ -4,7 +4,8 @@
 -- MODEL.md section 17):
 --
 --   RM-*   rooms: a room is never booked twice; only in-person sessions
---          have a room; inactive rooms; history (AMB-01)
+--          have a room; a new in-person session must name one (AK014);
+--          inactive rooms; history (AMB-01)
 --   BR-*   booking rules: a plan is needed on the booking day (PLN-09,
 --          AK012); a member never holds two overlapping classes, also
 --          after a reschedule (AMB-46, AK013); legacy import exempt
@@ -44,10 +45,10 @@ BEGIN
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
     VALUES (pg_temp.id('yoga'), pg_temp.id('comfort'), t0, t0 + interval '1 hour', 8, 'in_person', pg_temp.id('desk'), pg_temp.id('roomA'))
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('sA', v);
-    -- a second future session, no room yet (Priscilla, same time; Daniel stays free for RM-a..d)
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('yoga'), pg_temp.id('priscilla'), t0, t0 + interval '1 hour', 8, 'in_person', pg_temp.id('desk'))
-    RETURNING session_id INTO v; PERFORM pg_temp.set_id('sNoRoom', v);
+    -- a second future session in a room of its own (Priscilla, same time; Daniel stays free for RM-a..d)
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('priscilla'), t0, t0 + interval '1 hour', 8, 'in_person', pg_temp.id('desk'), pg_temp.room())
+    RETURNING session_id INTO v; PERFORM pg_temp.set_id('sOther', v);
 END $$;
 
 DO $$
@@ -66,20 +67,40 @@ BEGIN
     PERFORM pg_temp.t_ok('RM-c', 'AMB-01 control', 'Same room, back to back (11:00-12:00, half-open ranges)',
         app || ins || format('(%s, %s, %s + interval ''1 hour'', %s + interval ''2 hours'', 8, ''in_person'', NULL, %s, %s)',
             pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('desk'), pg_temp.id('roomA')));
-    PERFORM pg_temp.t_ok('RM-d', 'AMB-01 control', 'Same time, NO room recorded (NULL never conflicts)',
+    PERFORM pg_temp.t_err('RM-d', 'AMB-01 (2026-12-12 evaluation)', 'A new IN-PERSON class with NO room',
         app || ins || format('(%s, %s, %s, %s + interval ''1 hour'', 8, ''in_person'', NULL, %s, NULL)',
+            pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('desk')),
+        'AK014');
+    PERFORM pg_temp.t_ok('RM-d2', 'AMB-01 control', 'A new VIRTUAL class with no room',
+        app || ins || format('(%s, %s, %s + interval ''12 hours'', %s + interval ''13 hours'', 8, ''virtual'', ''https://meet.test/p12d2'', %s, NULL)',
             pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('desk')));
+    PERFORM pg_temp.t_err('RM-d3', 'AMB-01 (2026-12-12 evaluation)', 'Changing a virtual class to IN PERSON without giving it a room',
+        app || ins || format('(%s, %s, %s + interval ''12 hours'', %s + interval ''13 hours'', 8, ''virtual'', ''https://meet.test/p12d3'', %s, NULL); ',
+            pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('desk'))
+            || 'UPDATE akoma.class_session SET delivery_mode = ''in_person'', join_details = NULL WHERE join_details = ''https://meet.test/p12d3''',
+        'AK014');
+    PERFORM pg_temp.t_ok('RM-d4', 'AMB-01 control', 'Changing a virtual class to in person WITH a room',
+        app || ins || format('(%s, %s, %s + interval ''12 hours'', %s + interval ''13 hours'', 8, ''virtual'', ''https://meet.test/p12d4'', %s, NULL); ',
+            pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('desk'))
+            || format('UPDATE akoma.class_session SET delivery_mode = ''in_person'', join_details = NULL, room_id = %s WHERE join_details = ''https://meet.test/p12d4''', pg_temp.id('roomB')));
+    PERFORM pg_temp.t_err('RM-d5', 'AMB-01 (2026-12-12 evaluation)', 'Taking the room away from a scheduled in-person class',
+        app || format('UPDATE akoma.class_session SET room_id = NULL WHERE session_id = %s', pg_temp.id('sOther')),
+        'AK014');
+    PERFORM pg_temp.t_ok('RM-d6', 'AMB-01 control, legacy import', 'Legacy import (admin login, system identity) may still create an in-person class with no room',
+        format('SELECT akoma.set_actor_staff(%1$s); ', pg_temp.id('sys'))
+            || ins || format('(%s, %s, %s + interval ''14 hours'', %s + interval ''15 hours'', 8, ''in_person'', NULL, %s, NULL)',
+            pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('sys')));
     PERFORM pg_temp.t_err('RM-e', 'AMB-01, VIR-04', 'A VIRTUAL class given a room',
         app || ins || format('(%s, %s, %s + interval ''5 hours'', %s + interval ''6 hours'', 8, ''virtual'', ''https://meet.test/p12'', %s, %s)',
             pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('desk'), pg_temp.id('roomB')),
         '23514', 'ck_class_session_room_only_in_person');
     PERFORM pg_temp.t_err('RM-f', 'AMB-01', 'Moving a session INTO a room that is taken at that time (UPDATE room_id)',
-        app || format('UPDATE akoma.class_session SET room_id = %s WHERE session_id = %s', pg_temp.id('roomA'), pg_temp.id('sNoRoom')),
+        app || format('UPDATE akoma.class_session SET room_id = %s WHERE session_id = %s', pg_temp.id('roomA'), pg_temp.id('sOther')),
         '23P01', 'ex_class_session_room_no_overlap');
     PERFORM pg_temp.t_ok('RM-g', 'AMB-01 control', 'Cancelling the class frees its room for another class at that time',
         app || format('UPDATE akoma.class_session SET status = ''cancelled'', cancelled_at = now(), cancelled_by_staff_id = %1$s WHERE session_id = %2$s; '
                       'UPDATE akoma.class_session SET room_id = %3$s WHERE session_id = %4$s',
-                      pg_temp.id('desk'), pg_temp.id('sA'), pg_temp.id('roomA'), pg_temp.id('sNoRoom')));
+                      pg_temp.id('desk'), pg_temp.id('sA'), pg_temp.id('roomA'), pg_temp.id('sOther')));
     PERFORM pg_temp.t_err('RM-h', 'AMB-01', 'A new class in an INACTIVE room',
         app || ins || format('(%s, %s, %s + interval ''8 hours'', %s + interval ''9 hours'', 8, ''in_person'', NULL, %s, %s)',
             pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('desk'), pg_temp.id('roomOld')),
@@ -123,20 +144,20 @@ BEGIN
     PERFORM akoma.set_actor_staff(pg_temp.id('desk'));
     INSERT INTO akoma.staff (full_name, role) VALUES ('P12 Trainer', 'general') RETURNING staff_id INTO v; PERFORM pg_temp.set_id('t12', v);
     INSERT INTO akoma.trainer (trainer_id) VALUES (pg_temp.id('t12'));
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('yoga'), pg_temp.id('comfort'), (d + time '10:00') AT TIME ZONE 'Africa/Accra', (d + time '11:00') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('comfort'), (d + time '10:00') AT TIME ZONE 'Africa/Accra', (d + time '11:00') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('X', v);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('yoga'), pg_temp.id('daniel'), (d + time '10:30') AT TIME ZONE 'Africa/Accra', (d + time '11:30') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('daniel'), (d + time '10:30') AT TIME ZONE 'Africa/Accra', (d + time '11:30') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('Y', v);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('yoga'), pg_temp.id('priscilla'), (d + time '11:00') AT TIME ZONE 'Africa/Accra', (d + time '12:00') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('priscilla'), (d + time '11:00') AT TIME ZONE 'Africa/Accra', (d + time '12:00') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('Z', v);
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id)
     VALUES (pg_temp.id('yoga'), pg_temp.id('t12'), (d + time '10:15') AT TIME ZONE 'Africa/Accra', (d + time '10:45') AT TIME ZONE 'Africa/Accra', 30, 'virtual', 'https://meet.test/p12v', pg_temp.id('desk'))
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('V', v);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('yoga'), pg_temp.id('priscilla'), (d + time '14:00') AT TIME ZONE 'Africa/Accra', (d + time '15:00') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('priscilla'), (d + time '14:00') AT TIME ZONE 'Africa/Accra', (d + time '15:00') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('W', v);
 
     INSERT INTO akoma.member (full_name, email) VALUES ('P12 Plan', 'p12.plan@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('mPlan', v);
