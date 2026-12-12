@@ -316,6 +316,6 @@ run, including the real DELETE of a session created by mistake (S9–S12).
 | L4 | One new connection per transaction (no pool) | Fine for a demo. `ConnectionFactory` is the single place to add a pool |
 | L5 | `findAll()` has no paging | Fine at studio size. Add `LIMIT`/`OFFSET` if the number of members grows |
 | L6 | `Member.toString()` prints the e-mail and phone | Acceptable for fake demo data. A real application should mask them. The audit log already leaves them out |
-| L7 | `anonymise()` cannot remove the member's notes | The Java login has no access to notes, by least privilege. Full erasure is an `akoma_notes_role` action (`DESIGN_RATIONALE.md` §9.4) |
+| L7 | `anonymise()` does not touch the member's notes itself | The Java login has no access to notes, by least privilege. Since 2026-12-12 the database deletes them in the same transaction when the member becomes anonymised (trigger `trg_member_anonymise_erases_notes`, `DESIGN_RATIONALE.md` §9.4) |
 | L8 | The tests need a live, seeded database and the ids in `.env` | Deliberate: they exercise the real triggers and constraints. Testcontainers would remove the dependency at the cost of a framework |
 | L9 | The Java side was run only with the JVM in UTC±0 | The queries were shown to give the same results in any time zone, and J-E03 proves timestamps keep the same instant |

@@ -38,7 +38,7 @@ with its investigation. Each section below links to the relevant part. All resul
 | **BLOCKED** | Could not be executed (for example a missing script or broken tooling). Not counted as PASS or FAIL |
 | **NOT TESTED** | No fresh execution yet |
 | **NEEDS REVIEW** | Executed or inspected, but the outcome needs a decision or action from the owner, not a code fix |
-| **CI-VERIFIED** | Executed and passed only in CI (GitHub Actions, PostgreSQL 17); no saved local log yet. Used for §11 |
+| **CI-VERIFIED** | Executed and passed in CI (GitHub Actions, PostgreSQL 17). Used for §11, which since 2026-12-12 also has a saved local run (§8) |
 
 Within a test log, **REVIEW** marks a probe whose correct answer was an owner decision, and **INFO** marks an observation with no
 pass/fail.
@@ -55,7 +55,7 @@ Over time: 39 PASS and 4 FAIL after the first Phase 9 runs, then 47 PASS after t
 decisions, 51 after the design rationale, and 52 once the work was merged into `main` (VR-52, PRs #4 and #5).
 
 These 52 results come from the saved local logs. They do not cover the 2026-12-12 grading-review fixes (§11), merged after PRs #6–#8:
-those are **CI-VERIFIED** only.
+those are **CI-VERIFIED**, and they also pass in the saved local full regression `db/tests/results/system_attendance_2026-12-12_1522.txt` (§8).
 
 ## 4. Requirements traceability
 
@@ -227,8 +227,9 @@ failing test pass. Each change is commented in its file (`process/VERIFICATION_R
 - PLN-09, "a plan is required to book";
 - "every member has at least one membership period";
 - category-based access to notes;
-- a retention job for notes;
-- removing a member's notes when they are anonymised.
+- a retention job for notes.
+
+(Removing a member's notes when they are anonymised is enforced since 2026-12-12 and tested in §11.)
 
 ## 8. How to re-run the evidence
 
@@ -333,6 +334,8 @@ What changed, in plain words, and the test that covers each change. The decision
 | Existing databases | `db/dev_changes/008_review_fixes.sql` brings a database built before these fixes to the same state as a fresh build | `run_presubmission.sh` step 6: fingerprint against a fresh build, a second run refused, then `12_` on the migrated copy |
 | Trainer race (OBS-22) | Deactivating a trainer and creating a session for them can no longer both commit: whichever comes second waits, then gets AK010. Shared/exclusive advisory locks (key space 2201), so the application stays read-only on trainer and staff | `13_trainer_deactivation_race.sh` (two connections, both orders) in `run_presubmission.sh` steps 2 and 6; `db/dev_changes/009_trainer_race_lock.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 008 and on a second run) |
 | Room race (OBS-22) | Deactivating a room and creating a session in it can no longer both commit: whichever comes second waits, then gets AK010. Advisory locks in key space 2202; sessions with no room take no room lock | `14_room_deactivation_race.sh` (two connections, both orders) in `run_presubmission.sh` steps 2 and 6; `db/dev_changes/010_room_race_lock.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 009 and on a second run) |
+| Erasure (AMB-26, issue 11) | Anonymising a member deletes all their notes in the same transaction, whole correction chains included; each deletion is audited without content; with no actor the anonymisation is refused (AK008) and nothing is deleted | `15_privacy_fixes_tests.sql` ER-a…ER-i in `run_presubmission.sh` steps 2 and 6 and `run_attendance.ps1` part A; `db/dev_changes/011_anonymise_erases_notes.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 010 and on a second run) |
+| Audit login (issue 10) | Every audit row records the database login (`session_login`, default `session_user`) next to the named actor; the application cannot write or change it | `15_privacy_fixes_tests.sql` AL-a…AL-f, same runs; `db/dev_changes/012_audit_session_login.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 011 and on a second run; rows written before it stay NULL) |
 | PostgreSQL 17 | Build, seed, every SQL suite and all Java tests | `.github/workflows/ci.yml` |
 
 Existing suites were updated where the new rules changed what is valid: members who book in a test now get a plan first, and the
@@ -342,7 +345,7 @@ catalogue counts include the new table, foreign key, constraint, index and trigg
 and Java M18–M21 PASS (§8 explains its one step not passed); CI runs them on PostgreSQL 17. To run them locally:
 `PGUSER=postgres bash db/tests/system/run_presubmission.sh`, then `run_attendance.ps1` for the Java tests. To update the real
 `akoma`: `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/dev_changes/008_review_fixes.sql`, then the same with
-`009_trainer_race_lock.sql` and `010_room_race_lock.sql`.
+`009_trainer_race_lock.sql`, `010_room_race_lock.sql`, `011_anonymise_erases_notes.sql` and `012_audit_session_login.sql`, in that order.
 
 The trainer-race fix (row above) was run locally on 2026-12-12 on PostgreSQL 18.7: `run_presubmission.sh` with 0 steps not passed;
 the race test 10 times on a fresh build and 3 times on a database migrated with 009 (every run: both orders refused with AK010,
@@ -353,6 +356,14 @@ The room-race fix (row above) was run locally on 2026-12-12 on PostgreSQL 18.7: 
 in both orders (3 runs); after it, `run_presubmission.sh` (with 010 and 14_) had 0 steps not passed; the room race test passed 10
 times on a fresh build and 3 times on a database migrated with 010 (every run: both orders refused with AK010); the trainer race
 test 3 more times; all 100 Java tests; `run_verification.ps1` and `run_activity3.ps1`. Those runs' logs were not saved in
+`db/tests/results/`. It is CI-verified on PostgreSQL 17 only once pushed.
+
+The erasure and audit-login fixes (rows above, issues 11 and 10) were run locally on 2026-12-12 on PostgreSQL 18.7:
+`run_presubmission.sh` with 0 steps not passed (`15_privacy_fixes_tests.sql` 15/15 on the fresh build and on a database migrated
+with 008–012; fingerprint 0 differences in steps 5 and 6; 011 refused before 010, 012 refused before 011, each refused on a second
+run; on the migrated database 170 audit rows written before 012 kept `session_login` NULL, 0 were stamped); all 100 Java tests
+(`run_activity6.ps1`, 13 steps, 0 not passed). Once, by hand, a second connection under a temporary login
+(granted `akoma_app_role`, dropped afterwards) added a member: its audit row recorded that login. Those runs' logs were not saved in
 `db/tests/results/`. It is CI-verified on PostgreSQL 17 only once pushed.
 
 **Business query plans at volume (2026-12-12).** `db/tests/20_business_query_plans.sql` loads two years of synthetic history (14,641

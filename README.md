@@ -32,7 +32,8 @@ can bypass the rule. It never loses history. And it records who changed a bookin
 
 Every feature below is implemented and has tests. Evidence: the saved local logs summarised in
 [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md), except for the 2026-12-12 review fixes (rooms, plan to book, no
-overlapping bookings, member delete, the Q2 rule), whose only evidence so far is the CI run on PostgreSQL 17 (section 11).
+overlapping bookings, member delete, the Q2 rule), whose evidence is the CI run on PostgreSQL 17 and the saved local full regression
+`db/tests/results/system_attendance_2026-12-12_1522.txt` (section 11).
 
 | Feature | How it works | Where |
 |---|---|---|
@@ -287,8 +288,8 @@ The runners only ever create and drop `akoma_verify`. They never change `akoma`.
 **Where the evidence is.** Summary: [`docs/TESTING.md`](docs/TESTING.md). Full record: [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md), which covers 52 requirements, each with a status
 (PASS / FAIL / BLOCKED / NOT TESTED / NEEDS REVIEW) and the log that proves it. All 52 PASS in the saved local logs (PostgreSQL 18.7);
 VR-52 (merge into `main`) was first closed with pull requests #1–#5. Later work was merged afterwards (pull requests #6–#8, then the
-2026-12-12 review fixes). Those review fixes are **CI-verified only** (PostgreSQL 17): they have no saved local log yet, so the
-52 PASS results do not cover them. The report also covers the five defects found in Phase 9 and how each was fixed and retested. The
+2026-12-12 review fixes). Those review fixes are not among the 52 requirements: their
+evidence is the CI run on PostgreSQL 17 and the saved local full regression `db/tests/results/system_attendance_2026-12-12_1522.txt` (PostgreSQL 18.7). The report also covers the five defects found in Phase 9 and how each was fixed and retested. The
 pre-submission fixes (D-01 to D-14) are listed in [`docs/TESTING.md`](docs/TESTING.md) §9, and the consistency-audit fixes (C-01 to C-19) in §10.
 
 **On Linux, macOS or Git Bash** (no PowerShell): `PGUSER=postgres bash db/tests/system/run_presubmission.sh` builds, seeds and runs every
@@ -335,12 +336,13 @@ the rules, the files changed, the tests, the business value and the trade-offs.
   mandatory for new in-person sessions would be a business-rule change (AMB-01) and has not been made.
 - **The audit trusts the application to name the right person.** The database records *who* changed a row from
   `akoma.set_actor_staff(id)`. The application cannot create or promote staff (D-03), but it can name any active staff member. Tying
-  the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. See
-  `docs/DESIGN_RATIONALE.md`, "Trust boundary"; the options weighed are in §9.5.
-- **Erasure is not complete.** `anonymise()` removes a member's name, e-mail and phone from `akoma.member` and the audit log never
-  held them. But the member's notes stay until a notes-role user deletes them, and the admin-only raw CSV copy
+  the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. Since
+  2026-12-12 each audit row also records the database login (`audit_log.session_login`); with one shared application login that
+  tells the application from an admin session, not one person from another. See `docs/DESIGN_RATIONALE.md`, "Trust boundary", and §9.5.
+- **Erasure is not complete.** `anonymise()` removes a member's name, e-mail and phone from `akoma.member`, the audit log never
+  held them, and since 2026-12-12 the database deletes the member's notes in the same transaction. But the admin-only raw CSV copy
   (`legacy.class_bookings`) keeps every original member's name and e-mail, because the independent query tests read it. See
-  `docs/DESIGN_RATIONALE.md` §9.4; the options weighed, and why none is built yet, are in §9.5.
+  `docs/DESIGN_RATIONALE.md` §9.4 and §9.5.
 - **Charges and payments are out of scope** (AMB-16). A disputed charge is investigated from the booking history and the plan and price
   on that date.
 - **The Java layer covers two entities only**, as the brief requires: `Member` and `ClassSession`. Bookings, plans and attendance are

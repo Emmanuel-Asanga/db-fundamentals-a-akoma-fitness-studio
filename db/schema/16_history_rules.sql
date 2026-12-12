@@ -289,6 +289,37 @@ CREATE TRIGGER trg_member_rules
     BEFORE UPDATE ON akoma.member
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_member_rules();
 
+-- ---------------- member: anonymising also erases the member's notes ----------------
+-- AMB-26 (2026-12-12 review, issue 11): an erasure must not leave health notes
+-- behind. When a member becomes anonymised, every note of that member is
+-- deleted in the same statement, so both happen or neither does. One DELETE
+-- removes whole correction chains (fk_member_note_supersedes_same_member is
+-- NO ACTION, checked at the end of the statement). trg_audit_member_note
+-- records each deletion with the acting staff member and no content.
+-- SECURITY DEFINER: the application role cannot touch akoma_private. As a
+-- trigger function it cannot be called directly, and it acts only on the row
+-- being anonymised.
+CREATE FUNCTION akoma.trg_member_anonymise_erases_notes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, akoma, akoma_private
+AS $$
+BEGIN
+    DELETE FROM akoma_private.member_note WHERE member_id = NEW.member_id;
+    RETURN NULL;   -- AFTER trigger: return value ignored
+END;
+$$;
+
+CREATE TRIGGER trg_member_anonymise_erases_notes
+    AFTER UPDATE OF status ON akoma.member
+    FOR EACH ROW
+    WHEN (OLD.status IS DISTINCT FROM 'anonymised' AND NEW.status = 'anonymised')
+    EXECUTE FUNCTION akoma.trg_member_anonymise_erases_notes();
+
+COMMENT ON FUNCTION akoma.trg_member_anonymise_erases_notes() IS
+    'AMB-26: anonymising a member deletes all their notes in the same transaction; each deletion is audited without content.';
+
 -- ---------------- member_note: append-only ----------------
 CREATE FUNCTION akoma.trg_member_note_append_only()
 RETURNS trigger

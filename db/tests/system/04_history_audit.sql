@@ -314,18 +314,19 @@ BEGIN
 END $$;
 
 -- ---- Privacy in the audit log (IMP-02, NOTE-04) ----
-DO $$ BEGIN
+DO $$ DECLARE v bigint; BEGIN
     PERFORM akoma.set_actor_staff(pg_temp.id('mgr'));
     INSERT INTO akoma_private.member_note (member_id, category, content, written_by_staff_id)
-    VALUES (pg_temp.id('m2'), 'health', 'P9H SECRET knee injury', pg_temp.id('mgr'));
+    VALUES (pg_temp.id('m2'), 'health', 'P9H SECRET knee injury', pg_temp.id('mgr')) RETURNING note_id INTO v;
+    PERFORM pg_temp.set_id('m2note', v);
+    -- since issue 11 (2026-12-12) anonymising also deletes the note, so its id is kept here
     UPDATE akoma.member SET full_name = 'Anonymised member', email = NULL, phone = NULL, status = 'anonymised' WHERE member_id = pg_temp.id('m2');
 END $$;
 DO $$ BEGIN
-    PERFORM pg_temp.t_eq('HIS-10a', 'VR-32, NOTE-04', 'Note audited (who/when) without its content',
-        (SELECT count(*) || ' row(s), content copied: ' || bool_or(coalesce(old_values::text, '') || coalesce(new_values::text, '') LIKE '%SECRET%')
-           FROM akoma.audit_log WHERE entity_name = 'member_note'
-            AND record_id = (SELECT max(note_id) FROM akoma_private.member_note WHERE member_id = pg_temp.id('m2'))),
-        '1 row(s), content copied: false');
+    PERFORM pg_temp.t_eq('HIS-10a', 'VR-32, NOTE-04, AMB-26', 'Note audited (who/when) without its content: written, then erased with the anonymisation',
+        (SELECT string_agg(action, ' + ' ORDER BY audit_id) || ', content copied: ' || bool_or(coalesce(old_values::text, '') || coalesce(new_values::text, '') LIKE '%SECRET%')
+           FROM akoma.audit_log WHERE entity_name = 'member_note' AND record_id = pg_temp.id('m2note')),
+        'insert + delete, content copied: false');
     PERFORM pg_temp.t_eq('HIS-10b', 'VR-27, AMB-26', 'Anonymisation audited with personal_details_changed, but the old email is in NO audit row',
         (SELECT (SELECT (new_values ->> 'personal_details_changed') FROM akoma.audit_log
                   WHERE entity_name = 'member' AND record_id = pg_temp.id('m2') AND action = 'update' ORDER BY audit_id DESC LIMIT 1)

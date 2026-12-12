@@ -140,7 +140,7 @@ db/
                               the finished schema by design (see notes sec. 5.4); the race now runs inside
                               run_verification.ps1
     results/                  saved verification output
-  dev_changes/                one-off changes for databases built BEFORE them (001-010, run in order); NOT needed for a fresh build
+  dev_changes/                one-off changes for databases built BEFORE them (001-012, run in order); NOT needed for a fresh build
 ```
 
 ## 6. Troubleshooting

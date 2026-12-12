@@ -20,6 +20,10 @@
 #   010 (room race lock, OBS-22 for rooms) is applied after 009 in steps 5
 #   and 6 and must be refused before 009 and on a second run;
 #   14_room_deactivation_race.sh runs in the same two places as 13_
+#   011 (anonymising erases notes) follows 010 in the same way; the suite
+#   15_privacy_fixes_tests.sql runs on the fresh build and the migrated one
+#   012 (audit_log.session_login) follows 011 in the same way; on the
+#   migrated database the audit rows written before 012 must keep NULL
 # Only akoma_verify, akoma_ps_tpl and akoma_ps_head are created and dropped.
 # Usage (repository root):  PGUSER=postgres bash db/tests/system/run_presubmission.sh
 # Output: db/tests/results/presubmission_<timestamp>.txt
@@ -56,7 +60,8 @@ for f in db/tests/verify/01_catalogue.sql db/tests/verify/02_constraints_and_key
          db/tests/18_history_audit_privileges_checks.sql \
          db/tests/system/02_schema_integrity.sql db/tests/system/03_capacity_sequential.sql db/tests/system/04_history_audit.sql \
          db/tests/system/08_notes_and_edges.sql db/tests/system/09_defect_retests.sql db/tests/system/10_attendance_tests.sql \
-         db/tests/system/11_consistency_retests.sql db/tests/system/12_review_fixes_tests.sql; do
+         db/tests/system/11_consistency_retests.sql db/tests/system/12_review_fixes_tests.sql \
+         db/tests/system/15_privacy_fixes_tests.sql; do
   fresh; step "2 $f" akoma_verify -f "$f"
 done
 race() {  # race LABEL [SCRIPT]: a two-connection race test (default 13_ trainer) on akoma_verify; its output goes to the log
@@ -97,6 +102,8 @@ if [ -f db/dev_changes/007_consistency_fixes.sql ] && git cat-file -e "$REF:db/s
   [ -f db/dev_changes/008_review_fixes.sql ] && step "5 Then apply db/dev_changes/008_review_fixes.sql" akoma_ps_head -q -f db/dev_changes/008_review_fixes.sql
   [ -f db/dev_changes/009_trainer_race_lock.sql ] && step "5 Then apply db/dev_changes/009_trainer_race_lock.sql" akoma_ps_head -q -f db/dev_changes/009_trainer_race_lock.sql
   [ -f db/dev_changes/010_room_race_lock.sql ] && step "5 Then apply db/dev_changes/010_room_race_lock.sql" akoma_ps_head -q -f db/dev_changes/010_room_race_lock.sql
+  [ -f db/dev_changes/011_anonymise_erases_notes.sql ] && step "5 Then apply db/dev_changes/011_anonymise_erases_notes.sql" akoma_ps_head -q -f db/dev_changes/011_anonymise_erases_notes.sql
+  [ -f db/dev_changes/012_audit_session_login.sql ] && step "5 Then apply db/dev_changes/012_audit_session_login.sql" akoma_ps_head -q -f db/dev_changes/012_audit_session_login.sql
   fresh
   d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')
   n=$(grep -c . <<<"$d"); say "5 Fingerprint migrated vs fresh build: $n difference(s) $([ "$n" -eq 0 ] && echo PASS || echo FAIL)"; [ -n "$d" ] && say "$d"
@@ -128,9 +135,26 @@ if [ -f db/dev_changes/008_review_fixes.sql ] && git cat-file -e "$REF8:db/schem
     step "6 Then apply db/dev_changes/009_trainer_race_lock.sql" akoma_ps_head -q -f db/dev_changes/009_trainer_race_lock.sql
     if $P -d akoma_ps_head -q -f db/dev_changes/009_trainer_race_lock.sql >/dev/null 2>&1; then say "6 Second run of 009 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 Second run of 009 -> refused as designed (PASS)"; fi
   fi
+  if [ -f db/dev_changes/011_anonymise_erases_notes.sql ]; then
+    if $P -d akoma_ps_head -q -f db/dev_changes/011_anonymise_erases_notes.sql >/dev/null 2>&1; then say "6 011 before 010 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 011 before 010 -> refused as designed (PASS)"; fi
+  fi
+  if [ -f db/dev_changes/012_audit_session_login.sql ]; then
+    if $P -d akoma_ps_head -q -f db/dev_changes/012_audit_session_login.sql >/dev/null 2>&1; then say "6 012 before 011 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 012 before 011 -> refused as designed (PASS)"; fi
+  fi
   if [ -f db/dev_changes/010_room_race_lock.sql ]; then
     step "6 Then apply db/dev_changes/010_room_race_lock.sql" akoma_ps_head -q -f db/dev_changes/010_room_race_lock.sql
     if $P -d akoma_ps_head -q -f db/dev_changes/010_room_race_lock.sql >/dev/null 2>&1; then say "6 Second run of 010 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 Second run of 010 -> refused as designed (PASS)"; fi
+  fi
+  if [ -f db/dev_changes/011_anonymise_erases_notes.sql ]; then
+    step "6 Then apply db/dev_changes/011_anonymise_erases_notes.sql" akoma_ps_head -q -f db/dev_changes/011_anonymise_erases_notes.sql
+    if $P -d akoma_ps_head -q -f db/dev_changes/011_anonymise_erases_notes.sql >/dev/null 2>&1; then say "6 Second run of 011 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 Second run of 011 -> refused as designed (PASS)"; fi
+  fi
+  if [ -f db/dev_changes/012_audit_session_login.sql ]; then
+    step "6 Then apply db/dev_changes/012_audit_session_login.sql" akoma_ps_head -q -f db/dev_changes/012_audit_session_login.sql
+    if $P -d akoma_ps_head -q -f db/dev_changes/012_audit_session_login.sql >/dev/null 2>&1; then say "6 Second run of 012 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 Second run of 012 -> refused as designed (PASS)"; fi
+    # rows written before 012 must stay NULL (unknown), not take the login that ran the migration
+    r=$($P -d akoma_ps_head -At -c "SELECT count(*) FILTER (WHERE session_login IS NULL) || ' ' || count(*) FILTER (WHERE session_login IS NOT NULL) FROM akoma.audit_log" 2>&1)
+    if [ "${r%% *}" -gt 0 ] 2>/dev/null && [ "${r##* }" = "0" ]; then say "6 Audit rows written before 012: ${r%% *} NULL, 0 stamped (PASS)"; else say "6 Audit rows written before 012: '$r' (expected >0 NULL, 0 stamped) FAIL"; FAILS=$((FAILS+1)); fi
   fi
   fresh
   d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')
@@ -138,6 +162,7 @@ if [ -f db/dev_changes/008_review_fixes.sql ] && git cat-file -e "$REF8:db/schem
   [ "$n" -ne 0 ] && FAILS=$((FAILS+1))
   $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_verify" -c "ALTER DATABASE akoma_ps_head RENAME TO akoma_verify" >/dev/null 2>&1
   step "6 12_review_fixes_tests.sql on the MIGRATED database" akoma_verify -f db/tests/system/12_review_fixes_tests.sql
+  step "6 15_privacy_fixes_tests.sql on the MIGRATED database" akoma_verify -f db/tests/system/15_privacy_fixes_tests.sql
   race "6 13_trainer_deactivation_race.sh on the MIGRATED database"
   race "6 14_room_deactivation_race.sh on the MIGRATED database" db/tests/system/14_room_deactivation_race.sh
   $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_ps_head" >/dev/null 2>&1; rm -rf "$tmp"
