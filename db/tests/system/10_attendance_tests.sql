@@ -39,6 +39,8 @@ BEGIN
     FOR i IN 1..8 LOOP
         INSERT INTO akoma.member (full_name, email) VALUES ('P9A Member ' || i, 'p9a.m' || i || '@verify.test') RETURNING member_id INTO v;
         PERFORM pg_temp.set_id('m' || i, v);
+        INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)   -- PLN-09 (AK012)
+        VALUES (v, (SELECT plan_id FROM akoma.membership_plan WHERE plan_code = 'PAY_AS_YOU_GO'), current_date, pg_temp.id('mgr'));
     END LOOP;
 
     -- s_now: starts in 3 seconds (the script then waits), FULL: capacity 4, 4 bookings

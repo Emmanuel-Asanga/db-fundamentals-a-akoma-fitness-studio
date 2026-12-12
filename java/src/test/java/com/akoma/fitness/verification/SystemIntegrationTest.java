@@ -1,5 +1,6 @@
 package com.akoma.fitness.verification;
 
+import com.akoma.fitness.testsupport.TestPlans;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -83,6 +84,7 @@ class SystemIntegrationTest {
     }
 
     private void book(Connection c, long member, long session) throws SQLException {
+        TestPlans.ensurePlanToday(c, member, actor);   // PLN-09: a plan is needed to book (AK012)
         try (PreparedStatement s = c.prepareStatement(BOOK)) {
             s.setLong(1, member);
             s.setLong(2, session);

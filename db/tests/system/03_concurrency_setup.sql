@@ -90,12 +90,16 @@ BEGIN
         -- pre-booked places
         FOR i IN 1..sc.prebooked LOOP
             INSERT INTO akoma.member (full_name, email) VALUES ('P9CC ' || sc.test_id || ' pre ' || i, lower(sc.test_id) || '.pre' || i || '@verify.test') RETURNING member_id INTO v;
+            INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)   -- PLN-09 (AK012)
+            VALUES (v, (SELECT plan_id FROM akoma.membership_plan WHERE plan_code = 'PAY_AS_YOU_GO'), current_date, v_mgr);
             INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id)
             VALUES (v, (SELECT session_id FROM p9cc.scenario WHERE test_id = sc.test_id), v_mgr);
         END LOOP;
         -- one member per racer
         FOR i IN 1..array_length(sc.modes, 1) LOOP
             INSERT INTO akoma.member (full_name, email) VALUES ('P9CC ' || sc.test_id || ' racer ' || i, lower(sc.test_id) || '.r' || i || '@verify.test') RETURNING member_id INTO v;
+            INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)   -- PLN-09 (AK012)
+            VALUES (v, (SELECT plan_id FROM akoma.membership_plan WHERE plan_code = 'PAY_AS_YOU_GO'), current_date, v_mgr);
             INSERT INTO p9cc.racer VALUES (sc.test_id, i, v);
         END LOOP;
     END LOOP;

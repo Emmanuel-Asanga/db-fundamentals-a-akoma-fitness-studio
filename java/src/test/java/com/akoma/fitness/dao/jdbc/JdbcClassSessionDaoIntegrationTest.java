@@ -1,5 +1,6 @@
 package com.akoma.fitness.dao.jdbc;
 
+import com.akoma.fitness.testsupport.TestPlans;
 import com.akoma.fitness.dao.ClassSessionDao;
 import com.akoma.fitness.dao.MemberDao;
 import com.akoma.fitness.exception.BusinessRuleException;
@@ -70,6 +71,7 @@ class JdbcClassSessionDaoIntegrationTest extends DatabaseTestSupport {
     }
 
     private void book(long memberId, long sessionId) throws SQLException {
+        TestPlans.ensurePlanToday(connection, memberId, actorStaffId);   // PLN-09: a plan is needed to book (AK012)
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (?, ?, ?)")) {
             statement.setLong(1, memberId);

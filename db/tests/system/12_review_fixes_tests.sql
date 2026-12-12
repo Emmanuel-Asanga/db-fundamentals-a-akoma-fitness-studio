@@ -5,6 +5,9 @@
 --
 --   RM-*   rooms: a room is never booked twice; only in-person sessions
 --          have a room; inactive rooms; history (AMB-01)
+--   BR-*   booking rules: a plan is needed on the booking day (PLN-09,
+--          AK012); a member never holds two overlapping classes, also
+--          after a reschedule (AMB-46, AK013); legacy import exempt
 --
 -- Needs the seeded build (run_seed.sql). Probes through the application
 -- role run in a savepoint and are undone; fixture rows are named P12 ...
@@ -100,6 +103,112 @@ BEGIN
         'insert by ' || pg_temp.id('desk'));
     PERFORM pg_temp.t_eq('RM-o', 'AMB-01, no invented data', 'Migrated sessions have no room recorded',
         (SELECT count(*)::text FROM akoma.class_session WHERE created_by_staff_id = pg_temp.id('sys') AND room_id IS NOT NULL), '0');
+END $$;
+
+
+-- ================================================================ booking rules
+-- Fixture (day+50, studio time), each class with its own trainer at that time
+-- so that only the MEMBER rule can be the reason for a refusal:
+--   X 10:00-11:00 Comfort      Y 10:30-11:30 Daniel (overlaps X)
+--   Z 11:00-12:00 Priscilla (back to back with X)
+--   V 10:15-10:45 virtual, P12 Trainer      W 14:00-15:00 Priscilla
+-- Members: mPlan (plan from today), mNone (no plan), mEnded (plan ended
+-- yesterday), mBusy (booked into X and W).
+DO $$
+DECLARE v bigint; d date := current_date + 50;
+    payg bigint := (SELECT plan_id FROM akoma.membership_plan WHERE plan_code = 'PAY_AS_YOU_GO');
+BEGIN
+    PERFORM akoma.set_actor_staff(pg_temp.id('desk'));
+    INSERT INTO akoma.staff (full_name, role) VALUES ('P12 Trainer', 'general') RETURNING staff_id INTO v; PERFORM pg_temp.set_id('t12', v);
+    INSERT INTO akoma.trainer (trainer_id) VALUES (pg_temp.id('t12'));
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('comfort'), (d + time '10:00') AT TIME ZONE 'Africa/Accra', (d + time '11:00') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'))
+    RETURNING session_id INTO v; PERFORM pg_temp.set_id('X', v);
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('daniel'), (d + time '10:30') AT TIME ZONE 'Africa/Accra', (d + time '11:30') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'))
+    RETURNING session_id INTO v; PERFORM pg_temp.set_id('Y', v);
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('priscilla'), (d + time '11:00') AT TIME ZONE 'Africa/Accra', (d + time '12:00') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'))
+    RETURNING session_id INTO v; PERFORM pg_temp.set_id('Z', v);
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('t12'), (d + time '10:15') AT TIME ZONE 'Africa/Accra', (d + time '10:45') AT TIME ZONE 'Africa/Accra', 30, 'virtual', 'https://meet.test/p12v', pg_temp.id('desk'))
+    RETURNING session_id INTO v; PERFORM pg_temp.set_id('V', v);
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+    VALUES (pg_temp.id('yoga'), pg_temp.id('priscilla'), (d + time '14:00') AT TIME ZONE 'Africa/Accra', (d + time '15:00') AT TIME ZONE 'Africa/Accra', 8, 'in_person', pg_temp.id('desk'))
+    RETURNING session_id INTO v; PERFORM pg_temp.set_id('W', v);
+
+    INSERT INTO akoma.member (full_name, email) VALUES ('P12 Plan', 'p12.plan@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('mPlan', v);
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (v, payg, current_date, pg_temp.id('desk'));
+    INSERT INTO akoma.member (full_name, email) VALUES ('P12 None', 'p12.none@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('mNone', v);
+    INSERT INTO akoma.member (full_name, email) VALUES ('P12 Ended', 'p12.ended@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('mEnded', v);
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, end_date, recorded_by_staff_id) VALUES (v, payg, current_date - 30, current_date, pg_temp.id('desk'));
+    INSERT INTO akoma.member (full_name, email) VALUES ('P12 Busy', 'p12.busy@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('mBusy', v);
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (v, payg, current_date, pg_temp.id('desk'));
+    INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (v, pg_temp.id('X'), pg_temp.id('desk')) RETURNING booking_id INTO v; PERFORM pg_temp.set_id('bBusyX', v);
+    INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (pg_temp.id('mBusy'), pg_temp.id('W'), pg_temp.id('desk'));
+END $$;
+
+DO $$
+DECLARE
+    app  text := 'SET LOCAL ROLE akoma_app_role; SELECT akoma.set_actor_staff(' || pg_temp.id('desk') || '); ';
+    book text := 'INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (%s, %s, %s)';
+BEGIN
+    -- PLN-09 / AMB-15
+    PERFORM pg_temp.t_err('BR-a', 'PLN-09, AMB-15', 'Front desk books a member who has NO plan',
+        app || format(book, pg_temp.id('mNone'), pg_temp.id('Z'), pg_temp.id('desk')), 'AK012');
+    PERFORM pg_temp.t_err('BR-b', 'PLN-09', 'Member whose plan ENDED (end date today, exclusive) books',
+        app || format(book, pg_temp.id('mEnded'), pg_temp.id('Z'), pg_temp.id('desk')), 'AK012');
+    PERFORM pg_temp.t_err('BR-c', 'PLN-09, AMB-30', 'Member with no plan books THEMSELVES online',
+        format('SET LOCAL ROLE akoma_app_role; SELECT akoma.set_actor_member(%1$s); INSERT INTO akoma.booking (member_id, session_id, booked_by_member_id) VALUES (%1$s, %2$s, %1$s)',
+               pg_temp.id('mNone'), pg_temp.id('Z')), 'AK012');
+    PERFORM pg_temp.t_ok('BR-d', 'PLN-09 control', 'Member with a plan from today books',
+        app || format(book, pg_temp.id('mPlan'), pg_temp.id('Z'), pg_temp.id('desk')));
+    PERFORM pg_temp.t_ok('BR-e', 'PLN-09 control', 'Recording a plan first, then booking, in one transaction (PAY_AS_YOU_GO drop-in)',
+        app || format('INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) '
+                      'SELECT %s, plan_id, current_date, %s FROM akoma.membership_plan WHERE plan_code = ''PAY_AS_YOU_GO''; ', pg_temp.id('mNone'), pg_temp.id('desk'))
+            || format(book, pg_temp.id('mNone'), pg_temp.id('Z'), pg_temp.id('desk')));
+    PERFORM pg_temp.t_ok('BR-f', 'PLN-09 control', 'Legacy import (administrator as the system identity) is exempt: historical booking, no plan',
+        format('SELECT akoma.set_actor_staff(%1$s); INSERT INTO akoma.booking (member_id, session_id, booked_at, booked_by_staff_id) VALUES (%2$s, %3$s, now() - interval ''1 day'', %1$s)',
+               pg_temp.id('sys'), pg_temp.id('mNone'), pg_temp.id('Z')));
+
+    -- AMB-46
+    PERFORM pg_temp.t_err('BR-g', 'AMB-46', 'Member already in X (10:00-11:00) books Y (10:30-11:30)',
+        app || format(book, pg_temp.id('mBusy'), pg_temp.id('Y'), pg_temp.id('desk')), 'AK013');
+    PERFORM pg_temp.t_err('BR-h', 'AMB-46, VIR-01', 'Member already in in-person X books an overlapping VIRTUAL class (10:15-10:45)',
+        app || format(book, pg_temp.id('mBusy'), pg_temp.id('V'), pg_temp.id('desk')), 'AK013');
+    PERFORM pg_temp.t_ok('BR-i', 'AMB-46 control', 'Back to back: member in X (ends 11:00) books Z (starts 11:00)',
+        app || format(book, pg_temp.id('mBusy'), pg_temp.id('Z'), pg_temp.id('desk')));
+    PERFORM pg_temp.t_ok('BR-j', 'AMB-46 control', 'After cancelling the X booking, the member can book Y',
+        app || format('UPDATE akoma.booking SET status = ''cancelled'', cancelled_by_staff_id = %s WHERE booking_id = %s; ', pg_temp.id('desk'), pg_temp.id('bBusyX'))
+            || format(book, pg_temp.id('mBusy'), pg_temp.id('Y'), pg_temp.id('desk')));
+    PERFORM pg_temp.t_ok('BR-k', 'AMB-46, AMB-28 control', 'A class the STUDIO cancelled does not block: X cancelled, then the member books Y',
+        app || format('UPDATE akoma.class_session SET status = ''cancelled'', cancelled_by_staff_id = %s WHERE session_id = %s; ', pg_temp.id('desk'), pg_temp.id('X'))
+            || format(book, pg_temp.id('mBusy'), pg_temp.id('Y'), pg_temp.id('desk')));
+    PERFORM pg_temp.t_err('BR-l', 'AMB-46', 'Rescheduling W (member booked) onto X''s time, where the member is also booked',
+        app || format('UPDATE akoma.class_session SET starts_at = (SELECT starts_at FROM akoma.class_session WHERE session_id = %1$s), '
+                      'ends_at = (SELECT ends_at FROM akoma.class_session WHERE session_id = %1$s) WHERE session_id = %2$s',
+                      pg_temp.id('X'), pg_temp.id('W')), 'AK013');
+    PERFORM pg_temp.t_ok('BR-m', 'AMB-46 control', 'Rescheduling W by one hour (no clash) is still allowed',
+        app || format('UPDATE akoma.class_session SET starts_at = starts_at + interval ''1 hour'', ends_at = ends_at + interval ''1 hour'' WHERE session_id = %s', pg_temp.id('W')));
+END $$;
+
+DO $$
+BEGIN
+    PERFORM pg_temp.t_eq('BR-n', 'PLN-09, no data change', 'Every seeded (migrated) booking still has a plan on its booking day',
+        (SELECT count(*)::text FROM akoma.booking b
+          WHERE b.legacy_booking_id IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM akoma.membership_period mp
+                            WHERE mp.member_id = b.member_id
+                              AND daterange(mp.start_date, mp.end_date, '[)') @> (b.booked_at AT TIME ZONE 'Africa/Accra')::date)),
+        '0');
+    PERFORM pg_temp.t_eq('BR-o', 'AMB-46, no data change', 'No seeded member holds two overlapping active bookings',
+        (SELECT count(*)::text FROM akoma.booking a
+           JOIN akoma.class_session sa ON sa.session_id = a.session_id
+           JOIN akoma.booking b ON b.member_id = a.member_id AND b.booking_id > a.booking_id AND b.status = 'booked'
+           JOIN akoma.class_session sb ON sb.session_id = b.session_id
+          WHERE a.status = 'booked' AND a.legacy_booking_id IS NOT NULL
+            AND tstzrange(sa.starts_at, sa.ends_at, '[)') && tstzrange(sb.starts_at, sb.ends_at, '[)')),
+        '0');
 END $$;
 
 \ir ../system/_report.sql

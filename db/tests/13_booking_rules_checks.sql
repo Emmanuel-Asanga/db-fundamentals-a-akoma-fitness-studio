@@ -44,6 +44,11 @@ BEGIN
     INSERT INTO akoma.member (full_name, email) VALUES ('Test A', 'test.a@example.com') RETURNING member_id INTO v_a;
     INSERT INTO akoma.member (full_name, email) VALUES ('Test B', 'test.b@example.com') RETURNING member_id INTO v_b;
     INSERT INTO akoma.member (full_name, email) VALUES ('Test C', 'test.c@example.com') RETURNING member_id INTO v_c;
+    -- 2026-12-12 (PLN-09 now a database rule, AK012): members who book need a plan on the booking day.
+    INSERT INTO akoma.membership_plan (plan_code, plan_name, billing_unit) VALUES ('TEST_BR_PLAN', 'Test booking-rules plan', 'per class');
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)
+    SELECT m, (SELECT plan_id FROM akoma.membership_plan WHERE plan_code = 'TEST_BR_PLAN'), current_date, v_desk
+    FROM unnest(ARRAY[v_a, v_b, v_c]) AS m;
 
     -- R1 capacity: 2 places, 2 bookings accepted, the 3rd refused  (closes GAP1)
     INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (v_a, v_future, v_desk) RETURNING booking_id INTO v_bk_a;

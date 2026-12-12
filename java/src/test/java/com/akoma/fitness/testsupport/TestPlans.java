@@ -1,0 +1,33 @@
+package com.akoma.fitness.testsupport;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+
+/**
+ * Test helper: since 2026-12-12 the database refuses a booking when the member
+ * has no membership plan on the day it is made (PLN-09, SQLSTATE AK012).
+ * Tests that create a fresh member and book them call this first.
+ */
+public final class TestPlans {
+
+    // Adds an open PAY_AS_YOU_GO period from today (studio date) unless the member already has an open one.
+    private static final String ENSURE_PLAN_TODAY =
+            "INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) "
+            + "SELECT ?, plan_id, (now() AT TIME ZONE 'Africa/Accra')::date, ? "
+            + "FROM akoma.membership_plan WHERE plan_code = 'PAY_AS_YOU_GO' "
+            + "AND NOT EXISTS (SELECT 1 FROM akoma.membership_period WHERE member_id = ? AND end_date IS NULL)";
+
+    private TestPlans() {
+    }
+
+    /** Gives {@code memberId} a plan from today, recorded by {@code staffId}, if they have no open one. */
+    public static void ensurePlanToday(Connection connection, long memberId, long staffId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(ENSURE_PLAN_TODAY)) {
+            statement.setLong(1, memberId);
+            statement.setLong(2, staffId);
+            statement.setLong(3, memberId);
+            statement.executeUpdate();
+        }
+    }
+}

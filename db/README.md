@@ -83,6 +83,9 @@ longer make it fail (OBS-20, fixed before submission). The full current suite is
 | Who is named on a row | `booked_by` / `cancelled_by` / `created_by` / `recorded_by` / `written_by` must be an **active** staff member, and never the system identity unless you are an administrator (AK008, Phase 9). |
 | Attendance (improvement, `20_attendance.sql`) | Check in: `INSERT INTO akoma.attendance (booking_id, checked_in_by_staff_id)` from 30 min before the start until the end. Close the register after the start: `INSERT INTO akoma.session_register (session_id, closed_by_staff_id)`; from then on a missing check-in is a no-show. A mistaken check-in is never edited: an owner/manager sets `voided_by_staff_id` and `void_reason`. Read outcomes from `akoma.v_booking_attendance`; reports: `akoma.attendance_by_member(from, to)`, `akoma.attendance_by_class(from, to)` or `sql/attendance_report.sql`. Existing databases: `db/dev_changes/004_attendance_tracking.sql` |
 | Trainers | A scheduled session needs an active trainer; a trainer who still leads future scheduled sessions cannot be deactivated (AK010, Phase 9). |
+| Rooms (2026-12-12) | An in-person session may name a `room_id`; a virtual one may not. A room never holds two overlapping scheduled sessions (`ex_class_session_room_no_overlap`, 23P01). Inactive rooms cannot be used, and a room with future sessions cannot be deactivated (AK010). |
+| Booking needs a plan (2026-12-12) | Record the member's plan (`membership_period`) before booking; a booking is refused if no period covers the booking day in studio time (AK012). PAY_AS_YOU_GO covers drop-ins. |
+| No overlapping bookings (2026-12-12) | A member cannot hold active bookings for two scheduled classes whose times overlap (AK013). Rescheduling a class into such a clash is refused too. |
 | Plan change | One transaction: `UPDATE ... SET end_date = D` on the open period, then `INSERT` the new period starting `D`. |
 
 Error codes raised by the business rules (catch them by SQLSTATE, e.g. `SQLException.getSQLState()` in Java):
@@ -99,6 +102,8 @@ Error codes raised by the business rules (catch them by SQLSTATE, e.g. `SQLExcep
 | `AK008` | No identifiable actor / not allowed to act as, or name, the system identity / names an inactive staff member |
 | `AK009` | Delete of history refused; audit log change refused |
 | `AK010` | Trainer not available: inactive trainer on a scheduled session, or deactivating a trainer with future scheduled sessions |
+| `AK012` | Booking refused: the member has no membership plan on the booking day |
+| `AK013` | Booking or reschedule refused: the member would hold two overlapping classes |
 | `AK011` | Attendance rule (improvement): check-in outside the window (30 min before start → end), for a cancelled booking or class, after the register closed; void by non-manager; register closed before the start; cancelling a checked-in booking or a class with check-ins |
 
 Standard codes you will also see: `23505` unique, `23514` check, `23503` foreign key, `23P01` overlap (exclusion),

@@ -133,6 +133,9 @@ BEGIN
     INSERT INTO akoma.member (full_name, email) VALUES ('P9 Member Two',   'p9.m2@verify.test') RETURNING member_id INTO v; INSERT INTO p9_id VALUES ('m2', v);
     INSERT INTO akoma.member (full_name, email) VALUES ('P9 Member Three', 'p9.m3@verify.test') RETURNING member_id INTO v; INSERT INTO p9_id VALUES ('m3', v);
     INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (pg_temp.id('m1'), pg_temp.id('plan'), d, pg_temp.id('mgr')) RETURNING period_id INTO v; INSERT INTO p9_id VALUES ('period1', v);
+    -- 2026-12-12 (PLN-09 now a database rule, AK012): m2 is booked by many probes
+    -- below, so m2 needs a plan too. m3 stays plan-less for the period tests (DB-09).
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (pg_temp.id('m2'), pg_temp.id('plan'), d, pg_temp.id('mgr'));
 
     -- s1: capacity 2, one week ahead, 10:00-11:00 studio time, trainer A
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
@@ -542,7 +545,7 @@ SELECT pg_temp.t_err('DB-09c', 'VR-09', 'Impossible date 2025-02-30 refused',
 -- half-open periods [start, end)
 SELECT pg_temp.t_ok ('DB-09d', 'VR-09, PLN-01', 'VALID: one-day period [d, d+1)',
     $q$INSERT INTO akoma.membership_period (member_id, plan_id, start_date, end_date, recorded_by_staff_id)
-       VALUES (pg_temp.id('m2'), pg_temp.id('plan'), current_date, current_date + 1, pg_temp.id('mgr'))$q$);
+       VALUES (pg_temp.id('m3'), pg_temp.id('plan'), current_date, current_date + 1, pg_temp.id('mgr'))$q$);
 SELECT pg_temp.t_ok ('DB-09e', 'VR-09, PLN-02', 'VALID: adjacent periods [d, d+10) then [d+10, open) - change day belongs to the new plan',
     $q$INSERT INTO akoma.membership_period (member_id, plan_id, start_date, end_date, recorded_by_staff_id)
        VALUES (pg_temp.id('m3'), pg_temp.id('plan'), current_date, current_date + 10, pg_temp.id('mgr'));

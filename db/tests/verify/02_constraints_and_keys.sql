@@ -47,6 +47,8 @@ BEGIN
     INSERT INTO akoma.member (full_name, email, phone) VALUES ('V Member', 'v.member@verify.test', '0244000000') RETURNING member_id INTO v_m;
     INSERT INTO akoma.member (full_name, email) VALUES ('V Member 2', 'v.member2@verify.test') RETURNING member_id INTO v_m2;
     INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (v_m, v_plan, current_date, v_desk);
+    -- 2026-12-12 (PLN-09, AK012): v_m2 is used by booking probes that expect a CHECK error, so it needs a plan too
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (v_m2, v_plan, current_date, v_desk);
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
     VALUES (v_type, v_tr, now() + interval '1 day', now() + interval '1 day 45 minutes', 10, 'in_person', v_desk) RETURNING session_id INTO v_s;
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id)

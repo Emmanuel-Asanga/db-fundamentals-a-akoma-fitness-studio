@@ -24,6 +24,8 @@ BEGIN
     INSERT INTO akoma.trainer (trainer_id) VALUES (v);
     INSERT INTO akoma.class_type (name) VALUES ('P9N Type') RETURNING class_type_id INTO v; PERFORM pg_temp.set_id('type', v);
     INSERT INTO akoma.member (full_name, email) VALUES ('P9N Member', 'p9n.m1@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('m1', v);
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)   -- PLN-09 (AK012)
+    VALUES (v, (SELECT plan_id FROM akoma.membership_plan WHERE plan_code = 'PAY_AS_YOU_GO'), current_date, pg_temp.id('mgr'));
     INSERT INTO akoma_private.member_note (member_id, category, content, written_by_staff_id)
     VALUES (pg_temp.id('m1'), 'health', 'P9N knee injury', pg_temp.id('mgr')) RETURNING note_id INTO v; PERFORM pg_temp.set_id('n1', v);
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)

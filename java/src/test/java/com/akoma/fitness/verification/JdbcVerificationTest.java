@@ -1,5 +1,6 @@
 package com.akoma.fitness.verification;
 
+import com.akoma.fitness.testsupport.TestPlans;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -269,6 +270,7 @@ class JdbcVerificationTest {
                 ClassSession.newInPerson(classType, trainer, slot(401, 600), slot(401, 660), 5, actor));
         try (PreparedStatement b = rollbackConnection.prepareStatement(
                 "INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (?, ?, ?)")) {
+            TestPlans.ensurePlanToday(rollbackConnection, m.id(), actor);   // PLN-09 (AK012)
             b.setLong(1, m.id());
             b.setLong(2, s.id());
             b.setLong(3, actor);
@@ -312,6 +314,7 @@ class JdbcVerificationTest {
         Member m = new JdbcMemberDao(rollbackConnection).create(Member.newMember("P9J Booker", email("d03"), null));
         try (PreparedStatement b = rollbackConnection.prepareStatement(
                 "INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (?, ?, ?)")) {
+            TestPlans.ensurePlanToday(rollbackConnection, m.id(), actor);   // PLN-09 (AK012)
             b.setLong(1, m.id());
             b.setLong(2, s.id());
             b.setLong(3, actor);
