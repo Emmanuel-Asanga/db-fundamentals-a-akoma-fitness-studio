@@ -97,10 +97,13 @@ BEGIN
     INSERT INTO akoma.member (full_name, email) VALUES (v_name, 'p9n.unicode@verify.test') RETURNING full_name INTO v_back;
     PERFORM pg_temp.t_eq('E-05', 'VR-43', 'Unicode name (accents, Ghanaian letter Ɔ, emoji, CJK) stored and read back unchanged',
         (v_back = v_name)::text || ' / ' || length(v_back) || ' chars', 'true / ' || length(v_name) || ' chars');
-    -- very long text: is there an upper bound?
-    INSERT INTO akoma.member (full_name, email) VALUES (repeat('A', 10000), 'p9n.long@verify.test') RETURNING length(full_name) INTO v_len;
-    PERFORM pg_temp.rec('E-06', 'VR-08', 'A 10,000-character member name', 'design decision: no length limit is modelled',
-                        'accepted, stored length ' || v_len, 'REVIEW');
+    -- very long text: upper bound decided 2026-12-12 (200 characters)
+    PERFORM pg_temp.t_err('E-06', 'VR-08', 'A 10,000-character member name (limit decided: 200)',
+        $q$INSERT INTO akoma.member (full_name, email) VALUES (repeat('A', 10000), 'p9n.long@verify.test')$q$, '23514', 'ck_member_full_name_length');
+    PERFORM pg_temp.t_ok ('E-06b', 'VR-08 control', 'CONTROL: a name of exactly 200 characters is accepted',
+        $q$INSERT INTO akoma.member (full_name, email) VALUES (repeat('A', 200), 'p9n.long200@verify.test')$q$);
+    PERFORM pg_temp.t_err('E-06c', 'VR-08', 'A staff name of 201 characters',
+        $q$INSERT INTO akoma.staff (full_name, role) VALUES (repeat('B', 201), 'front_desk')$q$, '23514', 'ck_staff_full_name_length');
 END $$;
 
 -- OBS-16: the cancellation time is supplied by the caller (booked_at is stamped by the database)

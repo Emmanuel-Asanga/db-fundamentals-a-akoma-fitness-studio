@@ -1,0 +1,916 @@
+﻿Akoma Fitness Studio - Phase 6 verification
+Started: 2026-12-12 00:22:14 +00:00
+psql: C:\Program Files\PostgreSQL\18\bin\psql.exe
+
+================ Drop old verification DB (if any)  [database: postgres] ================
+NOTICE:  database "akoma_verify" does not exist, skipping
+DROP DATABASE
+
+================ Create verification DB  [database: postgres] ================
+CREATE DATABASE
+
+================ Build schema (00_build_all.sql)  [database: akoma_verify] ================
+BEGIN
+CREATE EXTENSION
+CREATE SCHEMA
+COMMENT
+CREATE SCHEMA
+COMMENT
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+DO
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+INSERT 0 1
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+COMMIT
+BEGIN
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+COMMIT
+BEGIN
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE VIEW
+COMMENT
+CREATE FUNCTION
+CREATE FUNCTION
+COMMENT
+COMMENT
+GRANT
+GRANT
+GRANT
+COMMIT
+>>> schema build complete
+
+================ Seed + checks C1-C11 (run_seed.sql)  [database: akoma_verify] ================
+commit   = true
+fixtures = true
+BEGIN
+CREATE SCHEMA
+COMMENT
+REVOKE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COPY 95
+COPY 3
+COPY 3
+CREATE TABLE
+COMMENT
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 2
+INSERT 0 3
+INSERT 0 3
+INSERT 0 5
+INSERT 0 3
+INSERT 0 3
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 11
+INSERT 0 11
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: akosua.m@example.com CLASS_PACK -> MONTHLY on 2025-01-25 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: kwame.o@example.com PAY_AS_YOU_GO -> MONTHLY on 2025-02-10 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: yaa.b@example.com MONTHLY -> CLASS_PACK on 2025-02-14 by staff 3
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 20
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 94 REFUSED by the database: [AK001] Session 6 is full (8 of 8 places taken)
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 95 REFUSED by the database: [23505] duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 6
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C1: staging holds 95 bookings, 3 plans, 3 plan changes (raw, as text)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C2: one name/phone/plan/note per member e-mail; one trainer/capacity per session
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C3: 11 members, 6 staff, 3 trainers, 5 class types, 3 plans, 3 prices, 14 periods, 20 sessions, 6 notes (+1 fixture rows each where applicable)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C4: 95 offered, 93 inserted, refused = 94:AK001, 95:23505 (94 session full, 95 duplicate)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C5: no session over capacity; Pilates 2025-02-04 12:00 = 5/8; Strength 2025-02-07 12:00 = 8/8
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C6: February bookings by trainer: Comfort A. 44, Daniel K. 27, Priscilla O. 20
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C7: Kwame (CSV id=plan at booking): 2=PAY_AS_YOU_GO, 6=PAY_AS_YOU_GO, 12=PAY_AS_YOU_GO, 87=PAY_AS_YOU_GO, 26=MONTHLY, 40=MONTHLY, 48=MONTHLY, 51=MONTHLY, 69=MONTHLY, 74=MONTHLY
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C8: Yaa 2025-02-01=MONTHLY, 2025-02-13=MONTHLY, 2025-02-14=CLASS_PACK
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C9: every member's open period matches current_plan in the export
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C10: notes goal 1, health 4, preference 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C11: bookings attributed to Legacy import at session start; 93 booking audit rows (none for refused attempts); plan changes audited as Esi / Owner
+DO
+
+--- Refused CSV bookings (kept as investigation evidence) ---
+ legacy_booking_id |    member_email     | class_name |  class_datetime  | sqlstate |                                          message                                          
+-------------------+---------------------+------------+------------------+----------+-------------------------------------------------------------------------------------------
+                94 | esi.q@example.com   | Strength   | 2025-02-07 12:00 | AK001    | Session 6 is full (8 of 8 places taken)
+                95 | KWAME.O@example.com | Pilates    | 2025-02-04 12:00 | 23505    | duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+(2 rows)
+
+--- Sessions: booked / capacity ---
+ session_id |            class             |      starts      |   trainer    | booked | capacity 
+------------+------------------------------+------------------+--------------+--------+----------
+          1 | Yoga                         | 2025-01-20 07:00 | Comfort A.   |      2 |       12
+          2 | HIIT                         | 2025-02-03 07:00 | Daniel K.    |      5 |       10
+          3 | Pilates                      | 2025-02-04 12:00 | Comfort A.   |      5 |        8
+          4 | Yoga                         | 2025-02-05 18:00 | Comfort A.   |      9 |       12
+          5 | Spin                         | 2025-02-06 07:00 | Daniel K.    |      5 |       10
+          6 | Strength                     | 2025-02-07 12:00 | Priscilla O. |      8 |        8
+          7 | Yoga                         | 2025-02-10 12:00 | Comfort A.   |      5 |       12
+          8 | Spin                         | 2025-02-11 18:00 | Daniel K.    |      2 |       10
+          9 | Strength                     | 2025-02-12 07:00 | Priscilla O. |      2 |        8
+         10 | HIIT                         | 2025-02-13 12:00 | Daniel K.    |      5 |       10
+         11 | Pilates                      | 2025-02-14 18:00 | Comfort A.   |      5 |        8
+         12 | Strength                     | 2025-02-17 18:00 | Priscilla O. |      5 |        8
+         13 | HIIT                         | 2025-02-18 07:00 | Daniel K.    |      4 |       10
+         14 | Pilates                      | 2025-02-19 12:00 | Comfort A.   |      4 |        8
+         15 | Yoga                         | 2025-02-20 18:00 | Comfort A.   |      4 |       12
+         16 | Spin                         | 2025-02-21 07:00 | Daniel K.    |      3 |       10
+         17 | Pilates                      | 2025-02-24 07:00 | Comfort A.   |      6 |        8
+         18 | Yoga                         | 2025-02-25 12:00 | Comfort A.   |      6 |       12
+         19 | Spin                         | 2025-02-26 18:00 | Daniel K.    |      3 |       10
+         20 | Strength                     | 2025-02-27 07:00 | Priscilla O. |      5 |        8
+         21 | TEST FIXTURE - empty session | 2025-02-28 18:00 | Comfort A.   |      0 |       10
+(21 rows)
+
+--- Plan history (members with a change) ---
+   full_name   |   plan_code   | start_date |  end_date  |        recorded_by        
+---------------+---------------+------------+------------+---------------------------
+ Akosua Mensah | CLASS_PACK    | 2025-01-20 | 2025-01-25 | Legacy import
+ Akosua Mensah | MONTHLY       | 2025-01-25 |            | Esi (front desk)
+ Kwame Owusu   | PAY_AS_YOU_GO | 2025-01-20 | 2025-02-10 | Legacy import
+ Kwame Owusu   | MONTHLY       | 2025-02-10 |            | Esi (front desk)
+ Yaa Boateng   | MONTHLY       | 2025-01-20 | 2025-02-14 | Legacy import
+ Yaa Boateng   | CLASS_PACK    | 2025-02-14 |            | Owner (name not recorded)
+(6 rows)
+
+--- Audit rows written by this seed ---
+    entity_name    | action | count 
+-------------------+--------+-------
+ booking           | insert |    93
+ class_session     | insert |    21
+ class_type        | insert |     6
+ member            | insert |    12
+ member_note       | insert |     6
+ membership_period | insert |    15
+ membership_period | update |     3
+ membership_plan   | insert |     3
+ plan_price        | insert |     3
+ staff             | insert |     5
+ trainer           | insert |     3
+(11 rows)
+
+COMMIT
+>>> SEED COMMITTED
+
+================ S1-S8 catalogue  [database: akoma_verify] ================
+BEGIN
+psql:db/tests/verify/01_catalogue.sql:91: NOTICE:  PASS S1: all 11 model tables exist
+psql:db/tests/verify/01_catalogue.sql:91: NOTICE:  PASS S2: every table has a primary key
+psql:db/tests/verify/01_catalogue.sql:91: NOTICE:  PASS S3: 26 foreign keys; ON DELETE RESTRICT except fk_member_note_supersedes_same_member (NO ACTION, deliberate); all ON UPDATE RESTRICT; no CASCADE or SET NULL
+psql:db/tests/verify/01_catalogue.sql:91: NOTICE:  PASS S4: 2 exclusion constraints, unique rules and the 4 Activity 6 indexes exist
+psql:db/tests/verify/01_catalogue.sql:91: NOTICE:  PASS S5: every constraint validated, no trigger disabled
+psql:db/tests/verify/01_catalogue.sql:91: NOTICE:  PASS S6: 43 triggers (12 audit, 7 delete guards, 15 rule triggers, 7 actor checks, 2 audit-log guards)
+psql:db/tests/verify/01_catalogue.sql:91: NOTICE:  PASS S7: 3 NOLOGIN roles, btree_gist, database time zone Africa/Accra, exactly one system identity
+psql:db/tests/verify/01_catalogue.sql:91: NOTICE:  PASS S8: akoma_app_role has no DELETE/TRUNCATE, read-only audit, no notes or legacy access
+DO
+          table_name          | pk | fks | uniques | checks | excludes 
+------------------------------+----+-----+---------+--------+----------
+ akoma.attendance             |  1 |   3 |       0 |      3 |        0
+ akoma.audit_log              |  1 |   2 |       0 |      4 |        0
+ akoma.booking                |  1 |   6 |       1 |      7 |        0
+ akoma.class_session          |  1 |   4 |       0 |      7 |        1
+ akoma.class_type             |  1 |   0 |       0 |      4 |        0
+ akoma.member                 |  1 |   0 |       1 |      8 |        0
+ akoma.membership_period      |  1 |   3 |       0 |      1 |        1
+ akoma.membership_plan        |  1 |   0 |       1 |      3 |        0
+ akoma.plan_price             |  1 |   2 |       1 |      1 |        0
+ akoma.session_register       |  1 |   2 |       0 |      0 |        0
+ akoma.staff                  |  1 |   0 |       0 |      3 |        0
+ akoma.trainer                |  1 |   1 |       0 |      0 |        0
+ akoma_private.member_note    |  1 |   3 |       2 |      3 |        0
+ legacy.booking_import_result |  1 |   0 |       0 |      2 |        0
+ legacy.class_bookings        |  0 |   0 |       0 |      0 |        0
+ legacy.plan_changes          |  0 |   0 |       0 |      0 |        0
+ legacy.plans                 |  0 |   0 |       0 |      0 |        0
+(17 rows)
+
+ROLLBACK
+
+================ V1, K01-K33, R1-R11 constraints and keys  [database: akoma_verify] ================
+BEGIN
+CREATE FUNCTION
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS V1: valid staff, trainers, plan, price, class type, members, period, in-person + virtual sessions, booking, note + correction ACCEPTED
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K01 staff role "trainer": rejected [23514] new row for relation "staff" violates check constraint "ck_staff_role"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K02 staff blank name: rejected [23514] new row for relation "staff" violates check constraint "ck_staff_full_name_not_blank"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K03 second system identity: rejected [23505] duplicate key value violates unique constraint "uq_staff_single_system_row"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K04 typed identity value: rejected [428C9] cannot insert a non-DEFAULT value into column "staff_id"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K05 trainer twice: rejected [23505] duplicate key value violates unique constraint "pk_trainer"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K06 trainer without staff: rejected [23503] insert or update on table "trainer" violates foreign key constraint "fk_trainer_staff"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K07 mixed-case email: rejected [23514] new row for relation "member" violates check constraint "ck_member_email_normalised"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K08 duplicate email: rejected [23505] duplicate key value violates unique constraint "uq_member_email"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K09 active member, no email: rejected [23514] new row for relation "member" violates check constraint "ck_member_email_required_unless_anonymised"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K10 anonymised with contact: rejected [23514] new row for relation "member" violates check constraint "ck_member_anonymised_has_no_contact"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K11 phone with letters: rejected [23514] new row for relation "member" violates check constraint "ck_member_phone_format"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K12 plan code lower case: rejected [23514] new row for relation "membership_plan" violates check constraint "ck_membership_plan_code_format"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K13 price zero: rejected [23514] new row for relation "plan_price" violates check constraint "ck_plan_price_amount_positive"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K14 two prices same day: rejected [23505] duplicate key value violates unique constraint "uq_plan_price_plan_effective_from"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K15 overlapping plan periods: rejected [23P01] conflicting key value violates exclusion constraint "ex_membership_period_no_overlap"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K16 zero-length period: rejected [23514] new row for relation "membership_period" violates check constraint "ck_membership_period_end_after_start"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K17 class type name ignoring case: rejected [23505] duplicate key value violates unique constraint "uq_class_type_name_ci"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K18 virtual without join details: rejected [23514] new row for relation "class_session" violates check constraint "ck_class_session_join_details_match_mode"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K19 in person with join details: rejected [23514] new row for relation "class_session" violates check constraint "ck_class_session_join_details_match_mode"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K20 delivery mode missing: rejected [23502] null value in column "delivery_mode" of relation "class_session" violates not-null constraint
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K21 trainer double-booked across modes: rejected [23P01] conflicting key value violates exclusion constraint "ex_class_session_trainer_no_overlap"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K22 session ends before start: rejected [23514] new row for relation "class_session" violates check constraint "ck_class_session_ends_after_starts"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K23 capacity zero: rejected [23514] new row for relation "class_session" violates check constraint "ck_class_session_capacity_positive"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K24 session led by non-trainer: rejected [23503] insert or update on table "class_session" violates foreign key constraint "fk_class_session_trainer"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K25 session cancelled without who: rejected [23514] new row for relation "class_session" violates check constraint "ck_class_session_cancellation_consistent"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K26 booking without booker: rejected [23514] new row for relation "booking" violates check constraint "ck_booking_exactly_one_booker"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K27 member books for someone else: rejected [23514] new row for relation "booking" violates check constraint "ck_booking_member_books_only_self"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K28 second active booking (booking 95 case): rejected [23505] duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K29 booking cancelled without who: rejected [23514] new row for relation "booking" violates check constraint "ck_booking_cancellation_consistent"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K30 booking for unknown member: rejected [23503] insert or update on table "booking" violates foreign key constraint "fk_booking_member"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K31 note superseding another member's note: rejected [23503] insert or update on table "member_note" violates foreign key constraint "fk_member_note_supersedes_same_member"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K32 note superseded twice: rejected [23505] duplicate key value violates unique constraint "uq_member_note_supersedes"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS K33 blank note: rejected [23514] new row for relation "member_note" violates check constraint "ck_member_note_content_not_blank"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R1 delete staff who is a trainer (RESTRICT): rejected [23001] update or delete on table "staff" violates RESTRICT setting of foreign key constraint "fk_trainer_staff" on table "trainer"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R2 delete trainer with sessions (RESTRICT): rejected [23001] update or delete on table "trainer" violates RESTRICT setting of foreign key constraint "fk_class_session_trainer" on table "class_session"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R3 delete plan with prices (RESTRICT): rejected [23001] update or delete on table "membership_plan" violates RESTRICT setting of foreign key constraint "fk_plan_price_plan" on table "plan_price"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R4 delete class type with sessions (RESTRICT): rejected [23001] update or delete on table "class_type" violates RESTRICT setting of foreign key constraint "fk_class_session_class_type" on table "class_session"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R5 delete staff who recorded history (RESTRICT): rejected [23001] update or delete on table "staff" violates RESTRICT setting of foreign key constraint "fk_plan_price_recorded_by" on table "plan_price"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R6 delete member (guard): rejected [AK009] member rows are history and are never deleted: anonymise the member instead
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R7 delete session (guard): rejected [AK009] class_session rows are history and are never deleted: cancel the session instead
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R8 delete booking (guard): rejected [AK009] booking rows are history and are never deleted: cancel the booking instead
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R9 delete only the superseded note (NO ACTION): rejected [23503] update or delete on table "member_note" violates foreign key constraint "fk_member_note_supersedes_same_member" on table "member_note"
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R10: whole note chain removed in one statement (retention path)
+psql:db/tests/verify/02_constraints_and_keys.sql:113: NOTICE:  PASS R11: an unused class type was deleted (RESTRICT blocks only rows that are referenced)
+DO
+ROLLBACK
+
+================ R1-R12 booking and capacity rules  [database: akoma_verify] ================
+BEGIN
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R1: Session 31 is full (2 of 2 places taken)
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R2: cancellation freed a place; booking 104 for C accepted
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R3: Booking 101 is cancelled and cannot be changed; make a new booking instead
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R4: Booking 104 cannot be moved or re-attributed; cancel it and create a new booking
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R5: Booking 104 cannot be moved or re-attributed; cancel it and create a new booking
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R6: client sent 2020-01-01, database stored 2026-12-12 00:22:19.047716+00
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R7: Session 34 is cancelled and cannot be booked
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R8: Session 33 started at 2026-12-11 23:52:19.047716+00 and can no longer be booked
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R9a: legacy booking 108 into a past session accepted
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R9b: Session 35 is full (1 of 1 places taken)
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R9c: Session 35 started at 2026-11-22 00:22:19.047716+00 and can no longer be booked
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R10: Booking 108 cannot be cancelled: session 35 started at 2026-11-22 00:22:19.047716+00
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R11a: Capacity of session 31 cannot be lowered to 1: 2 places are already booked
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R11b: capacity kept at 2 and raised to 3 accepted
+DO
+ROLLBACK
+BEGIN
+psql:db/tests/13_booking_rules_checks.sql:141: NOTICE:  PASS R12: Bookings and capacity changes must run in READ COMMITTED or SERIALIZABLE, not REPEATABLE READ
+DO
+ROLLBACK
+    table_name     |            trigger_name             | action_timing |         events         
+-------------------+-------------------------------------+---------------+------------------------
+ attendance        | trg_actor_accountable               | BEFORE        | INSERT, UPDATE
+ attendance        | trg_attendance_no_delete            | BEFORE        | DELETE
+ attendance        | trg_attendance_rules                | BEFORE        | INSERT
+ attendance        | trg_attendance_void                 | BEFORE        | UPDATE
+ attendance        | trg_audit_attendance                | AFTER         | UPDATE, DELETE, INSERT
+ audit_log         | trg_audit_log_no_update_delete      | BEFORE        | DELETE, UPDATE
+ booking           | trg_actor_accountable               | BEFORE        | UPDATE, INSERT
+ booking           | trg_audit_booking                   | AFTER         | INSERT, UPDATE, DELETE
+ booking           | trg_booking_attendance_guard        | BEFORE        | UPDATE
+ booking           | trg_booking_no_delete               | BEFORE        | DELETE
+ booking           | trg_booking_rules                   | BEFORE        | UPDATE, INSERT
+ class_session     | trg_actor_accountable               | BEFORE        | INSERT, UPDATE
+ class_session     | trg_audit_class_session             | AFTER         | DELETE, UPDATE, INSERT
+ class_session     | trg_class_session_attendance_guard  | BEFORE        | UPDATE
+ class_session     | trg_class_session_capacity          | BEFORE        | UPDATE
+ class_session     | trg_class_session_no_delete         | BEFORE        | DELETE
+ class_session     | trg_class_session_rules             | BEFORE        | UPDATE
+ class_session     | trg_class_session_trainer_available | BEFORE        | UPDATE, INSERT
+ class_type        | trg_audit_class_type                | AFTER         | DELETE, INSERT, UPDATE
+ member            | trg_audit_member                    | AFTER         | DELETE, INSERT, UPDATE
+ member            | trg_member_no_delete                | BEFORE        | DELETE
+ member            | trg_member_rules                    | BEFORE        | UPDATE
+ membership_period | trg_actor_accountable               | BEFORE        | INSERT
+ membership_period | trg_audit_membership_period         | AFTER         | UPDATE, INSERT, DELETE
+ membership_period | trg_membership_period_no_delete     | BEFORE        | DELETE
+ membership_period | trg_membership_period_rules         | BEFORE        | UPDATE, INSERT
+ membership_plan   | trg_audit_membership_plan           | AFTER         | UPDATE, DELETE, INSERT
+ plan_price        | trg_actor_accountable               | BEFORE        | INSERT
+ plan_price        | trg_audit_plan_price                | AFTER         | DELETE, UPDATE, INSERT
+ plan_price        | trg_plan_price_no_delete            | BEFORE        | DELETE
+ plan_price        | trg_plan_price_rules                | BEFORE        | INSERT, UPDATE
+ session_register  | trg_actor_accountable               | BEFORE        | INSERT
+ session_register  | trg_audit_session_register          | AFTER         | INSERT, UPDATE, DELETE
+ session_register  | trg_session_register_no_delete      | BEFORE        | DELETE
+ session_register  | trg_session_register_rules          | BEFORE        | INSERT, UPDATE
+ staff             | trg_audit_staff                     | AFTER         | UPDATE, INSERT, DELETE
+ staff             | trg_staff_deactivation_guard        | BEFORE        | UPDATE
+ trainer           | trg_audit_trainer                   | AFTER         | DELETE, UPDATE, INSERT
+ trainer           | trg_trainer_deactivation_guard      | BEFORE        | UPDATE
+(39 rows)
+
+
+================ S0, H1-H13, U1-U7, PV1-PV6 history, audit, privileges  [database: akoma_verify] ================
+BEGIN
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS S0: system identity 1 exists; admin acting as it
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H1a: front desk closed period 19 (end_date set once)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H1b: Membership period 19 already ended on 2025-02-10; only an owner or manager may correct it
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H1c: owner corrected end_date 2025-02-10 -> 2025-02-12 (audited, see U3)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H2: Membership period 19: only end_date may change; record a new period instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H3: A period for member 23 cannot start on 2025-01-01: history already exists from 2025-01-20. Plan changes can only be back-dated to the start of the current period (AMB-35).
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H4: membership_period rows are history and are never deleted: close the period instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H5: A price cannot take effect in the past (2026-12-11 is before today, 2026-12-12)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H6: price from today and future price accepted
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H7: Plan price 8 is history and cannot be edited; add a new price with a new effective_from
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H8: plan_price rows are history and are never deleted: add a new price row instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H9: legacy import (admin + system actor) recorded a 2025-01-20 price
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H10: booking rows are history and are never deleted: cancel the booking instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H11a: class_session rows are history and are never deleted: cancel the session instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H11b: Session 36 is cancelled and cannot be changed; schedule a new session instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H12a: member rows are history and are never deleted: anonymise the member instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H12b: Member 24 is anonymised and cannot be changed
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H13: Member note 12 cannot be edited; write a new note that supersedes it
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U1: member insert audited, actor = system 1, email/phone/name not copied: {"status": "active", "member_id": 23, "created_at": "2026-12-12T00:22:19.403236+00:00"}
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U2: booking 111 audited with actor = member 23 (from booked_by_member_id)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U3: correction audited: owner 16, end_date 2025-02-10 -> 2025-02-12
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U4: note 12 audited (who/when) with NO content copied
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U5: anonymisation audited without keeping the old email: {"status": "active", "member_id": 24, "created_at": "2026-12-12T00:22:19.403236+00:00"}
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U6: No identifiable actor for insert on class_type: call akoma.set_actor_staff() or akoma.set_actor_member() first in this transaction
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U7a: The audit log is append-only: UPDATE is not allowed
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U7b: The audit log is append-only: DELETE is not allowed
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U7c: The audit log is append-only: TRUNCATE is not allowed
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV1: app cannot write the audit log (permission denied for table audit_log)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV2: app cannot delete bookings (permission denied for table booking)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV3: app cannot read member notes (permission denied for schema akoma_private)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV4: Only an administrator may act as the system (Legacy import) identity
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV5: app cannot name the system actor, so cannot use the legacy exemption (Only an administrator may record booked_by_staff_id as the system (Legacy import) identity)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV6: app booked normally; audit row written by the trigger: 1
+DO
+    entity_name    | action | audit_rows 
+-------------------+--------+------------
+ booking           | insert |          2
+ class_session     | insert |          3
+ class_session     | update |          1
+ class_type        | insert |          1
+ member            | insert |          3
+ member            | update |          1
+ member_note       | insert |          1
+ membership_period | insert |          1
+ membership_period | update |          2
+ membership_plan   | insert |          1
+ plan_price        | insert |          3
+ staff             | insert |          3
+ trainer           | insert |          1
+(13 rows)
+
+ROLLBACK
+        table_name         |            trigger_name             | action_timing |         events         
+---------------------------+-------------------------------------+---------------+------------------------
+ akoma.attendance          | trg_actor_accountable               | BEFORE        | INSERT, UPDATE
+ akoma.attendance          | trg_attendance_no_delete            | BEFORE        | DELETE
+ akoma.attendance          | trg_attendance_rules                | BEFORE        | INSERT
+ akoma.attendance          | trg_attendance_void                 | BEFORE        | UPDATE
+ akoma.attendance          | trg_audit_attendance                | AFTER         | DELETE, INSERT, UPDATE
+ akoma.audit_log           | trg_audit_log_no_update_delete      | BEFORE        | DELETE, UPDATE
+ akoma.booking             | trg_actor_accountable               | BEFORE        | INSERT, UPDATE
+ akoma.booking             | trg_audit_booking                   | AFTER         | DELETE, INSERT, UPDATE
+ akoma.booking             | trg_booking_attendance_guard        | BEFORE        | UPDATE
+ akoma.booking             | trg_booking_no_delete               | BEFORE        | DELETE
+ akoma.booking             | trg_booking_rules                   | BEFORE        | INSERT, UPDATE
+ akoma.class_session       | trg_actor_accountable               | BEFORE        | INSERT, UPDATE
+ akoma.class_session       | trg_audit_class_session             | AFTER         | DELETE, INSERT, UPDATE
+ akoma.class_session       | trg_class_session_attendance_guard  | BEFORE        | UPDATE
+ akoma.class_session       | trg_class_session_capacity          | BEFORE        | UPDATE
+ akoma.class_session       | trg_class_session_no_delete         | BEFORE        | DELETE
+ akoma.class_session       | trg_class_session_rules             | BEFORE        | UPDATE
+ akoma.class_session       | trg_class_session_trainer_available | BEFORE        | INSERT, UPDATE
+ akoma.class_type          | trg_audit_class_type                | AFTER         | DELETE, INSERT, UPDATE
+ akoma.member              | trg_audit_member                    | AFTER         | DELETE, INSERT, UPDATE
+ akoma.member              | trg_member_no_delete                | BEFORE        | DELETE
+ akoma.member              | trg_member_rules                    | BEFORE        | UPDATE
+ akoma.membership_period   | trg_actor_accountable               | BEFORE        | INSERT
+ akoma.membership_period   | trg_audit_membership_period         | AFTER         | DELETE, INSERT, UPDATE
+ akoma.membership_period   | trg_membership_period_no_delete     | BEFORE        | DELETE
+ akoma.membership_period   | trg_membership_period_rules         | BEFORE        | INSERT, UPDATE
+ akoma.membership_plan     | trg_audit_membership_plan           | AFTER         | DELETE, INSERT, UPDATE
+ akoma.plan_price          | trg_actor_accountable               | BEFORE        | INSERT
+ akoma.plan_price          | trg_audit_plan_price                | AFTER         | DELETE, INSERT, UPDATE
+ akoma.plan_price          | trg_plan_price_no_delete            | BEFORE        | DELETE
+ akoma.plan_price          | trg_plan_price_rules                | BEFORE        | INSERT, UPDATE
+ akoma.session_register    | trg_actor_accountable               | BEFORE        | INSERT
+ akoma.session_register    | trg_audit_session_register          | AFTER         | DELETE, INSERT, UPDATE
+ akoma.session_register    | trg_session_register_no_delete      | BEFORE        | DELETE
+ akoma.session_register    | trg_session_register_rules          | BEFORE        | INSERT, UPDATE
+ akoma.staff               | trg_audit_staff                     | AFTER         | DELETE, INSERT, UPDATE
+ akoma.staff               | trg_staff_deactivation_guard        | BEFORE        | UPDATE
+ akoma.trainer             | trg_audit_trainer                   | AFTER         | DELETE, INSERT, UPDATE
+ akoma.trainer             | trg_trainer_deactivation_guard      | BEFORE        | UPDATE
+ akoma_private.member_note | trg_actor_accountable               | BEFORE        | INSERT
+ akoma_private.member_note | trg_audit_member_note               | AFTER         | DELETE, INSERT, UPDATE
+ akoma_private.member_note | trg_member_note_append_only         | BEFORE        | UPDATE
+(42 rows)
+
+     rolname      | rolcanlogin 
+------------------+-------------
+ akoma_admin      | f
+ akoma_app_role   | f
+ akoma_java       | t
+ akoma_notes_role | f
+(4 rows)
+
+ staff_id |   full_name   |  role  
+----------+---------------+--------
+        1 | Legacy import | system
+(1 row)
+
+
+================ Race: setup (capacity 1)  [database: akoma_verify] ================
+DO
+BEGIN
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 2
+COMMIT
+ session_id | capacity |          starts_at           | active_bookings 
+------------+----------+------------------------------+-----------------
+         39 |        1 | 2026-12-13 00:22:19.97479+00 |               0
+(1 row)
+
+
+================ Race: connection B (must wait, then AK001)  [database: akoma_verify] ================
+Timing is on.
+BEGIN
+Time: 0.157 ms
+      b_insert_started_at      
+-------------------------------
+ 2026-12-12 00:22:22.690637+00
+(1 row)
+
+Time: 0.411 ms
+psql:db/tests/13_concurrency_window_b.sql:17: ERROR:  AK001: Session 39 is full (1 of 1 places taken)
+HINT:  Choose another session or wait for a cancellation.
+CONTEXT:  PL/pgSQL function akoma.trg_booking_rules() line 104 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3939
+Time: 6365.205 ms (00:06.365)
+ROLLBACK
+Time: 0.377 ms
+         b_finished_at         
+-------------------------------
+ 2026-12-12 00:22:29.057051+00
+(1 row)
+
+Time: 0.271 ms
+>>> Final state of the test session (expected: capacity 1, active_bookings 1, member A only):
+ session_id | capacity | active_bookings |      booked_members       
+------------+----------+-----------------+---------------------------
+         39 |        1 |               1 | CONCURRENCY TEST member A
+(1 row)
+
+Time: 2.040 ms
+
+---------------- output of connection A ----------------
+Timing is on.
+BEGIN
+Time: 0.209 ms
+ booking_id | member_id | session_id | status |         a_inserted_at         
+------------+-----------+------------+--------+-------------------------------
+        114 |        26 |         39 | booked | 2026-12-12 00:22:21.016653+00
+(1 row)
+
+INSERT 0 1
+Time: 21.555 ms
+>>> A: holding the LAST place uncommitted for 8 seconds ...
+ pg_sleep 
+----------
+ 
+(1 row)
+
+Time: 8006.919 ms (00:08.007)
+       a_committing_at        
+------------------------------
+ 2026-12-12 00:22:29.02825+00
+(1 row)
+
+Time: 0.647 ms
+COMMIT
+Time: 6.296 ms
+>>> A: committed.
+Connection B total run time: 6.7 s (expected >= 4 s: it had to wait for A's lock)
+
+================ Race: result (exactly 1 booking)  [database: akoma_verify] ================
+BEGIN
+psql:db/tests/verify/03_race_result.sql:22: NOTICE:  PASS RACE: capacity-1 session has exactly 1 active booking (member A); member B was refused
+DO
+ROLLBACK
+
+================ Index plans with/without (19_index_checks.sql)  [database: akoma_verify] ================
+Timing is on.
+BEGIN
+Time: 0.240 ms
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+Time: 5.188 ms
+INSERT 0 20
+Time: 8.231 ms
+INSERT 0 20
+Time: 5.166 ms
+INSERT 0 1
+Time: 2.727 ms
+INSERT 0 1
+Time: 3.002 ms
+INSERT 0 2000
+Time: 562.349 ms
+INSERT 0 500
+Time: 81.346 ms
+INSERT 0 500
+Time: 128.804 ms
+INSERT 0 20000
+Time: 64843.786 ms (01:04.844)
+ANALYZE
+Time: 58.443 ms
+ANALYZE
+Time: 9.686 ms
+ANALYZE
+Time: 477.130 ms
+ANALYZE
+Time: 4.377 ms
+ sessions | bookings | audit_rows | max_bookings_in_one_session 
+----------+----------+------------+-----------------------------
+     2022 |    20094 |      23219 |                          12
+(1 row)
+
+Time: 50.636 ms
+Time: 1.954 ms
+Time: 0.807 ms
+Time: 0.784 ms
+Time: 0.420 ms
+
+================ WITH the Activity 6 indexes ================
+--- Q1 capacity trigger / BQ1: active bookings of one session
+                                               QUERY PLAN                                                
+---------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=0.091..0.091 rows=1.00 loops=1)
+   ->  Bitmap Heap Scan on booking (actual time=0.076..0.085 rows=7.00 loops=1)
+         Recheck Cond: ((session_id = 40) AND (status = 'booked'::text))
+         Heap Blocks: exact=7
+         ->  Bitmap Index Scan on ix_booking_session_status (actual time=0.048..0.048 rows=7.00 loops=1)
+               Index Cond: ((session_id = 40) AND (status = 'booked'::text))
+               Index Searches: 1
+ Planning Time: 0.248 ms
+ Execution Time: 0.134 ms
+(9 rows)
+
+Time: 1.062 ms
+--- Q2 BQ4: one member's booking history in time order
+                                              QUERY PLAN                                               
+-------------------------------------------------------------------------------------------------------
+ Index Scan using ix_booking_member_booked_at on booking (actual time=0.011..0.027 rows=40.00 loops=1)
+   Index Cond: (member_id = 28)
+   Index Searches: 1
+ Planning Time: 0.177 ms
+ Execution Time: 0.046 ms
+(5 rows)
+
+Time: 0.728 ms
+--- Q3 BQ1/BQ2: sessions starting within one day
+                                                                                  QUERY PLAN                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ix_class_session_starts_at on class_session (actual time=0.021..0.143 rows=240.00 loops=1)
+   Index Cond: ((starts_at >= '2026-12-15 00:00:00+00'::timestamp with time zone) AND (starts_at < ('2026-12-15 00:00:00+00'::timestamp with time zone + '1 day'::interval)))
+   Index Searches: 1
+ Planning Time: 0.478 ms
+ Execution Time: 0.182 ms
+(5 rows)
+
+Time: 1.349 ms
+--- Q4 dispute: audit history of one booking
+                                              QUERY PLAN                                               
+-------------------------------------------------------------------------------------------------------
+ Index Scan using ix_audit_log_entity_record on audit_log (actual time=0.024..0.025 rows=1.00 loops=1)
+   Index Cond: ((entity_name = 'booking'::text) AND (record_id = 20115))
+   Index Searches: 1
+ Planning Time: 0.251 ms
+ Execution Time: 0.043 ms
+(5 rows)
+
+Time: 0.713 ms
+--- Q5 BQ5: plan on a date (uses the EXISTING exclusion-constraint index; nothing new needed)
+                                              QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Seq Scan on membership_period (actual time=0.041..0.167 rows=1.00 loops=1)
+   Filter: ((member_id = 28) AND (daterange(start_date, end_date, '[)'::text) @> '2025-02-01'::date))
+   Rows Removed by Filter: 514
+ Planning Time: 5.203 ms
+ Execution Time: 0.186 ms
+(5 rows)
+
+Time: 6.087 ms
+DROP INDEX
+Time: 2.506 ms
+DROP INDEX
+Time: 0.915 ms
+DROP INDEX
+Time: 0.830 ms
+DROP INDEX
+Time: 0.755 ms
+
+================ WITHOUT them (same data, same queries) ================
+--- Q1
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=1.380..1.381 rows=1.00 loops=1)
+   ->  Index Only Scan using uq_booking_one_active_per_member_session on booking (actual time=0.627..1.371 rows=7.00 loops=1)
+         Index Cond: (session_id = 40)
+         Heap Fetches: 7
+         Index Searches: 1
+ Planning Time: 1.499 ms
+ Execution Time: 1.410 ms
+(7 rows)
+
+Time: 3.624 ms
+--- Q2
+                               QUERY PLAN                                
+-------------------------------------------------------------------------
+ Sort (actual time=4.127..4.131 rows=40.00 loops=1)
+   Sort Key: booked_at
+   Sort Method: quicksort  Memory: 26kB
+   ->  Seq Scan on booking (actual time=0.034..4.110 rows=40.00 loops=1)
+         Filter: (member_id = 28)
+         Rows Removed by Filter: 20054
+ Planning Time: 0.113 ms
+ Execution Time: 4.156 ms
+(8 rows)
+
+Time: 4.726 ms
+--- Q3
+                                                                                QUERY PLAN                                                                                
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Seq Scan on class_session (actual time=0.217..1.576 rows=240.00 loops=1)
+   Filter: ((starts_at >= '2026-12-15 00:00:00+00'::timestamp with time zone) AND (starts_at < ('2026-12-15 00:00:00+00'::timestamp with time zone + '1 day'::interval)))
+   Rows Removed by Filter: 1782
+ Planning Time: 1.625 ms
+ Execution Time: 1.614 ms
+(5 rows)
+
+Time: 4.010 ms
+--- Q4
+                                QUERY PLAN                                 
+---------------------------------------------------------------------------
+ Sort (actual time=9.221..9.222 rows=1.00 loops=1)
+   Sort Key: changed_at
+   Sort Method: quicksort  Memory: 25kB
+   ->  Seq Scan on audit_log (actual time=9.207..9.208 rows=1.00 loops=1)
+         Filter: ((entity_name = 'booking'::text) AND (record_id = 20115))
+         Rows Removed by Filter: 23218
+ Planning Time: 1.594 ms
+ Execution Time: 9.257 ms
+(8 rows)
+
+Time: 11.537 ms
+ROLLBACK
+Time: 1.251 ms
+          indexname          
+-----------------------------
+ ix_audit_log_entity_record
+ ix_booking_member_booked_at
+ ix_booking_session_status
+ ix_class_session_starts_at
+(4 rows)
+
+Time: 19.153 ms
+ idx_members_left 
+------------------
+                0
+(1 row)
+
+Time: 0.442 ms
+
+================ Drop verification DB  [database: postgres] ================
+DROP DATABASE
+
+================ A1-A4 real database (READ ONLY)  [database: akoma] ================
+BEGIN
+psql:db/tests/verify/90_akoma_readonly.sql:48: ERROR:  FAIL A1: members 13, sessions 22, bookings 93, refused 2, periods 15, notes 6
+CONTEXT:  PL/pgSQL function inline_code_block line 13 at RAISE
+
+================ SUMMARY ================
+
+Step                                                  Database     Result
+----                                                  --------     ------
+Drop old verification DB (if any)                     postgres     PASS  
+Create verification DB                                postgres     PASS  
+Build schema (00_build_all.sql)                       akoma_verify PASS  
+Seed + checks C1-C11 (run_seed.sql)                   akoma_verify PASS  
+S1-S8 catalogue                                       akoma_verify PASS  
+V1, K01-K33, R1-R11 constraints and keys              akoma_verify PASS  
+R1-R12 booking and capacity rules                     akoma_verify PASS  
+S0, H1-H13, U1-U7, PV1-PV6 history, audit, privileges akoma_verify PASS  
+Race: setup (capacity 1)                              akoma_verify PASS  
+Race: connection B (must wait, then AK001)            akoma_verify PASS  
+Race: B waited for the lock (6.7 s)                   akoma_verify PASS  
+Race: result (exactly 1 booking)                      akoma_verify PASS  
+Index plans with/without (19_index_checks.sql)        akoma_verify PASS  
+Drop verification DB                                  postgres     PASS  
+A1-A4 real database (READ ONLY)                       akoma        FAIL  
+
+
+
+Steps: 15   Failed: 1
+Finished: 2026-12-12 00:23:37 +00:00
+Log: db\tests\results\verification_2026-12-12_0022.txt

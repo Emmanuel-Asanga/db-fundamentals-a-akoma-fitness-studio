@@ -23,6 +23,9 @@ CREATE TABLE akoma.member (
     CONSTRAINT uq_member_email UNIQUE (email),
 
     CONSTRAINT ck_member_full_name_not_blank CHECK (btrim(full_name) <> ''),
+    -- Owner decision 2026-12-12 (Phase 9, E-06): a name is at most 200 characters,
+    -- so a runaway paste or a script cannot store a 10,000-character "name".
+    CONSTRAINT ck_member_full_name_length    CHECK (char_length(full_name) <= 200),
     CONSTRAINT ck_member_email_normalised   CHECK (email = lower(btrim(email))),
     -- Basic shape only (something@something.something); not full RFC validation.
     CONSTRAINT ck_member_email_format       CHECK (email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),

@@ -128,7 +128,7 @@ Test-case prefixes: **DB** Activity 2 · **CAP** Activity 3 · **HIS** Activity 
 | VR-07 (FR-01, BR-08) | UNIQUE rejects duplicates (email ignoring case, plan code, price per day, legacy id, one active booking per member per session) | `uq_*`, `uq_booking_one_active_per_member_session` | DB-07 | Run 2: DB-07a–j, named constraint confirmed | PASS |
 | VR-08 (BR-09, PLN-08) | CHECK rejects invalid values (capacity ≥ 1, price > 0, end after start, status values, email format, exactly one actor…) | `ck_*` | DB-08 valid and invalid case per CHECK | Run 2: DB-08a–ae, named constraint confirmed | PASS |
 | VR-09 (NFR-08) | Dates and timestamps behave correctly: `timestamptz`, half-open date ranges, studio time zone | `timestamptz` columns; `daterange(...,'[)')`; DB tz `Africa/Accra` | DB-09 boundary inserts; session-zone change (OBS-09) | Run 2: DB-09a–n; DB-09o/p showed the mechanism; **Act. 5 BQ-06/07: all 5 queries identical in UTC+14 and UTC-11 → OBS-09 does not affect the queries** | PASS |
-| VR-10 | Money stored exactly | `numeric(10,2)` | DB-10 exact storage, sums, 3-decimal input (OBS-10) | Run 2: DB-10a–c, e, f PASS; **DB-10d: 150.005 silently stored as 150.01** (OBS-10, owner decision) | **NEEDS REVIEW** |
+| VR-10 | Money stored exactly | `numeric(10,2)` | DB-10 exact storage, sums, 3-decimal input (OBS-10) | Decision 2026-12-12: round half-up to the pesewa, documented (§11B). Run `system_activity2_2026-12-12_0023`: DB-10a–f all PASS (DB-10d "stored as 150.01" against the decision) | PASS |
 | VR-11 (BR-06) | Every session is led by an (active) trainer | FK `class_session → trainer` | DB-11 non-trainer refused; inactive trainer (OBS-08) | Act. 9 run 1: DB-11b refused AK010; R01-a…n 14 / 14 (incl. reassignment, staff-row inactive, deactivation guard, controls); J-A03 AK010 via Java | PASS |
 | VR-12 (BR-13, SCH-02) | A trainer is never in two overlapping sessions, across modes ("tutor booked twice") | `ex_class_session_trainer_no_overlap` | DB-12 overlap same mode / across modes / back-to-back | Run 2: DB-09g–j (back-to-back OK; 1-min overlap and cross-mode overlap refused; cancelled frees trainer); K21 re-run PASS | PASS |
 ### 3.2 Capacity and concurrency
@@ -194,7 +194,7 @@ Test-case prefixes: **DB** Activity 2 · **CAP** Activity 3 · **HIS** Activity 
 
 | Req ID | Requirement | Implementation | Test case | Evidence | Status |
 |---|---|---|---|---|---|
-| VR-50 (DL-08) | One improvement beyond the brief, implemented and justified | Not declared | DEL-01 | OBS-05 | **NEEDS REVIEW** |
+| VR-50 (DL-08) | One improvement beyond the brief, implemented and justified | Not declared | DEL-01 | Attendance tracking (§11A, §11B): implemented, 49 tests + mutation check, `004` rehearsed (0 differences, run `…_0002`), live in `akoma` (E-D01 0 differences, runs `…_0011` and `…_0026`); README section, MODEL.md §16, both ERDs | PASS |
 | VR-51 (DL-07) | Short written design rationale | `MODEL.md` §9–§12 only | DEL-02 | Act. 10 document review: the content exists (MODEL.md §10 virtual classes without a rebuild, §11 notes, §12 3NF and deliberate exceptions; IMPLEMENTATION_NOTES). But there is **no short standalone rationale**, README item 5 points nowhere, and the Phase 9 changes are not reflected (OBS-13, OBS-21) | **NEEDS REVIEW** |
 | VR-52 (DL-09, PC-03) | Everything reachable from one repository link | Stacked unmerged branches; uncommitted files | DEL-03 | OBS-01 resolved (PRs #1–#3 merged into `main`); OBS-02 still open: Phase 8/9 evidence and docs untracked | **NEEDS REVIEW** |
 **Totals (after Activity 7):** 52 requirements · 39 PASS · 4 FAIL · 0 BLOCKED · 5 NOT TESTED · 4 NEEDS REVIEW.
@@ -204,6 +204,8 @@ Test-case prefixes: **DB** Activity 2 · **CAP** Activity 3 · **HIS** Activity 
 **Totals (after Activity 8, run 2):** 52 requirements · **42 PASS · 4 FAIL · 0 BLOCKED · 2 NOT TESTED · 4 NEEDS REVIEW**.
 
 **Totals (after Activity 9, run 1):** 52 requirements · **47 PASS · 0 FAIL · 0 BLOCKED · 2 NOT TESTED (VR-33, VR-51) · 3 NEEDS REVIEW (VR-10 DB-10d, VR-50, VR-52)**.
+
+**Totals (2026-12-12 00:27, after the improvement and decisions):** 52 requirements · **50 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 2 NEEDS REVIEW** (VR-51 short design rationale, VR-52 push the commits).
 
 ---
 
@@ -1126,6 +1128,40 @@ including attendance tracking. N/E 17 PASS + E-06 REVIEW, Java I-01…I-06 6 / 6
 
 **Status:** implemented, tested and live in `akoma` (11A.3). VR-50 stays **NEEDS REVIEW** only until the README names the improvement and its business
 value **in your words** (A-3). The ERD must also show `attendance` and `session_register`.
+
+## 11B. Owner decisions DB-10d and E-06, and documentation of the improvement (2026-12-12)
+
+| Item | Decision | Change | Scratch result (PG16, prediction) |
+|---|---|---|---|
+| DB-10d – price with 3 decimals | **Keep rounding half-up to the pesewa** (150.005 → 150.01), documented. Refusing would need a different column type: `numeric(10,2)` rounds *before* any CHECK or trigger can see the value, and every price output would change, for a case the owner never raised | comment in `06_plan_price.sql`; DB-10d REVIEW → expected "150.01" | DB-10d PASS |
+| E-06 – name length | **At most 200 characters** for member and staff names | `ck_member_full_name_length`, `ck_staff_full_name_length` in `04_member.sql` / `02_staff.sql`; `db/dev_changes/005_owner_decisions.sql` for `akoma`; E-06 REVIEW → refused 23514, new E-06b (200 accepted) and E-06c (staff 201 refused) | E-06/E-06b/E-06c PASS; `005` rehearsed: 2 differences before, 0 after, second run refused |
+| Documentation of the improvement | README section "Improvement beyond the brief: attendance tracking" (problem, separate table vs status, closed register, trade-off, rules, evidence); MODEL.md §2, §6, §7, §8.3, §12.3 (superseded note), AMB-41…44, §15 #8, new §16; both ERDs (draw.io, SVG and PNG) show `ATTENDANCE` and `SESSION_REGISTER` | written at the owner's request (21:13 instruction "do them"); the owner must be able to defend the wording in the live review | – |
+
+ERD note: the SVG/PNG files were generated by a script, not exported from draw.io, so they were extended in the same drawing conventions and
+the PNGs re-rendered from the SVGs. The edited SVGs no longer carry the old embedded content-credentials manifest, which had become invalid.
+
+### 11B.1 Results – `005` applied, then `run_attendance.ps1` (2026-12-12 00:21–00:27)
+
+Log: `system_attendance_2026-12-12_0021.txt` (+ own logs `…_0022`–`…_0026`). **27 steps: 24 PASS, 3 FAIL – none in the product.**
+
+| Step | Result | Evidence |
+|---|---|---|
+| `005` on the real `akoma` | **Applied and verified**: Activity 8 E-D01 386 / 386, 0 differences | `system_activity8_2026-12-12_0026.txt` (12 / 12 PASS) |
+| E-06, E-06b, E-06c | **PASS** | 10,000 characters refused (`ck_member_full_name_length`), 200 accepted, staff 201 refused |
+| DB-10d | **PASS** against the decision | 168 PASS, 0 REVIEW in Activity 2 |
+| Part A | **PASS** – attendance 49 / 49, Activity 9 retests 34 / 34 | |
+| Activities 2–8 | **PASS** | Java 89 / 89 in Activity 6 |
+| B-2, B-3 | **FAIL – test-tooling fault TD-03** (below) | |
+| Phase 6 | FAIL – OBS-20 (A1 stale counts), as before | |
+
+### TD-03 – The `004` rehearsal ran against a HEAD that already contained `004`
+
+| Field | Value |
+|---|---|
+| Actual | B-2: "004_attendance_tracking.sql has already been applied" (the script's own guard, correct). B-3: 2 differences, which are exactly the two uncommitted `005` name-length constraints |
+| Diagnosis | Part B builds the schema of git HEAD as "before". After commit `ff9578a`, HEAD already includes attendance, so there was nothing to rehearse. It is a one-time pre-commit check (same as Activity 9 Part B). My prediction missed it |
+| Correction | `run_attendance.ps1` now detects that HEAD already has `akoma.attendance` and reports Part B as **SKIPPED** (not counted as a failure), pointing to the valid rehearsal run `system_attendance_2026-12-12_0002.txt` (B-1…B-5 PASS, 0 differences) |
+| Product impact | None: `004` and `005` are both proven on the real `akoma` by E-D01 = 0 |
 
 ## 12. Remaining limitations
 

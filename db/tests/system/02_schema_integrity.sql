@@ -575,8 +575,9 @@ BEGIN
 
     INSERT INTO akoma.plan_price (plan_id, amount_ghs, effective_from, recorded_by_staff_id)
     VALUES (pg_temp.id('plan2'), 150.005, current_date + 4, pg_temp.id('mgr')) RETURNING amount_ghs::text INTO v_stored;
-    PERFORM pg_temp.rec('DB-10d', 'VR-10, OBS-10', 'Input with 3 decimals (150.005)',
-        'business decision: reject, or round half-up?', 'accepted and stored as ' || v_stored, 'REVIEW');
+    -- Decision 2026-12-12: round half-up to the pesewa (documented in 06_plan_price.sql)
+    PERFORM pg_temp.rec('DB-10d', 'VR-10, OBS-10', 'Input with 3 decimals (150.005) is rounded half-up (decided)',
+        'stored as 150.01', 'stored as ' || v_stored, CASE WHEN v_stored = '150.01' THEN 'PASS' ELSE 'FAIL' END);
 END $$;
 SELECT pg_temp.t_err('DB-10e', 'VR-10', 'Amount too large (100,000,000.00) refused, not truncated',
     $q$INSERT INTO akoma.plan_price (plan_id, amount_ghs, effective_from, recorded_by_staff_id) VALUES (pg_temp.id('plan2'), 100000000.00, current_date + 5, pg_temp.id('mgr'))$q$, '22003');

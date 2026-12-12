@@ -126,7 +126,14 @@ Write-Log @("Schema without attendance exported from git HEAD $($headCommit): $(
 New-VerifyDb
 if ((Invoke-Step "B Build schema of HEAD $headCommit (no attendance)" $VerifyDb @('-f', (Join-Path $headDir '00_build_all.sql'))) -and
     (Invoke-Step 'B Seed + checks C1-C11 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))) {
-  if ($freshFp.Count -eq 0) {
+  $headHas = (& $Psql -X -U postgres -d $VerifyDb -Atc "SELECT to_regclass('akoma.attendance') IS NOT NULL" 2>$null)
+  if ($headHas -eq 't') {
+    # TD-03: once 004 is committed, git HEAD already contains attendance - a rehearsal of 004 on HEAD is meaningless.
+    Write-Log @('', '================ B rehearsal -> SKIPPED ================',
+                "git HEAD $headCommit already contains attendance (004 is committed), so there is nothing to rehearse.",
+                'The rehearsal evidence is the run made before the commit (system_attendance_2026-12-12_0002.txt: B-1..B-5 PASS, 0 differences).')
+    $Results.Add([pscustomobject]@{ Step = 'B rehearsal of 004 (not applicable: HEAD already contains it)'; Database = '-'; Result = 'SKIPPED'; ExitCode = 0 })
+  } elseif ($freshFp.Count -eq 0) {
     Add-Check 'B rehearsal (BLOCKED: no fresh-build fingerprint from part A)' $false @('see part A')
   } else {
     $before = Get-Fingerprint $VerifyDb
@@ -185,7 +192,7 @@ if ($SkipRegression) {
 
 Write-Log @('', '================ SUMMARY ================')
 Write-Log ($Results | Format-Table -AutoSize | Out-String -Width 220).Split("`n")
-$failed = @($Results | Where-Object { $_.Result -ne 'PASS' }).Count
+$failed = @($Results | Where-Object { $_.Result -notin @('PASS', 'SKIPPED') }).Count
 Write-Log @("Steps: $($Results.Count)   Not passed: $failed",
             'Predicted: every step PASS except "C Activity 8" (E-D01 must FAIL until 004 is applied to the real akoma -',
             '           it lists the attendance tables, view, functions and triggers that akoma does not have yet). Read each suite''s own log.',
