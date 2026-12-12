@@ -233,7 +233,7 @@ From the repository root, typing the `postgres` password when asked. Each runner
 | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_attendance.ps1` | **Everything:** attendance tests, defect retests, and the regression of Activities 2–8 and the Phase 6 suite |
 | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity<N>.ps1` | One area: 2 schema, 3 capacity, 4 history and audit, 5 queries, 6 Java, 7 resources, 8 integration and edge cases, 9 defect retests |
 | `powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1` | The Phase 6 suite, including the two-connection race |
-| `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The 53 Phase 8 Java tests against the database in `java/.env`. They roll back, so they are safe on `akoma`. **Run all 94 only through `run_activity6.ps1`**: the Phase 9 tests commit rows, and must only touch the throw-away `akoma_verify` |
+| `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The 53 Phase 8 Java tests against the database in `java/.env`. They roll back, so they are safe on `akoma`. **Run all 94 only through `run_activity6.ps1`** (`mvn -Pverification test`): the Phase 9 tests commit rows, and must only touch the throw-away `akoma_verify`. Plain `mvn test` leaves them out |
 | `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f sql/tests/business_queries_edge_cases.sql` | Phase 7 query edge cases, rolled back |
 
 **Latest full regression on PostgreSQL 18:** `system_attendance_2026-12-12_0710.txt`, 23 steps, 0 not passed (§9). After §10, expect
