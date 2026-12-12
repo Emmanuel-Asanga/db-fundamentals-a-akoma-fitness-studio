@@ -225,8 +225,10 @@ failing test pass. Each change is commented in its file (`process/VERIFICATION_R
   piping `pg_ctl start` let the server hold the step's output open; fixed in `908e62e` and reproduced/checked locally first. CI run
   49005916910 (2026-12-12, commit `908e62e`, pull request #10) then passed every step of the job on PostgreSQL 17: dry-run seed 12
   PASS, ConnectionCheck `CONNECTION OK` on server 17, queries, edge cases and attendance reports, demo completed, 58 Phase 8 tests,
-  plain `mvn test` on `akoma` 100 run / 42 skipped, and `run_activity6.ps1` (100 tests, J-S06) with exit 0. Maven and the PostgreSQL
-  binaries come with the runner image, so installing them is not tested.
+  plain `mvn test` on `akoma` 100 run / 42 skipped, and `run_activity6.ps1` (100 tests, J-S06) with exit 0. After the rooms and
+  own-login change, runs 49014203902 (commit `80c721f`, pull request #11) and 49014420670 (the merge `3e89b39` on `main`) passed
+  every step of all three jobs again (job and step results read from the GitHub API; the step logs were not read). Maven and the
+  PostgreSQL binaries come with the runner image, so installing them is not tested.
 - **Volume and performance.** The suites run on the seed plus test rows (about 100 bookings). Query plans at volume exist for the
   access patterns (`19_index_checks.sql`, 20,000 bookings) and for the five business queries (`20_business_query_plans.sql`, about
   175,000 bookings, §11). Neither is a load test: no concurrent users, single runs, warm cache.
@@ -356,7 +358,9 @@ catalogue counts include the new table, foreign key, constraint, index and trigg
 **Status.** Run locally on PostgreSQL 18.7 on 2026-12-12, after the evaluation of the fixes (rooms required, own logins, 014):
 `run_presubmission.sh` 0 steps not passed (`presubmission_2026-12-12_1818.txt`: `12_` 42 PASS and `15_` 29 PASS on the fresh and the
 migrated build, both race scripts, 014 rehearsal); `run_attendance.ps1` (`system_attendance_2026-12-12_1845.txt`) with Java 100/100,
-one step not passed, the expected E-D01 of §8. CI runs them on PostgreSQL 17 once pushed. To run them locally:
+one step not passed, the expected E-D01 of §8. On PostgreSQL 17, CI run 49014203902 (commit `80c721f`, pull request #11) and
+run 49014420670 (the merge `3e89b39` on `main`) passed every step of the SQL, Java and clean-machine jobs; the SQL job runs
+`run_presubmission.sh`, so this includes the 014 rehearsal, RM-d…RM-d6 and OL-a…OL-j. To run them locally:
 `PGUSER=postgres bash db/tests/system/run_presubmission.sh`, then `run_attendance.ps1` for the Java tests. To update the real
 `akoma`: `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/dev_changes/008_review_fixes.sql`, then the same with
 `009_trainer_race_lock.sql`, `010_room_race_lock.sql`, `011_anonymise_erases_notes.sql`, `012_audit_session_login.sql`, `013_redact_legacy_names_emails.sql` and `014_rooms_required_staff_login.sql`, in that order.

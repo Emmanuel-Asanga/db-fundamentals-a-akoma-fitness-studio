@@ -359,12 +359,13 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 **Not tested, or only partly tested** (`docs/process/VERIFICATION_REPORT.md` §12.2)
 
 - The real `akoma` does not have the grading-review fixes of 2026-12-12 yet: change scripts 008–014 have not been applied to it.
-  The fixes themselves pass on fresh builds (`presubmission_2026-12-12_1818.txt`, `system_attendance_2026-12-12_1845.txt`; CI on PostgreSQL 17).
+  The fixes themselves pass on fresh builds (`presubmission_2026-12-12_1818.txt`, `system_attendance_2026-12-12_1845.txt`; CI on
+  PostgreSQL 17, runs 49014203902 and 49014420670, `docs/TESTING.md` §11).
   Applying them is the database owner's step: `db/tests/verify/92_dev_changes_status.sql` (read-only) lists which of 008–014 a database
   has and prints the command for each missing one; on 2026-12-12 it showed 008–013 missing in `akoma` (before 014 existed). Details in `docs/TESTING.md` §11.
 - Setting up on a clean machine. Sections 6–9 were followed from a fresh clone on this machine, with throw-away database names
   (`docs/TESTING.md` §11). The CI job `clean-machine` repeats them on a fresh Windows runner with a new PostgreSQL 17 cluster, and
-  passed on 2026-12-12 (run 49005916910, `docs/TESTING.md` §7). The runner image already has Maven and the PostgreSQL binaries, so
+  passed on 2026-12-12 (runs 49005916910, 49014203902 and 49014420670, `docs/TESTING.md` §7). The runner image already has Maven and the PostgreSQL binaries, so
   installing those tools is not tested.
 - Load at realistic volumes. Query plans at volume exist (`19_index_checks.sql`; the five business queries at about 175,000 bookings in
   `20_business_query_plans.sql`, `docs/TESTING.md` §11), but there is no load test with concurrent users.
