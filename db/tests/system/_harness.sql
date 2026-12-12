@@ -30,6 +30,13 @@ $$ SELECT v FROM pg_temp.p9_id WHERE k = p_key $$;
 CREATE OR REPLACE FUNCTION pg_temp.set_id(p_key text, p_v bigint) RETURNS void LANGUAGE sql AS
 $$ INSERT INTO pg_temp.p9_id VALUES (p_key, p_v) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v $$;
 
+-- A new, uniquely named active room (AMB-01: a new scheduled in-person session
+-- must name a room, and overlapping sessions cannot share one, so fixtures
+-- take a fresh room for each in-person session). Creating a room is audited:
+-- if no actor is set, it acts as an active manager for this one insert and
+-- then restores the caller's actor settings unchanged.
+\ir ../_room_helper.sql
+
 CREATE OR REPLACE FUNCTION pg_temp.rec(p_id text, p_req text, p_descr text, p_exp text, p_act text, p_status text)
 RETURNS void LANGUAGE sql AS
 $$ INSERT INTO pg_temp.p9_result (test_id, req, description, expected, actual, status)

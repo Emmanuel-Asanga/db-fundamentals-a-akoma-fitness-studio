@@ -28,8 +28,8 @@ BEGIN
     VALUES (v, (SELECT plan_id FROM akoma.membership_plan WHERE plan_code = 'PAY_AS_YOU_GO'), current_date, pg_temp.id('mgr'));
     INSERT INTO akoma_private.member_note (member_id, category, content, written_by_staff_id)
     VALUES (pg_temp.id('m1'), 'health', 'P9N knee injury', pg_temp.id('mgr')) RETURNING note_id INTO v; PERFORM pg_temp.set_id('n1', v);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('type'), pg_temp.id('tr'), now() + interval '14 days', now() + interval '14 days 1 hour', 5, 'in_person', pg_temp.id('mgr'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('type'), pg_temp.id('tr'), now() + interval '14 days', now() + interval '14 days 1 hour', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('s1', v);
     INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (pg_temp.id('m1'), pg_temp.id('s1'), pg_temp.id('mgr'))
     RETURNING booking_id INTO v; PERFORM pg_temp.set_id('b1', v);

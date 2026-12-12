@@ -42,8 +42,8 @@ BEGIN
         PERFORM pg_temp.set_id('m' || i, v);
     END LOOP;
     FOR i IN 1..3 LOOP
-        INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-        VALUES (pg_temp.id('type'), pg_temp.id('tr'), now() + make_interval(days => 6 + i), now() + make_interval(days => 6 + i, hours => 1), 10, 'in_person', pg_temp.id('mgr'))
+        INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+        VALUES (pg_temp.id('type'), pg_temp.id('tr'), now() + make_interval(days => 6 + i), now() + make_interval(days => 6 + i, hours => 1), 10, 'in_person', pg_temp.id('mgr'), pg_temp.room())
         RETURNING session_id INTO v;
         PERFORM pg_temp.set_id('s' || i, v);
     END LOOP;

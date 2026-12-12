@@ -439,8 +439,12 @@ COMMENT ON FUNCTION akoma.trg_trainer_deactivation_guard() IS 'DEF-01: no deacti
 -- ---------------- room availability (AMB-01, 2026-12-12) ----------------
 -- Same two rules as for trainers. (1) A session that is (or stays) scheduled
 -- is never given an INACTIVE room. Checked when a session is created and
--- when its room changes. No room (NULL) is always allowed. Legacy import
--- exempt, as for trainers.
+-- when its room changes. Legacy import exempt, as for trainers.
+-- (0) Evaluation, 2026-12-12 (AMB-01 revised): a scheduled IN-PERSON session
+-- must name a room (AK014) when it is created, switched to in person, or
+-- loses its room. Migrated sessions keep no room (not touched by this rule
+-- unless one of those changes is made); virtual sessions have none
+-- (ck_class_session_room_only_in_person); legacy import exempt.
 CREATE FUNCTION akoma.trg_class_session_room_available()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -448,15 +452,25 @@ AS $$
 DECLARE
     v_legacy boolean;
 BEGIN
-    IF NEW.status <> 'scheduled' OR NEW.room_id IS NULL THEN
-        RETURN NEW;
-    END IF;
-    IF TG_OP = 'UPDATE' AND NEW.room_id IS NOT DISTINCT FROM OLD.room_id THEN
+    IF NEW.status <> 'scheduled' THEN
         RETURN NEW;
     END IF;
     v_legacy := akoma.is_legacy_import_staff(
                     CASE WHEN TG_OP = 'INSERT' THEN NEW.created_by_staff_id
                          ELSE akoma.current_actor_staff_id() END);
+    IF NEW.room_id IS NULL THEN
+        IF NEW.delivery_mode = 'in_person'
+           AND (TG_OP = 'INSERT' OR OLD.delivery_mode <> 'in_person' OR OLD.room_id IS NOT NULL)
+           AND NOT coalesce(v_legacy, false) THEN
+            RAISE EXCEPTION 'An in-person session must name a room'
+                USING ERRCODE = 'AK014',
+                      HINT    = 'Choose an active room (akoma.room), or make the session virtual.';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'UPDATE' AND NEW.room_id IS NOT DISTINCT FROM OLD.room_id THEN
+        RETURN NEW;
+    END IF;
     -- OBS-22 for rooms (2026-12-12): the same race as for trainers. A SHARED
     -- advisory lock on the room (key space 2202) conflicts with the EXCLUSIVE
     -- one trg_room_deactivation_guard takes, so a session for a room and that
@@ -476,7 +490,7 @@ END;
 $$;
 
 CREATE TRIGGER trg_class_session_room_available
-    BEFORE INSERT OR UPDATE OF room_id ON akoma.class_session
+    BEFORE INSERT OR UPDATE OF room_id, delivery_mode ON akoma.class_session
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_class_session_room_available();
 
 -- (2) A room that still has FUTURE scheduled sessions cannot be deactivated
@@ -514,7 +528,7 @@ CREATE TRIGGER trg_room_deactivation_guard
     BEFORE UPDATE OF is_active ON akoma.room
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_room_deactivation_guard();
 
-COMMENT ON FUNCTION akoma.trg_class_session_room_available() IS 'AMB-01: a scheduled session is never given an inactive room (AK010); legacy import exempt.';
+COMMENT ON FUNCTION akoma.trg_class_session_room_available() IS 'AMB-01: a new scheduled in-person session names a room (AK014); a scheduled session is never given an inactive room (AK010); legacy import exempt.';
 COMMENT ON FUNCTION akoma.trg_room_deactivation_guard() IS 'AMB-01: no deactivation of a room while it has future scheduled sessions (AK010).';
 
 COMMIT;

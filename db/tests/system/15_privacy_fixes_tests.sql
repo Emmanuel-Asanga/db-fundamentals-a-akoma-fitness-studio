@@ -9,6 +9,13 @@
 --          (session_user) next to the named actor (issue 10)
 --   LG-*   legacy copy: after the import the raw CSV copy holds no member
 --          names, e-mails, phones or notes; the rest is kept (issue 9)
+--   OL-*   own login: a session under a staff member's own login
+--          (staff.db_login) can act only as that staff member, also when
+--          the actor setting is written directly (D-03, evaluation of the
+--          fixes); the shared application login is unchanged
+--
+-- OL-* creates the NOLOGIN role p15_own_login (cluster-wide) and drops it
+-- again at the end of that section.
 --
 -- Needs the seeded build (run_seed.sql). Probes through the application
 -- role run in a savepoint and are undone unless kept on purpose; fixture
@@ -137,6 +144,57 @@ BEGIN
     PERFORM pg_temp.t_err('AL-f', 'AUD-03', 'The application cannot change the recorded login',
         app || 'UPDATE akoma.audit_log SET session_login = ''someone_else''', '42501');
 END $$;
+
+-- ================================================================ own login
+DROP ROLE IF EXISTS p15_own_login;
+CREATE ROLE p15_own_login NOLOGIN IN ROLE akoma_app_role;
+
+DO $$
+DECLARE v bigint;
+BEGIN
+    PERFORM akoma.set_actor_staff((SELECT staff_id FROM akoma.staff WHERE role IN ('owner', 'manager') AND is_active ORDER BY staff_id LIMIT 1));
+    INSERT INTO akoma.staff (full_name, role, db_login) VALUES ('P15 Own Login', 'front_desk', 'p15_own_login')
+    RETURNING staff_id INTO v; PERFORM pg_temp.set_id('own', v);
+    INSERT INTO akoma.member (full_name, email) VALUES ('P15 Own Member', 'p15.own@verify.test')
+    RETURNING member_id INTO v; PERFORM pg_temp.set_id('mOwn', v);
+END $$;
+
+DO $$
+DECLARE
+    own text := 'SET LOCAL SESSION AUTHORIZATION p15_own_login; ';
+    mgr text := 'SELECT akoma.set_actor_staff(' || (SELECT staff_id FROM akoma.staff WHERE role IN ('owner', 'manager') AND is_active ORDER BY staff_id LIMIT 1) || '); ';
+BEGIN
+    PERFORM pg_temp.t_eq('OL-a', 'D-03', 'staff.db_login: text, nullable, unique, lower-case login name',
+        (SELECT data_type || ' / nullable ' || is_nullable FROM information_schema.columns
+          WHERE table_schema = 'akoma' AND table_name = 'staff' AND column_name = 'db_login')
+        || ' / ' || (SELECT string_agg(conname, ', ' ORDER BY conname) FROM pg_constraint
+                      WHERE conrelid = 'akoma.staff'::regclass AND conname LIKE '%db_login%'),
+        'text / nullable YES / ck_staff_db_login_format, uq_staff_db_login');
+    PERFORM pg_temp.t_ok('OL-b', 'D-03 control', 'Under their own login, the staff member acts as themself and adds a member',
+        own || 'SELECT akoma.set_actor_staff(' || pg_temp.id('own') || '); '
+            || 'INSERT INTO akoma.member (full_name, email) VALUES (''P15 By Own'', ''p15.byown@verify.test'')');
+    PERFORM pg_temp.t_err('OL-c', 'D-03', 'Under their own login, the staff member names ANOTHER staff member',
+        own || 'SELECT akoma.set_actor_staff(' || pg_temp.id('desk') || ')', 'AK008');
+    PERFORM pg_temp.t_err('OL-d', 'D-03', 'Under their own login, the staff member acts as a MEMBER',
+        own || 'SELECT akoma.set_actor_member(' || pg_temp.id('mOwn') || ')', 'AK008');
+    PERFORM pg_temp.t_err('OL-e', 'D-03', 'Writing the actor setting directly (set_config, no set_actor_staff) to name another staff member',
+        own || 'SELECT set_config(''akoma.actor_staff_id'', ''' || pg_temp.id('desk') || ''', true); '
+            || 'INSERT INTO akoma.member (full_name, email) VALUES (''P15 Bypass'', ''p15.bypass@verify.test'')', 'AK008');
+    PERFORM pg_temp.t_err('OL-f', 'D-03', 'Writing the member actor setting directly under a staff member''s own login',
+        own || 'SELECT set_config(''akoma.actor_member_id'', ''' || pg_temp.id('mOwn') || ''', true); '
+            || 'SELECT akoma.current_actor_member_id()', 'AK008');
+    PERFORM pg_temp.t_ok('OL-g', 'D-03 control', 'The shared application login still names the person at the desk',
+        'SET LOCAL SESSION AUTHORIZATION akoma_app_role; SELECT akoma.set_actor_staff(' || pg_temp.id('desk') || '); '
+            || 'INSERT INTO akoma.member (full_name, email) VALUES (''P15 Shared'', ''p15.shared@verify.test'')');
+    PERFORM pg_temp.t_err('OL-h', 'D-03, NFR-05', 'The application cannot give a staff member a login (only an administrator can)',
+        'SET LOCAL ROLE akoma_app_role; UPDATE akoma.staff SET db_login = ''p15_other'' WHERE staff_id = ' || pg_temp.id('desk'), '42501');
+    PERFORM pg_temp.t_err('OL-i', 'D-03', 'Two staff members with the same login',
+        mgr || 'UPDATE akoma.staff SET db_login = ''p15_own_login'' WHERE staff_id = ' || pg_temp.id('desk'), '23505', 'uq_staff_db_login');
+    PERFORM pg_temp.t_err('OL-j', 'D-03', 'A login name that is not a plain lower-case name',
+        mgr || 'UPDATE akoma.staff SET db_login = ''Bad-Login'' WHERE staff_id = ' || pg_temp.id('desk'), '23514', 'ck_staff_db_login_format');
+END $$;
+
+DROP ROLE p15_own_login;
 
 -- ================================================================ legacy copy
 DO $$

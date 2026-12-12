@@ -52,18 +52,18 @@ BEGIN
            (pg_temp.id('m2'), pg_temp.id('plan'), current_date, pg_temp.id('mgr'));
 
     -- s_ta: future session led by trainer A (blocks A's deactivation); s_tb: future session by B
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('type'), pg_temp.id('ta'), now() + interval '20 days', now() + interval '20 days 1 hour', 5, 'in_person', pg_temp.id('mgr'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('type'), pg_temp.id('ta'), now() + interval '20 days', now() + interval '20 days 1 hour', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('s_ta', v);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '21 days', now() + interval '21 days 1 hour', 5, 'in_person', pg_temp.id('mgr'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '21 days', now() + interval '21 days 1 hour', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('s_tb', v);
     -- a booking to cancel (m1 on s_tb)
     INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (pg_temp.id('m1'), pg_temp.id('s_tb'), pg_temp.id('desk'))
     RETURNING booking_id INTO v; PERFORM pg_temp.set_id('b1', v);
     -- a session that has already started (legacy import may create it) with a legacy booking
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() - interval '30 minutes', now() + interval '30 minutes', 5, 'in_person', pg_temp.id('sys'))
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() - interval '30 minutes', now() + interval '30 minutes', 5, 'in_person', pg_temp.id('sys'), pg_temp.room())
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('s_now', v);
     INSERT INTO akoma.booking (member_id, session_id, booked_at, booked_by_staff_id) VALUES (pg_temp.id('m2'), pg_temp.id('s_now'), now() - interval '2 days', pg_temp.id('sys'))
     RETURNING booking_id INTO v; PERFORM pg_temp.set_id('b_now', v);
@@ -73,8 +73,8 @@ END $$;
 -- R01  DEF-01 trainer availability (VR-11, BR-06)
 -- =====================================================================
 DO $$
-DECLARE ins text := 'INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id) '
-                 || 'VALUES (%s, %s, now() + interval ''30 days'', now() + interval ''30 days 1 hour'', 5, ''in_person'', %s)';
+DECLARE ins text := 'INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id) '
+                 || 'VALUES (%s, %s, now() + interval ''30 days'', now() + interval ''30 days 1 hour'', 5, ''in_person'', %s, pg_temp.room())';
 BEGIN
     PERFORM akoma.set_actor_staff(pg_temp.id('mgr'));
     PERFORM pg_temp.t_ok ('R01-a', 'VR-11 control', 'CONTROL: ACTIVE trainer leads a new session',
@@ -125,8 +125,8 @@ BEGIN
     PERFORM pg_temp.t_err('R02-b', 'VR-30, DEF-02', 'App: booking CANCELLATION attributed to the system identity',
         app || format('UPDATE akoma.booking SET status = ''cancelled'', cancelled_at = now(), cancelled_by_staff_id = %s WHERE booking_id = %s', pg_temp.id('sys'), pg_temp.id('b1')), 'AK008');
     PERFORM pg_temp.t_err('R02-c', 'VR-30, DEF-02', 'App: new SESSION created_by the system identity',
-        app || format('INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id) '
-                      || 'VALUES (%s, %s, now() + interval ''31 days'', now() + interval ''31 days 1 hour'', 5, ''in_person'', %s)', pg_temp.id('type'), pg_temp.id('tb'), pg_temp.id('sys')), 'AK008');
+        app || format('INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id) '
+                      || 'VALUES (%s, %s, now() + interval ''31 days'', now() + interval ''31 days 1 hour'', 5, ''in_person'', %s, pg_temp.room())', pg_temp.id('type'), pg_temp.id('tb'), pg_temp.id('sys')), 'AK008');
     PERFORM pg_temp.t_err('R02-d', 'VR-30, DEF-02', 'App: SESSION cancellation attributed to the system identity (= J-A01 path)',
         app || format('UPDATE akoma.class_session SET status = ''cancelled'', cancelled_at = now(), cancelled_by_staff_id = %s WHERE session_id = %s', pg_temp.id('sys'), pg_temp.id('s_tb')), 'AK008');
     PERFORM pg_temp.t_err('R02-e', 'VR-30, DEF-02', 'App: PRICE recorded_by the system identity',

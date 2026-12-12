@@ -40,6 +40,11 @@ q() { psql -X -q -At -v ON_ERROR_STOP=1 -d "$DB" -c "$1"; }
 ACTOR=$(q "SELECT staff_id FROM akoma.staff WHERE role = 'owner' AND is_active ORDER BY staff_id LIMIT 1")
 CTYPE=$(q "SELECT class_type_id FROM akoma.class_type WHERE name = 'TEST FIXTURE - empty session'")
 [ -n "$ACTOR" ] && [ -n "$CTYPE" ] || { echo "Missing owner staff row or TEST FIXTURE class type: is $DB a seeded build?" >&2; exit 2; }
+# An in-person session must name an active room (AMB-01, AK014): one committed room of this run's own,
+# used on a different day by each race, so only the trainer rule is being raced here.
+ROOM=$(q "BEGIN; SELECT akoma.set_actor_staff($ACTOR);
+          INSERT INTO akoma.room (name) VALUES ('RACE room ' || clock_timestamp()) RETURNING room_id; COMMIT;" | grep -E '^[0-9]+$')
+[ -n "$ROOM" ] || { echo "Could not create the race room in $DB" >&2; exit 2; }
 
 # A new active trainer, committed, with no sessions.
 new_trainer() {
@@ -103,7 +108,7 @@ verdict() {   # $1 = test id, $2 = trainer id, $3 = description, $4 = B observat
     fi
 }
 
-INSERT_SQL() { echo "INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id) VALUES ($CTYPE, $1, date_trunc('hour', now()) + interval '$2 days', date_trunc('hour', now()) + interval '$2 days 1 hour', 5, 'in_person', $ACTOR);"; }
+INSERT_SQL() { echo "INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id) VALUES ($CTYPE, $1, date_trunc('hour', now()) + interval '$2 days', date_trunc('hour', now()) + interval '$2 days 1 hour', 5, 'in_person', $ACTOR, $ROOM);"; }
 UPDATE_SQL() { echo "UPDATE akoma.trainer SET is_active = false WHERE trainer_id = $1;"; }
 
 echo "13_trainer_deactivation_race on $DB ($(q "SELECT current_setting('server_version')")) at $(date '+%Y-%m-%d %H:%M:%S')"

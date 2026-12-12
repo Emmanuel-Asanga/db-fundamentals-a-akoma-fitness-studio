@@ -23,7 +23,7 @@ My decisions, what I rejected, and what each gives the owner. Sections 1–11 ho
 | **Plan history as periods** `[start, end)`, which can't overlap (EXCLUDE) | A "current plan" column; a log of changes | "Which plan on date X" is one lookup (Q5). An old plan never disappears |
 | **Prices as dated rows**: append-only, never back-dated | Updating the price in place | The price on any past date stays answerable |
 | **Trainer = a specialisation of staff** (PK = FK) | A free-text trainer name | "Led by a trainer" is a foreign key; a trainer can't be double-booked (EXCLUDE on time range) |
-| **Room as an optional table** with the same no-overlap rule as trainers | No rooms (the CSVs have none); a required room | A room can't be booked twice. Old sessions keep no room, because no room data was invented |
+| **Room as its own table**, required for a new in-person session (AK014), with the same no-overlap rule as trainers | No rooms (the CSVs have none); an optional room; a room required on every row | A room can't be booked twice. Old sessions keep no room, because no room data was invented |
 | **Booking rules in the database**: a plan is needed on the booking day; a member can't hold two overlapping classes | Leaving both to the application | No client can book a member who has no plan, or put one person in two classes at once |
 | **Capacity per session, enforced by a trigger** that locks the session row and then counts the bookings | A stored counter; relying on SERIALIZABLE; one row per place | A class can't be overbooked, even by simultaneous bookings (race tests: 6 connections for 2 places → exactly 2; 8 Java threads → exactly 2, §7.5) |
 | **Rules in the database** (CHECK, UNIQUE, EXCLUDE, triggers). Every FK is **RESTRICT**, plus one NO ACTION for the note correction chain | Validation in Java only; CASCADE | No client can bypass a rule. A parent that is in use is history, so deleting it is refused rather than cascaded |
@@ -54,15 +54,18 @@ addresses either; the independent query tests read `data/*.csv` instead (§9.5).
 media or needed full-text search at scale.
 
 **Trust boundary (D-03).** The audit records *who* from `akoma.set_actor_staff(id)`. The application cannot create or change staff,
-so it cannot invent an owner to act as. It is still trusted to name the real person behind each change. The next step, if the studio
-needs proof against a dishonest application, is one database login per staff member, with the actor taken from `session_user`.
+so it cannot invent an owner to act as. On the shared application login it is still trusted to name the real person behind each
+change. A staff member with their own database login (`staff.db_login`, evaluation of the fixes, 2026-12-12) can act only as
+themself under it (AK008), checked both in `set_actor_staff` and where the actor is read, so `set_config` cannot get round it.
 Since 2026-12-12 every audit row also records the database login (`audit_log.session_login`). With one shared application login
 that tells "the application" from "an admin session", not one person from another (§9.5).
 
 **Rooms (AMB-01).** The rubric says a room must never be booked twice, but the CSVs have no rooms. So `room` is its own table and
-`class_session.room_id` is optional and allowed only for in-person classes. A second EXCLUDE (room, time) stops a double-booked room,
-exactly as for trainers. The 21 migrated sessions keep no room rather than an invented one. A room in use is deactivated, never
-deleted.
+`class_session.room_id` is allowed only for in-person classes. A second EXCLUDE (room, time) stops a double-booked room, exactly as
+for trainers. The 21 migrated sessions keep no room rather than an invented one, so the column stays nullable. Since the evaluation
+of the fixes (2026-12-12) trigger `trg_class_session_room_available` refuses a new scheduled in-person session without a room, a
+change to in person without one, and taking the room away (AK014); only the legacy import is exempt. Without that, two roomless
+in-person classes at the same time were accepted. A room in use is deactivated, never deleted.
 
 **Studio-cancelled classes (D-11, AMB-48).** Their bookings keep status `booked`; the session status records that the class did not
 happen. Q1 still lists the class, labelled cancelled, with how full it was. Q2 and Q3 ignore those bookings: the trainer did not teach
@@ -476,9 +479,12 @@ staff member. Two things follow. First, the application must not be able to crea
 can only read `staff` and `trainer`; adding or promoting staff is an admin task (HIS-10t–v). Second, the application is still
 **trusted** to name the real person at the desk. A dishonest application could name a real manager, and the audit would record that
 manager. The change itself is still recorded, with its old values, so no history is lost; only the *who* depends on the application.
-To remove that trust, each staff member would get their own database login and the actor would be taken from `session_user`. I left
-that out deliberately: it is a deployment change (one login per person), not a schema change. What *is* recorded since 2026-12-12 is
-the database login of each change (`audit_log.session_login`, §9.5).
+What *is* recorded since 2026-12-12 is the database login of each change (`audit_log.session_login`, §9.5). After the evaluation of
+the fixes (same day) a staff member may also have their own login (`staff.db_login`, set by an administrator): a session under it
+can act only as that staff member, never as another or as a member (AK008). The check is in `set_actor_staff`/`set_actor_member`
+and again in `current_actor_staff_id()`/`current_actor_member_id()`, because the setting can also be written with `set_config`.
+The shared application login belongs to nobody, so on it the trust above remains; removing it entirely means giving every person
+their own login and retiring the shared one, a deployment change.
 
 ### 6.6 Why overwriting history would damage the business
 
@@ -640,8 +646,9 @@ A virtual class is still a class session. Members book it, it has a trainer and 
   role. That's acceptable for a class link, but not for a secret such as a host password.
 - **Hybrid classes** (some members in the room, some online, AMB-21) are not supported. They would need a third mode and probably separate
   capacities, which is a real model change.
-- **Rooms are optional** (AMB-01, added 2026-12-12). `room` is its own table; `room_id` is allowed only for in-person sessions, and a
-  second exclusion constraint stops a room being booked twice. A virtual class never has a room. Migrated sessions have none.
+- **Rooms** (AMB-01, added 2026-12-12). `room` is its own table; `room_id` is allowed only for in-person sessions and required for a
+  new one (AK014), and a second exclusion constraint stops a room being booked twice. A virtual class never has a room. Migrated
+  sessions have none.
 - **Time zones** matter more for online members elsewhere. Times are stored as absolute instants (`timestamptz`) and reported in studio
   time (Africa/Accra). Whether members should see their own local time is still an open question (AMB-08).
 - **No real virtual class exists yet.** Every seeded session is `in_person`: the 21 from the CSV, which has no virtual classes, and the test fixture. Virtual support is
@@ -735,7 +742,7 @@ for each. The last column says what was built and how it is tested.
 | Gap | Options evaluated | Decision and status |
 |---|---|---|
 | **Raw CSV copy keeps names and e-mails** (`legacy.class_bookings`, admin-only) | (a) The independent query oracle (`05_queries_verdicts.sql`) reads `data/*.csv` into a temporary table at test time, so the names and e-mails in `legacy` can be blanked after the import like phones and notes (D-04). (b) Do the import in a separate staging database, so the studio's database never holds a raw copy. (c) Keep the copy and blank one member's rows as part of each erasure (the current written rule, done by hand) | **Built: (a).** `99b_redact_legacy_personal_data.sql` blanks `member_name` and `member_email` (and, as before, phones and notes) in `legacy.class_bookings`, and `member_email` in `legacy.plan_changes`, after the seed checks; booking ids, classes, trainers, times, plans and the import log are kept. `05_queries_verdicts.sql` and HIS-02i read `data/*.csv` into temporary tables. Tests LG-a…LG-d in `15_privacy_fixes_tests.sql`; `db/dev_changes/013_redact_legacy_names_emails.sql` for older databases (a second run changes 0 rows). **Limit:** the lab's input files in `data/` keep the same names and e-mails in the repository |
-| **The application can name any active staff member as the actor** (`set_actor_staff`) | (a) Add a column to `audit_log` that records the database login (`session_user`) next to the named staff member. (b) One database login per staff member, with the actor taken from that login. (c) Make `set_actor_staff` check a secret per staff member | (a) changes the audit schema, and with one shared application login it would show only "the application" or "an admin in psql", not the person. (b) is a deployment change (a login per person). (c) is a new authentication mechanism, out of scope. **Built: (a).** `audit_log.session_login`, default `session_user`: the login that connected, not changed by `SET ROLE` or by the `SECURITY DEFINER` audit trigger. The application cannot write or change it (no INSERT or UPDATE on `audit_log`). Tests AL-a…AL-f in `15_privacy_fixes_tests.sql`; `db/dev_changes/012_audit_session_login.sql` for older databases, where rows written before it stay NULL (unknown). **Limit:** with the one shared application login it shows "the application" or "an admin session", not the person; that still needs (b) |
+| **The application can name any active staff member as the actor** (`set_actor_staff`) | (a) Add a column to `audit_log` that records the database login (`session_user`) next to the named staff member. (b) One database login per staff member, with the actor taken from that login. (c) Make `set_actor_staff` check a secret per staff member | (a) changes the audit schema, and with one shared application login it would show only "the application" or "an admin in psql", not the person. (b) is a deployment change (a login per person). (c) is a new authentication mechanism, out of scope. **Built: (a).** `audit_log.session_login`, default `session_user`: the login that connected, not changed by `SET ROLE` or by the `SECURITY DEFINER` audit trigger. The application cannot write or change it (no INSERT or UPDATE on `audit_log`). Tests AL-a…AL-f in `15_privacy_fixes_tests.sql`; `db/dev_changes/012_audit_session_login.sql` for older databases, where rows written before it stay NULL (unknown). **Limit:** with the one shared application login it shows "the application" or "an admin session", not the person. **Then (evaluation of the fixes): (b) in part.** `staff.db_login`: a staff member's own login can act only as them (AK008, also through `set_config`); tests OL-a…OL-j in `15_privacy_fixes_tests.sql`; `db/dev_changes/014_rooms_required_staff_login.sql` for older databases. The shared login still names the desk person |
 | **Notes stay after a member is anonymised** | (a) `anonymise()` also deletes or tombstones the member's notes in the same transaction, through a `SECURITY DEFINER` function owned by the notes role (the application role cannot touch `akoma_private`); a correction chain is deleted whole. (b) A notes-role procedure run after anonymising, plus a read-only check that lists anonymised members who still have notes. (c) A retention job | **Built: (a), deleting.** Trigger `trg_member_anonymise_erases_notes` (`SECURITY DEFINER`, pinned `search_path`; owned, like `trg_member_delete_rules`, by the role that builds the schema, not by the notes role). When a member becomes anonymised it deletes all their notes in the same statement; each deletion is audited without content, and with no actor the whole anonymisation is refused. Tests ER-a…ER-i in `15_privacy_fixes_tests.sql`; `db/dev_changes/011_anonymise_erases_notes.sql` for older databases. Notes of members anonymised before 011 are only listed, not deleted. A retention job (c) still waits for AMB-25 |
 
 ## 10. Improvement beyond the brief

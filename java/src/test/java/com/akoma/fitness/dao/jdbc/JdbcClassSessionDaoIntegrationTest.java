@@ -1,6 +1,7 @@
 package com.akoma.fitness.dao.jdbc;
 
 import com.akoma.fitness.testsupport.TestPlans;
+import com.akoma.fitness.testsupport.TestRooms;
 import com.akoma.fitness.dao.ClassSessionDao;
 import com.akoma.fitness.dao.MemberDao;
 import com.akoma.fitness.exception.BusinessRuleException;
@@ -42,6 +43,7 @@ class JdbcClassSessionDaoIntegrationTest extends DatabaseTestSupport {
     private long trainerId;
     private long classTypeId;
     private OffsetDateTime slot;   // start of a free hour, far in the future
+    private long roomId;           // a room created in this test's transaction (rolled back), AK014
 
     @BeforeEach
     void createDao() {
@@ -49,10 +51,15 @@ class JdbcClassSessionDaoIntegrationTest extends DatabaseTestSupport {
         trainerId = Long.parseLong(SETTINGS.require("AKOMA_DEMO_TRAINER_ID"));
         classTypeId = Long.parseLong(SETTINGS.require("AKOMA_DEMO_CLASS_TYPE_ID"));
         slot = OffsetDateTime.now(ZoneOffset.UTC).plusYears(10).truncatedTo(ChronoUnit.HOURS);
+        try {
+            roomId = TestRooms.create(connection);
+        } catch (SQLException e) {
+            throw new IllegalStateException("could not create the test room", e);
+        }
     }
 
     private ClassSession inPerson(OffsetDateTime start, int capacity) {
-        return ClassSession.newInPerson(classTypeId, trainerId, start, start.plusHours(1), capacity, actorStaffId);
+        return ClassSession.newInPerson(classTypeId, trainerId, start, start.plusHours(1), capacity, roomId, actorStaffId);
     }
 
     private ClassSession saveInPerson(OffsetDateTime start) {
@@ -324,7 +331,7 @@ class JdbcClassSessionDaoIntegrationTest extends DatabaseTestSupport {
     void inPersonWithJoinDetailsRefused() {
         ClassSession bad = new ClassSession(null, classTypeId, trainerId, slot, slot.plusHours(1), 10,
                 DeliveryMode.IN_PERSON, "https://should-not-be-here", SessionStatus.SCHEDULED,
-                null, null, actorStaffId, null, null);
+                null, null, actorStaffId, null, roomId);   // with a room, so only the join-details check can refuse it
         ConstraintViolationException e = assertThrows(ConstraintViolationException.class,
                 () -> sessions.create(bad));
         assertEquals("23514", e.sqlState());
@@ -335,7 +342,7 @@ class JdbcClassSessionDaoIntegrationTest extends DatabaseTestSupport {
     void endBeforeStartRefused() {
         ConstraintViolationException e = assertThrows(ConstraintViolationException.class,
                 () -> sessions.create(ClassSession.newInPerson(classTypeId, trainerId,
-                        slot, slot.minusMinutes(1), 10, actorStaffId)));
+                        slot, slot.minusMinutes(1), 10, roomId, actorStaffId)));
         assertEquals("23514", e.sqlState());
     }
 
@@ -352,7 +359,7 @@ class JdbcClassSessionDaoIntegrationTest extends DatabaseTestSupport {
     void unknownTrainerRefused() {
         ConstraintViolationException e = assertThrows(ConstraintViolationException.class,
                 () -> sessions.create(ClassSession.newInPerson(classTypeId, Long.MAX_VALUE,
-                        slot, slot.plusHours(1), 10, actorStaffId)));
+                        slot, slot.plusHours(1), 10, roomId, actorStaffId)));
         assertEquals("23503", e.sqlState());
     }
 

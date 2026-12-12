@@ -22,6 +22,7 @@
 -- =====================================================================
 \set ON_ERROR_STOP 1
 \pset footer off
+\ir ../_room_helper.sql
 BEGIN;
 
 DO $$ BEGIN
@@ -140,10 +141,10 @@ BEGIN
     INSERT INTO akoma.membership_period (member_id, plan_id, start_date, end_date, recorded_by_staff_id) VALUES (pg_temp.id('m2'), pg_temp.id('plan'), d, d + 400, pg_temp.id('mgr'));
 
     -- s1: capacity 2, one week ahead, 10:00-11:00 studio time, trainer A
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
     VALUES (pg_temp.id('type'), pg_temp.id('ta'),
             ((d + 7) + time '10:00') AT TIME ZONE 'Africa/Accra', ((d + 7) + time '11:00') AT TIME ZONE 'Africa/Accra',
-            2, 'in_person', pg_temp.id('mgr')) RETURNING session_id INTO v; INSERT INTO p9_id VALUES ('s1', v);
+            2, 'in_person', pg_temp.id('mgr'), pg_temp.room()) RETURNING session_id INTO v; INSERT INTO p9_id VALUES ('s1', v);
     INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (pg_temp.id('m1'), pg_temp.id('s1'), pg_temp.id('desk')) RETURNING booking_id INTO v; INSERT INTO p9_id VALUES ('b1', v);
     INSERT INTO akoma_private.member_note (member_id, category, content, written_by_staff_id) VALUES (pg_temp.id('m1'), 'health', 'P9 note', pg_temp.id('mgr')) RETURNING note_id INTO v; INSERT INTO p9_id VALUES ('n1', v);
 END $$;
@@ -202,14 +203,14 @@ SELECT pg_temp.t_err('DB-04f', 'VR-04', 'Membership period for unknown member',
 SELECT pg_temp.t_err('DB-04g', 'VR-04', 'Membership period on unknown plan',
     $q$INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (pg_temp.id('m2'), -1, current_date + 400, pg_temp.id('mgr'))$q$, '23503');
 SELECT pg_temp.t_err('DB-04h', 'VR-04', 'Session of unknown class type',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-       VALUES (-1, pg_temp.id('tb'), now() + interval '8 days', now() + interval '8 days 1 hour', 5, 'in_person', pg_temp.id('mgr'))$q$, '23503');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+       VALUES (-1, pg_temp.id('tb'), now() + interval '8 days', now() + interval '8 days 1 hour', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room())$q$, '23503');
 SELECT pg_temp.t_err('DB-04i', 'VR-04, BR-06', 'Session led by a staff member who is not a trainer',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-       VALUES (pg_temp.id('type'), pg_temp.id('spare'), now() + interval '8 days', now() + interval '8 days 1 hour', 5, 'in_person', pg_temp.id('mgr'))$q$, '23503', 'fk_class_session_trainer');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('spare'), now() + interval '8 days', now() + interval '8 days 1 hour', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room())$q$, '23503', 'fk_class_session_trainer');
 SELECT pg_temp.t_err('DB-04j', 'VR-04', 'Session created by unknown staff',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '8 days', now() + interval '8 days 1 hour', 5, 'in_person', -1)$q$, '23503');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '8 days', now() + interval '8 days 1 hour', 5, 'in_person', -1, pg_temp.room())$q$, '23503');
 SELECT pg_temp.t_err('DB-04k', 'VR-04, BR-07', 'Booking for unknown member',
     $q$INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (-1, pg_temp.id('s1'), pg_temp.id('desk'))$q$, '23503', 'fk_booking_member');
 SELECT pg_temp.t_err('DB-04l', 'VR-04, BR-07', 'Booking for unknown session',
@@ -268,9 +269,9 @@ SELECT pg_temp.t_err('DB-05m', 'VR-05, NOTE-04', 'Delete a note that a later not
 -- history - scheduled, not started, never booked. Everything else: AK009.
 -- Sessions 400-403 days ahead, trainer B, so they clash with no fixture.
 SELECT pg_temp.t_ok('DB-05s1', 'VR-05, D-01', 'VALID: delete a future, never-booked, scheduled session (created by mistake); kept for DB-05s2',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
        VALUES (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 400) + time '10:00') AT TIME ZONE 'Africa/Accra',
-               ((current_date + 400) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'));
+               ((current_date + 400) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room());
        DELETE FROM akoma.class_session WHERE trainer_id = pg_temp.id('tb')
           AND starts_at = ((current_date + 400) + time '10:00') AT TIME ZONE 'Africa/Accra'$q$, true);
 SELECT pg_temp.t_eq('DB-05s2', 'AUD-01, D-01', 'The delete is audited: who (acting manager) and the old row',
@@ -280,9 +281,9 @@ SELECT pg_temp.t_eq('DB-05s2', 'AUD-01, D-01', 'The delete is audited: who (acti
         AND (l.old_values ->> 'trainer_id')::bigint = pg_temp.id('tb')),
     '1 delete row(s), by P9 Manager, old capacity 5');
 SELECT pg_temp.t_err('DB-05s3', 'VR-05, D-01', 'Delete a future session whose only booking was CANCELLED -> refused (the booking is history)',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
        VALUES (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 401) + time '10:00') AT TIME ZONE 'Africa/Accra',
-               ((current_date + 401) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'));
+               ((current_date + 401) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room());
        INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id)
        SELECT pg_temp.id('m2'), session_id, pg_temp.id('desk') FROM akoma.class_session
         WHERE trainer_id = pg_temp.id('tb') AND starts_at = ((current_date + 401) + time '10:00') AT TIME ZONE 'Africa/Accra';
@@ -291,9 +292,9 @@ SELECT pg_temp.t_err('DB-05s3', 'VR-05, D-01', 'Delete a future session whose on
        DELETE FROM akoma.class_session WHERE trainer_id = pg_temp.id('tb')
           AND starts_at = ((current_date + 401) + time '10:00') AT TIME ZONE 'Africa/Accra'$q$, 'AK009');
 SELECT pg_temp.t_err('DB-05s4', 'VR-05, D-01', 'Delete a future, never-booked session that was CANCELLED -> refused (cancelled is final)',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
        VALUES (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 402) + time '10:00') AT TIME ZONE 'Africa/Accra',
-               ((current_date + 402) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'));
+               ((current_date + 402) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room());
        UPDATE akoma.class_session SET status = 'cancelled', cancelled_at = now(), cancelled_by_staff_id = pg_temp.id('mgr')
         WHERE trainer_id = pg_temp.id('tb') AND starts_at = ((current_date + 402) + time '10:00') AT TIME ZONE 'Africa/Accra';
        DELETE FROM akoma.class_session WHERE trainer_id = pg_temp.id('tb')
@@ -302,9 +303,9 @@ SELECT pg_temp.t_err('DB-05s5', 'VR-05, D-01, BQ1', 'Delete a PAST session nobod
     $q$DELETE FROM akoma.class_session WHERE class_type_id =
          (SELECT class_type_id FROM akoma.class_type WHERE name = 'TEST FIXTURE - empty session')$q$, 'AK009');
 SELECT pg_temp.t_ok('DB-05s6', 'D-01', 'VALID: the application role may delete a session created by mistake (narrow DELETE grant)',
-    format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
+    format($q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
        VALUES (%1$s, %2$s, ((current_date + 403) + time '10:00') AT TIME ZONE 'Africa/Accra',
-               ((current_date + 403) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', %3$s);
+               ((current_date + 403) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', %3$s, pg_temp.room());
        SET LOCAL ROLE akoma_app_role;
        DELETE FROM akoma.class_session WHERE trainer_id = %2$s
           AND starts_at = ((current_date + 403) + time '10:00') AT TIME ZONE 'Africa/Accra';
@@ -328,9 +329,10 @@ SELECT pg_temp.t_eq('DB-06a', 'VR-06', 'Nullable columns = logical ERD optional 
     'audit_log.session_login, '   -- evaluation issue 10 (2026-12-12): NULL on rows written before db/dev_changes/012
     'booking.booked_by_member_id, booking.booked_by_staff_id, booking.cancelled_at, booking.cancelled_by_member_id, '
     'booking.cancelled_by_staff_id, booking.legacy_booking_id, '
-    'class_session.cancelled_at, class_session.cancelled_by_staff_id, class_session.join_details, class_session.room_id, '   -- room_id: AMB-01, optional
+    'class_session.cancelled_at, class_session.cancelled_by_staff_id, class_session.join_details, class_session.room_id, '   -- room_id: AMB-01, NULL for virtual and migrated sessions (AK014 for new in-person ones)
     'class_type.default_capacity, class_type.default_duration_minutes, class_type.description, '
-    'member.email, member.phone, member_note.supersedes_note_id, membership_period.end_date');
+    'member.email, member.phone, member_note.supersedes_note_id, membership_period.end_date, '
+    'staff.db_login');   -- D-03 (evaluation of the fixes, 2026-12-12): only staff with their own login have one
 
 DO $$
 DECLARE
@@ -356,7 +358,7 @@ BEGIN
       'akoma.room', jsonb_build_object('name', 'P9 NN room', 'is_active', 'true'),
       'akoma.class_session', jsonb_build_object('class_type_id', pg_temp.id('type')::text, 'trainer_id', pg_temp.id('tb')::text,
                                              'starts_at', (now() + interval '20 days')::text, 'ends_at', (now() + interval '20 days 1 hour')::text,
-                                             'capacity', '5', 'delivery_mode', 'in_person', 'status', 'scheduled',
+                                             'capacity', '5', 'delivery_mode', 'in_person', 'status', 'scheduled', 'room_id', pg_temp.room()::text,
                                              'created_by_staff_id', pg_temp.id('mgr')::text, 'created_at', now()::text),
       'akoma.booking', jsonb_build_object('member_id', pg_temp.id('m2')::text, 'session_id', pg_temp.id('s1')::text, 'booked_at', now()::text,
                                              'booked_by_staff_id', pg_temp.id('desk')::text, 'status', 'booked'),
@@ -453,14 +455,14 @@ SELECT pg_temp.t_eq('DB-08a', 'VR-08', 'All CHECK constraints VALIDATED',
 
 -- capacity (BR-09, CAP-05)
 SELECT pg_temp.t_ok ('DB-08b', 'VR-08, BR-09', 'Capacity 1 (lowest valid)',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', 1, 'in_person', pg_temp.id('mgr'))$q$);
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', 1, 'in_person', pg_temp.id('mgr'), pg_temp.room())$q$);
 SELECT pg_temp.t_err('DB-08c', 'VR-08, BR-09', 'Capacity 0',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', 0, 'in_person', pg_temp.id('mgr'))$q$, '23514', 'ck_class_session_capacity_positive');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', 0, 'in_person', pg_temp.id('mgr'), pg_temp.room())$q$, '23514', 'ck_class_session_capacity_positive');
 SELECT pg_temp.t_err('DB-08d', 'VR-08, BR-09', 'Capacity -1',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', -1, 'in_person', pg_temp.id('mgr'))$q$, '23514', 'ck_class_session_capacity_positive');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', -1, 'in_person', pg_temp.id('mgr'), pg_temp.room())$q$, '23514', 'ck_class_session_capacity_positive');
 -- price (PLN-08)
 SELECT pg_temp.t_ok ('DB-08e', 'VR-08, PLN-08', 'Price 0.01 (lowest valid)',
     $q$INSERT INTO akoma.plan_price (plan_id, amount_ghs, effective_from, recorded_by_staff_id) VALUES (pg_temp.id('plan'), 0.01, current_date + 60, pg_temp.id('mgr'))$q$);
@@ -504,8 +506,8 @@ SELECT pg_temp.t_err('DB-08v', 'VR-08', 'Note category "medical"',
     $q$INSERT INTO akoma_private.member_note (member_id, category, content, written_by_staff_id) VALUES (pg_temp.id('m1'), 'medical', 'x', pg_temp.id('mgr'))$q$, '23514', 'ck_member_note_category');
 -- rules across columns of one row
 SELECT pg_temp.t_err('DB-08w', 'VR-08, SCH-03', 'Session that ends when it starts',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days', 5, 'in_person', pg_temp.id('mgr'))$q$, '23514', 'ck_class_session_ends_after_starts');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room())$q$, '23514', 'ck_class_session_ends_after_starts');
 SELECT pg_temp.t_err('DB-08x', 'VR-08, VIR-04', 'Virtual session without join details',
     $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
        VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', 5, 'virtual', pg_temp.id('mgr'))$q$, '23514', 'ck_class_session_join_details_match_mode');
@@ -513,11 +515,11 @@ SELECT pg_temp.t_err('DB-08y', 'VR-08, VIR-04', 'Virtual session with blank join
     $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id)
        VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', 5, 'virtual', '   ', pg_temp.id('mgr'))$q$, '23514', 'ck_class_session_join_details_not_blank');
 SELECT pg_temp.t_err('DB-08z', 'VR-08, VIR-04', 'In-person session with join details',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id)
-       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', 5, 'in_person', 'https://x.test', pg_temp.id('mgr'))$q$, '23514', 'ck_class_session_join_details_match_mode');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id, room_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', 5, 'in_person', 'https://x.test', pg_temp.id('mgr'), pg_temp.room())$q$, '23514', 'ck_class_session_join_details_match_mode');
 SELECT pg_temp.t_err('DB-08aa', 'VR-08', 'Cancelled session without who cancelled it',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, status, cancelled_at, created_by_staff_id)
-       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', 5, 'in_person', 'cancelled', now(), pg_temp.id('mgr'))$q$, '23514', 'ck_class_session_cancellation_consistent');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, status, cancelled_at, created_by_staff_id, room_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('tb'), now() + interval '9 days', now() + interval '9 days 1 hour', 5, 'in_person', 'cancelled', now(), pg_temp.id('mgr'), pg_temp.room())$q$, '23514', 'ck_class_session_cancellation_consistent');
 SELECT pg_temp.t_err('DB-08ab', 'VR-08, AMB-30', 'Booking with two bookers (staff AND member)',
     $q$INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id, booked_by_member_id) VALUES (pg_temp.id('m2'), pg_temp.id('s1'), pg_temp.id('desk'), pg_temp.id('m2'))$q$, '23514', 'ck_booking_exactly_one_booker');
 -- Activity 9 (OBS-16 fix): only the legacy import may now insert a booking that is
@@ -564,21 +566,21 @@ SELECT pg_temp.t_err('DB-09f', 'VR-09, BR-10', 'Periods overlapping by ONE day r
        VALUES (pg_temp.id('m3'), pg_temp.id('plan2'), current_date + 9, pg_temp.id('mgr'))$q$, '23P01', 'ex_membership_period_no_overlap');
 -- trainer schedule [starts_at, ends_at)  (BR-13, SCH-02, rubric "tutor booked twice")
 SELECT pg_temp.t_ok ('DB-09g', 'VR-12', 'VALID: same trainer back-to-back 10:00-11:00 and 11:00-12:00',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id) VALUES
-       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr')),
-       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '12:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'))$q$);
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id) VALUES
+       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room()),
+       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '12:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room())$q$);
 SELECT pg_temp.t_err('DB-09h', 'VR-12', 'Same trainer, sessions overlapping by ONE minute',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id) VALUES
-       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr')),
-       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:59') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '12:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'))$q$, '23P01', 'ex_class_session_trainer_no_overlap');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id) VALUES
+       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room()),
+       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:59') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '12:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room())$q$, '23P01', 'ex_class_session_trainer_no_overlap');
 SELECT pg_temp.t_err('DB-09i', 'VR-12, VIR-01', 'Same trainer, in-person and VIRTUAL at overlapping times',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id) VALUES
-       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', NULL, pg_temp.id('mgr')),
-       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:30') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:30') AT TIME ZONE 'Africa/Accra', 30, 'virtual', 'https://meet.verify.test/p9', pg_temp.id('mgr'))$q$, '23P01', 'ex_class_session_trainer_no_overlap');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, join_details, created_by_staff_id, room_id) VALUES
+       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', NULL, pg_temp.id('mgr'), pg_temp.room()),
+       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:30') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:30') AT TIME ZONE 'Africa/Accra', 30, 'virtual', 'https://meet.verify.test/p9', pg_temp.id('mgr'), NULL)$q$, '23P01', 'ex_class_session_trainer_no_overlap');
 SELECT pg_temp.t_ok ('DB-09j', 'VR-12', 'VALID: a CANCELLED session may overlap a scheduled one (no longer occupies the trainer)',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, status, cancelled_at, cancelled_by_staff_id, created_by_staff_id) VALUES
-       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', 'scheduled', NULL, NULL, pg_temp.id('mgr')),
-       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', 'cancelled', now(), pg_temp.id('mgr'), pg_temp.id('mgr'))$q$);
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, status, cancelled_at, cancelled_by_staff_id, created_by_staff_id, room_id) VALUES
+       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', 'scheduled', NULL, NULL, pg_temp.id('mgr'), pg_temp.room()),
+       (pg_temp.id('type'), pg_temp.id('tb'), ((current_date + 30) + time '10:00') AT TIME ZONE 'Africa/Accra', ((current_date + 30) + time '11:00') AT TIME ZONE 'Africa/Accra', 5, 'in_person', 'cancelled', now(), pg_temp.id('mgr'), pg_temp.id('mgr'), pg_temp.room())$q$);
 -- times stamped by the database (IMP-03)
 DO $$
 DECLARE v_at timestamptz;
@@ -644,11 +646,11 @@ SELECT pg_temp.t_err('DB-10f', 'VR-10', 'Non-numeric amount refused',
 -- DB-11  Every session is led by an ACTIVE trainer (VR-11, BR-06, OBS-08)
 -- =====================================================================
 SELECT pg_temp.t_ok ('DB-11a', 'VR-11, BR-06', 'VALID: active trainer leads a new session',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-       VALUES (pg_temp.id('type'), pg_temp.id('ta'), now() + interval '12 days', now() + interval '12 days 1 hour', 5, 'in_person', pg_temp.id('mgr'))$q$);
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('ta'), now() + interval '12 days', now() + interval '12 days 1 hour', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room())$q$);
 SELECT pg_temp.t_err('DB-11b', 'VR-11, BR-06', 'INACTIVE trainer scheduled for a new session (expected: refused)',
-    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-       VALUES (pg_temp.id('type'), pg_temp.id('toff'), now() + interval '12 days', now() + interval '12 days 1 hour', 5, 'in_person', pg_temp.id('mgr'))$q$, '*');
+    $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+       VALUES (pg_temp.id('type'), pg_temp.id('toff'), now() + interval '12 days', now() + interval '12 days 1 hour', 5, 'in_person', pg_temp.id('mgr'), pg_temp.room())$q$, '*');
 
 -- =====================================================================
 -- Results

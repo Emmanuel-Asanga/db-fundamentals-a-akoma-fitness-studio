@@ -12,6 +12,12 @@
 -- =====================================================================
 BEGIN;
 
+-- Own logins (evaluation, 2026-12-12, D-03): if the connected login
+-- (session_user, which SET ROLE does not change) is a staff member's own
+-- login (akoma.staff.db_login), that session may act only as that staff
+-- member: naming anyone else, or a member, is refused (AK008). The shared
+-- application login belongs to nobody, so it still names the person at the
+-- desk; audit_log.session_login records which login was used.
 CREATE FUNCTION akoma.set_actor_staff(p_staff_id bigint)
 RETURNS void
 LANGUAGE plpgsql
@@ -19,7 +25,13 @@ AS $$
 DECLARE
     v_role   text;
     v_active boolean;
+    v_own    bigint;
 BEGIN
+    SELECT staff_id INTO v_own FROM akoma.staff WHERE db_login = session_user;
+    IF v_own IS NOT NULL AND v_own IS DISTINCT FROM p_staff_id THEN
+        RAISE EXCEPTION 'Login % belongs to staff member % and can act only as them, not as staff member %', session_user, v_own, p_staff_id
+            USING ERRCODE = 'AK008';
+    END IF;
     SELECT role, is_active INTO v_role, v_active FROM akoma.staff WHERE staff_id = p_staff_id;
     IF NOT FOUND OR NOT v_active THEN
         RAISE EXCEPTION 'Staff member % does not exist or is inactive', p_staff_id USING ERRCODE = 'AK008';
@@ -38,6 +50,10 @@ RETURNS void
 LANGUAGE plpgsql
 AS $$
 BEGIN
+    IF EXISTS (SELECT 1 FROM akoma.staff WHERE db_login = session_user) THEN
+        RAISE EXCEPTION 'Login % is a staff member''s own login and cannot act as a member', session_user
+            USING ERRCODE = 'AK008';
+    END IF;
     IF NOT EXISTS (SELECT 1 FROM akoma.member WHERE member_id = p_member_id AND status = 'active') THEN
         RAISE EXCEPTION 'Member % does not exist or is not active', p_member_id USING ERRCODE = 'AK008';
     END IF;
@@ -46,13 +62,36 @@ BEGIN
 END;
 $$;
 
+-- The readers check the own-login binding as well: the settings can also be
+-- written directly with set_config(), which does not go through
+-- set_actor_staff, so the check has to be where the actor is read.
 CREATE FUNCTION akoma.current_actor_staff_id()
-RETURNS bigint LANGUAGE sql STABLE
-AS $$ SELECT NULLIF(current_setting('akoma.actor_staff_id', true), '')::bigint; $$;
+RETURNS bigint LANGUAGE plpgsql STABLE
+AS $$
+DECLARE
+    v_set bigint := NULLIF(current_setting('akoma.actor_staff_id', true), '')::bigint;
+    v_own bigint;
+BEGIN
+    SELECT staff_id INTO v_own FROM akoma.staff WHERE db_login = session_user;
+    IF v_own IS NOT NULL AND v_set IS NOT NULL AND v_set <> v_own THEN
+        RAISE EXCEPTION 'Login % belongs to staff member % and can act only as them, not as staff member %', session_user, v_own, v_set
+            USING ERRCODE = 'AK008';
+    END IF;
+    RETURN v_set;
+END $$;
 
 CREATE FUNCTION akoma.current_actor_member_id()
-RETURNS bigint LANGUAGE sql STABLE
-AS $$ SELECT NULLIF(current_setting('akoma.actor_member_id', true), '')::bigint; $$;
+RETURNS bigint LANGUAGE plpgsql STABLE
+AS $$
+DECLARE
+    v_set bigint := NULLIF(current_setting('akoma.actor_member_id', true), '')::bigint;
+BEGIN
+    IF v_set IS NOT NULL AND EXISTS (SELECT 1 FROM akoma.staff WHERE db_login = session_user) THEN
+        RAISE EXCEPTION 'Login % is a staff member''s own login and cannot act as a member', session_user
+            USING ERRCODE = 'AK008';
+    END IF;
+    RETURN v_set;
+END $$;
 
 -- Tighten the legacy exemption from 13_booking_rules.sql (closes the known
 -- limitation recorded in Activity 4): naming the system staff row is no
@@ -66,7 +105,7 @@ AS $$
        AND EXISTS (SELECT 1 FROM akoma.staff WHERE staff_id = p_staff_id AND role = 'system');
 $$;
 
-COMMENT ON FUNCTION akoma.set_actor_staff(bigint)  IS 'Call at the start of each transaction: the acting staff member (audit).';
+COMMENT ON FUNCTION akoma.set_actor_staff(bigint)  IS 'Call at the start of each transaction: the acting staff member (audit). A staff member''s own login can act only as them.';
 COMMENT ON FUNCTION akoma.set_actor_member(bigint) IS 'Call at the start of each transaction: the acting member (audit).';
 
 COMMIT;

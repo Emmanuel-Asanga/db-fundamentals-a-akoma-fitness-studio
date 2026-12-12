@@ -24,9 +24,11 @@ import java.util.Objects;
  * @param cancelledByStaffId  set when cancelled, otherwise null
  * @param createdByStaffId    who scheduled it (FK, NOT NULL)
  * @param createdAt           set by the database, null before insert
- * @param roomId              room_id (FK, optional): in person only; null = no room recorded.
- *                            The database refuses a room that is already booked for an
- *                            overlapping session (ex_class_session_room_no_overlap)
+ * @param roomId              room_id (FK): in person only, null for virtual. A new scheduled
+ *                            in-person session must name an active room (AK014, AMB-01);
+ *                            sessions migrated without one keep null. The database refuses
+ *                            a room that is already booked for an overlapping session
+ *                            (ex_class_session_room_no_overlap)
  */
 public record ClassSession(
         Long id,
@@ -51,12 +53,12 @@ public record ClassSession(
         Objects.requireNonNull(status, "status is required");
     }
 
-    /** A new in-person session, not yet saved. */
+    /** A new in-person session in room {@code roomId}, not yet saved (the database requires the room, AK014). */
     public static ClassSession newInPerson(long classTypeId, long trainerId,
                                            OffsetDateTime startsAt, OffsetDateTime endsAt,
-                                           int capacity, long createdByStaffId) {
+                                           int capacity, long roomId, long createdByStaffId) {
         return new ClassSession(null, classTypeId, trainerId, startsAt, endsAt, capacity,
-                DeliveryMode.IN_PERSON, null, SessionStatus.SCHEDULED, null, null, createdByStaffId, null, null);
+                DeliveryMode.IN_PERSON, null, SessionStatus.SCHEDULED, null, null, createdByStaffId, null, roomId);
     }
 
     /** A new virtual session (the brief's coming change), not yet saved. */
@@ -79,10 +81,15 @@ public record ClassSession(
                 deliveryMode, joinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt, roomId);
     }
 
-    /** Same session switched between in person and virtual (joinDetails null for in person). */
+    /**
+     * Same session switched between in person and virtual (joinDetails null for in person).
+     * Going virtual drops the room (a virtual session has none); going in person keeps the
+     * current room, so add {@link #withRoom(Long)} when the session had none (AK014 otherwise).
+     */
     public ClassSession withDelivery(DeliveryMode newMode, String newJoinDetails) {
+        Long newRoomId = newMode == DeliveryMode.VIRTUAL ? null : roomId;
         return new ClassSession(id, classTypeId, trainerId, startsAt, endsAt, capacity,
-                newMode, newJoinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt, roomId);
+                newMode, newJoinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt, newRoomId);
     }
 
     /** Same session held in a different room (null = no room; a virtual session must have none). */

@@ -3,6 +3,7 @@
 -- Activity 5: history rules (H), audit (U), privileges (PV).
 -- Run as postgres (a superuser counts as akoma_admin).
 -- =====================================================================
+\ir _room_helper.sql
 BEGIN;
 
 DO $$
@@ -30,12 +31,12 @@ BEGIN
     INSERT INTO akoma.member (full_name, email) VALUES ('Test M3', 'test.m3@example.com') RETURNING member_id INTO v_m3;
     INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)   -- PLN-09 (AK012): v_m3 books in PV6
     VALUES (v_m3, v_plan, current_date, v_desk);
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, v_tr, now() + interval '1 day', now() + interval '1 day 1 hour', 5, 'in_person', v_desk) RETURNING session_id INTO v_s;
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, v_tr, now() + interval '2 days', now() + interval '2 days 1 hour', 5, 'in_person', v_desk) RETURNING session_id INTO v_s2;
-    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (v_type, v_tr, now() - interval '10 days', now() - interval '10 days' + interval '1 hour', 5, 'in_person', v_desk) RETURNING session_id INTO v_past;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, v_tr, now() + interval '1 day', now() + interval '1 day 1 hour', 5, 'in_person', v_desk, pg_temp.room()) RETURNING session_id INTO v_s;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, v_tr, now() + interval '2 days', now() + interval '2 days 1 hour', 5, 'in_person', v_desk, pg_temp.room()) RETURNING session_id INTO v_s2;
+    INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+    VALUES (v_type, v_tr, now() - interval '10 days', now() - interval '10 days' + interval '1 hour', 5, 'in_person', v_desk, pg_temp.room()) RETURNING session_id INTO v_past;
 
     -- ================= H: membership periods =================
     INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)

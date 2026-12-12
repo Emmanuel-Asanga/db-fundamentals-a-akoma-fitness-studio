@@ -30,7 +30,7 @@ These are the decisions that most shape the schema and the answers. Totals acros
 
 | ID | What was unclear | Decision taken | Status |
 |---|---|---|---|
-| AMB-01 | The rubric says "a tutor or room booked twice", but the brief has trainers and no rooms | "Tutor" means trainer. There is no trainer overlap, across in-person and virtual classes. Rooms were first left out (approved by the reviewer, §3); after the grading review they were added as an optional table with their own no-overlap rule (2026-12-12, `MODEL.md` §17) | Implemented |
+| AMB-01 | The rubric says "a tutor or room booked twice", but the brief has trainers and no rooms | "Tutor" means trainer. There is no trainer overlap, across in-person and virtual classes. Rooms were first left out (approved by the reviewer, §3); after the grading review they were added as a table with their own no-overlap rule (2026-12-12, `MODEL.md` §17), and after the evaluation of those fixes a new in-person session must name one (AK014); migrated sessions keep none | Implemented |
 | AMB-03 | Which of bookings 86–94 overfilled Strength on 2025-02-07 | Bookings 86–93 were loaded. 94 was refused by the database and kept as evidence. So BQ1 shows 100 %, not 112.5 % | Provisional |
 | AMB-04 | Booking 95: a duplicate or a guest? | A duplicate. Refused, and kept in `legacy` | Provisional |
 | AMB-05 | Which plan applies on the day of a plan change | The new plan, from the start of that day (half-open periods) | Provisional |

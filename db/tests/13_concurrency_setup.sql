@@ -6,6 +6,7 @@
 -- cleanup script can find and remove exactly these rows afterwards.
 -- =====================================================================
 \set ON_ERROR_STOP 1
+\ir _room_helper.sql
 -- STAGE NOTE: after Activity 5 (history + audit), test rows can no longer be
 -- deleted from the real database, so this test refuses to run in "akoma".
 -- Run it in the throw-away verification database instead (Activity 8).
@@ -27,8 +28,8 @@ INSERT INTO akoma.trainer (trainer_id) SELECT staff_id FROM s;
 
 INSERT INTO akoma.class_type (name) VALUES ('CONCURRENCY TEST class');
 
-INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-SELECT ct.class_type_id, st.staff_id, now() + interval '1 day', now() + interval '1 day 1 hour', 1, 'in_person', st.staff_id
+INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
+SELECT ct.class_type_id, st.staff_id, now() + interval '1 day', now() + interval '1 day 1 hour', 1, 'in_person', st.staff_id, pg_temp.room()
 FROM   akoma.class_type ct, akoma.staff st
 WHERE  ct.name = 'CONCURRENCY TEST class' AND st.full_name = 'CONCURRENCY TEST trainer';
 

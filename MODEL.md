@@ -158,7 +158,7 @@ Each row shows key role (PK / FK / UK), attribute name, and **M** (mandatory) or
 | One active booking per member per session (BKG-03) | Booking | Uniqueness among active rows only |
 | A member's periods never overlap (PLN-01) | Membership Period | Cross-row range rule |
 | A trainer's sessions never overlap, in any mode (SCH-02) | Class Session | Cross-row range rule |
-| A room's sessions never overlap; only in-person sessions have a room (AMB-01, §17) | Class Session, Room | Cross-row range rule; single-row check |
+| A room's sessions never overlap; only in-person sessions have a room; a new scheduled in-person session must name one (AMB-01, §17) | Class Session, Room | Cross-row range rule; single-row check |
 | A new booking needs a plan on the day it is made (PLN-09, AMB-15) | Booking, Membership Period | Cross-row |
 | A member's active bookings never overlap in time (AMB-46) | Booking, Class Session | Cross-row + transaction |
 | Bookings only into scheduled, not-yet-started sessions (AMB-36) | Booking, Class Session | Cross-row |
@@ -179,7 +179,7 @@ moment once virtual classes run; a member can cancel and rebook the same session
 | Entity | Kind | Represents | Why it must exist | Owns (key facts) |
 |---|---|---|---|---|
 | `MEMBER` | Thing | A customer with a membership | FR-01, MEM-01/02; must exist without bookings (BQ3) | name, email (unique ignoring case), optional phone, status (active / anonymised) |
-| `STAFF` | Thing | Anyone working for the studio, plus one *system* row "Legacy import" | AUD-03, AMB-23: "who" must be a real record, not free text | name, role (owner / manager / front desk / general / system), active flag |
+| `STAFF` | Thing | Anyone working for the studio, plus one *system* row "Legacy import" | AUD-03, AMB-23: "who" must be a real record, not free text | name, role (owner / manager / front desk / general / system), active flag, own database login (optional, §17) |
 | `TRAINER` | Thing (specialisation of Staff) | A staff member who can lead sessions | SCH-01, BQ2: the FK guarantees a session is led by a trainer; one person can hold several roles | active-as-trainer flag; name comes from Staff |
 | `MEMBERSHIP_PLAN` | Thing | A product (MONTHLY, CLASS_PACK, PAY_AS_YOU_GO) | FR-02 | code (unique), name, billing unit, active flag |
 | `PLAN_PRICE` | Historical record | What a plan costs from a date | FR-05, PLN-07, RC-08 | amount (GHS, > 0), effective-from, recorded by / at |
@@ -355,7 +355,7 @@ booking refused) and **S-03** (two connections race for the last place; exactly 
 |---|---|
 | Type, trainer, start/end, capacity, status, bookings, audit, every rule | All sessions |
 | Join details (link, platform, access code) | Virtual only (VIR-04) |
-| Room / location | In-person only, optional (AMB-01, §17) |
+| Room / location | In-person only; required for a new scheduled in-person session, absent on migrated ones (AMB-01, §17) |
 
 | Option | Verdict |
 |---|---|
@@ -465,7 +465,7 @@ available to ask). **Open** = no decision yet. Nothing here is a requirement sta
 
 | ID | Question | Why it matters | Interpretations | Recommended decision | Impact on model | Confirm by | Status |
 |---|---|---|---|---|---|---|---|
-| **AMB-01** | Rubric: "a tutor or room booked twice". Brief: trainers, no rooms. Data: no rooms, no end times | Rubric "must never happen" example | Generic rubric wording; studio has rooms; both expected | "Tutor" = trainer; trainer no-overlap enforced **across in-person and virtual**. **Revised 2026-12-12 (§17): rooms are now modelled.** A `ROOM` entity; an in-person session *may* name a room (a virtual one may not); no room can hold two overlapping scheduled sessions. The room is optional because the export names no rooms, so the 21 migrated sessions keep "room not recorded" rather than an invented one | `ROOM` entity, optional Session → Room link, room no-overlap rule | Reviewer | Provisional |
+| **AMB-01** | Rubric: "a tutor or room booked twice". Brief: trainers, no rooms. Data: no rooms, no end times | Rubric "must never happen" example | Generic rubric wording; studio has rooms; both expected | "Tutor" = trainer; trainer no-overlap enforced **across in-person and virtual**. **Revised 2026-12-12 (§17): rooms are now modelled.** A `ROOM` entity; an in-person session *may* name a room (a virtual one may not); no room can hold two overlapping scheduled sessions. The room is optional because the export names no rooms, so the 21 migrated sessions keep "room not recorded" rather than an invented one. **Revised again 2026-12-12 (evaluation, §17): a new scheduled in-person session must name a room** (also when a session is switched to in person or its room is removed); migrated sessions keep no room, and the legacy import is exempt | `ROOM` entity, Session → Room link (required for new in-person sessions), room no-overlap rule | Reviewer | Provisional |
 | AMB-02 | Is every export row a live booking? How do cancellations work? | All counts | All live; some cancelled | All 95 live at export; new system uses status and keeps cancelled records | Booking.status | Owner | Provisional |
 | AMB-03 | Which of bookings 86–94 overfilled Strength 2025-02-07? | Seed cannot contain a breach | Highest id last; other | Seed 86–93; booking 94 kept as a refused test; **BQ1 shows 100 % (not 112.5 %), BQ2 Priscilla 20 (not 21)** | Seed and expected answers | Owner + reviewer | Provisional |
 | AMB-04 | Booking 95: duplicate or guest? | BQ4 count | Re-entry; guest | Duplicate; not migrated; no guest bookings | One active booking per member per session | Owner | Provisional |
@@ -642,6 +642,13 @@ smallest change that keeps every earlier answer and rule intact. The owner-facin
 | **No overlapping bookings for one member** | A member cannot attend two classes at once, and the second place blocks someone else | A booking rule, checked again when a class is rescheduled | AMB-46 |
 | **A member created by mistake may be deleted** | "Full CRUD" for members without losing history | A delete rule mirroring AMB-45 for sessions; members with any history are still anonymised | AMB-47 |
 | **BQ2 counts only classes that went ahead** | BQ2 and BQ3 treated studio-cancelled classes differently | Query rule only; BQ1 still lists cancelled sessions | AMB-48 |
+
+**Later the same day (evaluation of the fixes):**
+
+| Change | Why | Model impact | Ambiguity entry |
+|---|---|---|---|
+| **A room is required for a new scheduled in-person session** | With an optional room, two roomless in-person classes at the same time were accepted, so "a room booked twice" was prevented only where a room was recorded | Session → Room becomes required for new in-person sessions (and when a session becomes in person or loses its room). The 21 migrated sessions keep no room; the legacy import is exempt; virtual sessions still have none | AMB-01 |
+| **A staff member's own login can act only as that staff member** | The application names the actor, so a session could credit a change to any active staff member (D-03) | `STAFF` gains an optional own database login. A session connected with that login cannot name anyone else as the actor (nor a member). The shared application login is not anyone's own login, so it still names the person at the desk; the audit records which login was used | D-03 |
 
 **What did not change:** the capacity rule, history and audit rules, the existing entities and keys, and the answers to BQ1–BQ5 on the
 seeded data. Implementation: `db/schema/` for a fresh build, `db/dev_changes/008_review_fixes.sql` for a database built before it.
