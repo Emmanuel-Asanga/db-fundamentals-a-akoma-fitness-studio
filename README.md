@@ -220,8 +220,8 @@ psql -U postgres -d akoma -f sql/business_queries.sql
 | Q4 | Kwame Owusu's booking history, for a disputed charge | Includes cancelled bookings, and the plan he was on when each booking was made |
 | Q5 | Which plan was Yaa Boateng on, on 2025-02-01? | Returns one row; the plan is empty if no period covers that date |
 
-Saved output: `sql/results/business_queries_akoma_2026-12-11.txt` (saved before the D-05 change to Q3's text; Q3's answer is unchanged,
-re-checked on a fresh build on 2026-12-12). How each query works: [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md).
+Saved output: `sql/results/business_queries_fresh_build_2026-12-12.txt` (the committed queries on a fresh build; all five answers equal `MODEL.md` §14). Edge cases:
+`sql/results/edge_cases_fresh_build_2026-12-12.txt`. How each query works: [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md).
 Phase 7 report with expected answers: [`BUSINESS_QUERIES.md`](docs/process/BUSINESS_QUERIES.md).
 
 **Edge-case tests.** These need a superuser. Each scenario runs inside a transaction that is rolled back, so nothing is kept.

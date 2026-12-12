@@ -72,8 +72,8 @@ check, UI, deployment.
 |---|---|
 | `db/tests/results/verification_2026-12-11_1711.txt` | Run 1: tooling failure, nothing executed (kept – good practice) |
 | `db/tests/results/verification_2026-12-11_1713.txt` | 15/15 steps PASS incl. K01–K33, R1–R12, H/U/PV, race, A1–A4 |
-| `sql/results/business_queries_akoma_2026-12-11.txt` | Q1–Q5 results on `akoma` |
-| `sql/results/edge_cases_akoma_2026-12-11.txt` | Edge scenarios S1–S4 on `akoma`, baseline unchanged after |
+| `sql/results/business_queries_akoma_2026-12-11.txt` | Q1–Q5 results on `akoma` (replaced on 2026-12-12 by `sql/results/business_queries_fresh_build_2026-12-12.txt`) |
+| `sql/results/edge_cases_akoma_2026-12-11.txt` | Edge scenarios S1–S4 on `akoma`, baseline unchanged after (replaced on 2026-12-12 by `sql/results/edge_cases_fresh_build_2026-12-12.txt`) |
 | `java/evidence/test_run.txt` | 48 tests, 0 failures, BUILD SUCCESS (**untracked in git**) |
 | `java/evidence/demo_run.txt` | Demo run `20261211-191847`, "all checks passed" |
 | `java/evidence/db_state.txt` | Post-demo state read-only as `akoma_java` (**untracked in git**) |
