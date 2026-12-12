@@ -358,7 +358,8 @@ the rules, the files changed, the tests, the business value and the trade-offs.
   saved PowerShell regression log in `db/tests/results/`. Their tests are `db/tests/system/12_review_fixes_tests.sql` and Java M18–M21;
   the evidence for them is the CI run on PostgreSQL 17, not those older logs.
 - Setting up from a fresh clone by following this README, end to end.
-- Behaviour with realistic data volumes. Indexes were justified by query plans, not timed at scale.
+- Load at realistic volumes. Query plans at volume exist (`19_index_checks.sql`; the five business queries at about 175,000 bookings in
+  `20_business_query_plans.sql`, `docs/TESTING.md` §11), but there is no load test with concurrent users.
 - Lock and statement timeouts outside the Java layer. Java connections give up a lock wait after 5 s (`lock_timeout`, 55P03) and
   cancel any statement after 30 s (`statement_timeout`), set in `ConnectionFactory` and tested by R-D04 (locally on PostgreSQL 18.7,
   2026-12-12). Other clients, such as `psql`, set no timeout, so a lock they hold still blocks bookings for that class until released.

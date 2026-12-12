@@ -217,8 +217,9 @@ failing test pass. Each change is commented in its file (`process/VERIFICATION_R
 **Not tested, or only partly** (§12.2):
 - **Setting up from a fresh clone on a new machine, end to end.** VR-46 covers the settings template, not a full walk-through of the
   README.
-- **Volume and performance.** All data is the seed plus test rows (about 100 bookings). Indexes were justified by query plans, not timed
-  at scale.
+- **Volume and performance.** The suites run on the seed plus test rows (about 100 bookings). Query plans at volume exist for the
+  access patterns (`19_index_checks.sql`, 20,000 bookings) and for the five business queries (`20_business_query_plans.sql`, about
+  175,000 bookings, §11). Neither is a load test: no concurrent users, single runs, warm cache.
 - **The Java side with the JVM outside UTC±0.** Partly covered: J-E03 proves instants survive any JVM zone.
 - **Concurrency at scale.** Races used 2–6 connections and 8 Java threads on one machine.
 
@@ -240,6 +241,7 @@ From the repository root, typing the `postgres` password when asked. Each runner
 | `powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1` | The Phase 6 suite, including the two-connection race |
 | `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The 58 Phase 8 Java tests against the database in `java/.env`. They roll back, so they are safe on `akoma`. **Run all 100 only through `run_activity6.ps1`** (`mvn -Pverification test`): the Phase 9 tests commit rows, and must only touch the throw-away `akoma_verify`. Plain `mvn test` leaves them out |
 | `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f sql/tests/business_queries_edge_cases.sql` | Phase 7 query edge cases, rolled back |
+| `psql -X -U postgres -d <throw-away build> -v ON_ERROR_STOP=1 -f db/tests/20_business_query_plans.sql 2> plans.txt > /dev/null` | Plans of the five business queries at volume, with and without the four indexes, rolled back; refuses to run on `akoma` |
 
 **Latest full regression on PostgreSQL 18:** `system_attendance_2026-12-12_0710.txt`, 23 steps, 0 not passed (§9). After §10, expect
 one more step (`11_consistency_retests.sql`) and, until `db/dev_changes/007` is applied to `akoma`, E-D01 differences in Activity 8.
@@ -350,3 +352,20 @@ times on a fresh build and 3 times on a database migrated with 010 (every run: b
 test 3 more times; all 100 Java tests; `run_verification.ps1` and `run_activity3.ps1`. Those runs' logs were not saved in
 `db/tests/results/`. It is CI-verified on PostgreSQL 17 only once pushed.
 
+**Business query plans at volume (2026-12-12).** `db/tests/20_business_query_plans.sql` loads two years of synthetic history (14,641
+sessions, 3,012 members, 175,533 bookings, about 100 times the studio) inside a transaction it rolls back, then runs the committed
+`sql/business_queries.sql` through `auto_explain` (EXPLAIN ANALYZE with buffers), first with the four indexes of
+`db/schema/19_indexes.sql`, then with them dropped. Saved run: `db/tests/results/business_query_plans_2026-12-12_1504.txt` (PostgreSQL 18.7, first run on a fresh build; a second fresh
+build gave the same plans and buffer counts).
+
+| Query | Index the plan uses | Shared buffers with / without | Verdict |
+|---|---|---|---|
+| Q1, Q2 (monthly reports) | `ix_class_session_starts_at` for February's sessions; every booking is still read | 1,973 / 2,080 | No real gain: times overlapped across runs (about 45–110 ms either way). The index is kept for timetable look-ups (`19_index_checks.sql`), not for these reports |
+| Q3 (members who stopped coming) | `ix_booking_member_booked_at` (index-only scan) | 10,254 / 12,644 | Small gain |
+| Q4 (one member's booking history) | `ix_booking_member_booked_at` | 59 / 1,922 | Clear gain: 0.3–0.4 ms against 33–46 ms |
+| Q5 (plan on a date) | the exclusion-constraint index on plan periods | 9 / 8 | Needs no new index |
+
+`ix_booking_session_status` and `ix_audit_log_entity_record` are not used by the five queries; they serve the capacity check on every
+booking and audit look-ups in a dispute (`19_index_checks.sql`). No index was added. Each run leaves dead rows behind until vacuum:
+on a database that had already run the script four times, the planner switched Q1 and Q2 to the `ix_booking_session_status` index
+(9 and 17 ms). That is why the saved evidence is a first run on a fresh build.
