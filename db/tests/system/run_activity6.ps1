@@ -5,7 +5,7 @@
 #   3. points the Java code at akoma_verify through ENVIRONMENT VARIABLES ONLY
 #      (they win over java/.env, which is read but never changed): AKOMA_DB_URL
 #      is derived from your own .env URL; demo ids are looked up in akoma_verify
-#   4. mvn -Pverification test: the 53 Phase 8 tests + the 41 Phase 9 tests (94)
+#   4. mvn -Pverification test: the 58 Phase 8 tests + the 42 Phase 9 tests (100)
 #      (plain mvn test leaves the committing Phase 9 tests out on purpose)
 #      (src/test/java/com/akoma/fitness/verification/JdbcVerificationTest.java)
 #      per-test results are read from target/surefire-reports
@@ -130,7 +130,7 @@ if ($ready) {
             try {
                 # ---------- 4. all tests ----------
                 if (Test-Path 'target\surefire-reports') { Remove-Item 'target\surefire-reports' -Recurse -Force }
-                Invoke-Native 'mvn -Pverification test (53 Phase 8 + 41 Phase 9 tests)' $mvn @('-B', '-Pverification', 'test') $null | Out-Null
+                Invoke-Native 'mvn -Pverification test (58 Phase 8 + 42 Phase 9 tests)' $mvn @('-B', '-Pverification', 'test') $null | Out-Null
                 $rows = @()
                 foreach ($f in Get-ChildItem 'target\surefire-reports\TEST-*.xml' -ErrorAction SilentlyContinue) {
                     [xml]$x = Get-Content $f.FullName -Raw
@@ -162,5 +162,5 @@ Write-Log @('', '================ SUMMARY ================')
 Write-Log ($Results | Format-Table -AutoSize | Out-String -Width 200).Split("`n")
 $failed = @($Results | Where-Object { $_.Result -ne 'PASS' }).Count
 Write-Log @("Steps: $($Results.Count)   Not passed: $failed",
-            'The mvn test step FAILS if any single test fails - read the per-test table. Expected: 94 / 94 PASS.',
+            'The mvn test step FAILS if any single test fails - read the per-test table. Expected: 100 / 100 PASS.',
             "Finished: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')", "Log: $Log")

@@ -287,7 +287,7 @@ then the `PreparedStatement`, then the `Connection`. Both mistakes are therefore
 - **Closing too late.** A leaked connection keeps a server process alive and can hold row locks. Here, it could hold the lock on a class
   session and block bookings for that class.
 
-**Evidence.** Phase 8 tests T03–T05. Phase 9 `ResourceManagementTest`, 11 tests, checked after each scenario that no extra connection was
+**Evidence.** Phase 8 tests T03–T05. Phase 9 `ResourceManagementTest`, 12 tests, checked after each scenario that no extra connection was
 open and no lock was held (R-X01/02). A mutation check, run on a scratch copy only, confirmed these tests fail if a close is removed
 (`process/VERIFICATION_REPORT.md` §8A).
 
@@ -295,13 +295,13 @@ open and no lock was held (R-X01/02). A mutation check, run on a scratch copy on
 
 | Suite | Tests | Latest result |
 |---|---|---|
-| `JdbcMemberDaoIntegrationTest` (Phase 8) | 19 | PASS |
+| `JdbcMemberDaoIntegrationTest` (Phase 8, + M18–M21 for `delete`, M22 for the test helper) | 24 | PASS |
 | `JdbcClassSessionDaoIntegrationTest` (Phase 8, + S23–S27 for `delete`) | 27 | PASS |
 | `TransactionRunnerIntegrationTest` (Phase 8) | 7 | PASS |
 | `JdbcVerificationTest` (Phase 9: CRUD committed and read on a second connection, mapping, errors, secrets, parameterised scan) | 24 | PASS |
-| `ResourceManagementTest` (Phase 9) | 11 | PASS |
+| `ResourceManagementTest` (Phase 9, + R-D04 for the lock timeout) | 12 | PASS |
 | `SystemIntegrationTest` (Phase 9: capacity race with 8 threads, rules from Java, virtual session) | 6 | PASS |
-| **Total** | **94** | **94 / 94 PASS** on a fresh `akoma_verify` build after D-01/D-03 (`db/tests/results/system_activity6_2026-12-12_0712.txt`) |
+| **Total** | **100** | **100 / 100 PASS** on a fresh build, locally on PostgreSQL 18.7 on 2026-12-12 (log not saved). The last saved log, `db/tests/results/system_activity6_2026-12-12_0712.txt`, shows 94 / 94: it predates M18–M22 and R-D04 |
 
 `java/evidence/test_run.txt` and `java/evidence/demo_run.txt` are unchanged extracts of that log: the 94-test run and a complete demo
 run, including the real DELETE of a session created by mistake (S9–S12).

@@ -124,7 +124,8 @@ How each query works: [`SQL_QUERIES.md`](SQL_QUERIES.md).
 
 - **First run:** 72 tests, 69 PASS, 3 FAIL. The 3 failures were predicted: DEF-01, DEF-02 and DEF-04 reproduced through the Java API.
 - **After the fixes:** **89 / 89 PASS** (48 Phase 8 + 41 Phase 9). After the pre-submission changes (§9) the suite has **94 tests
-  (53 + 41): 94 / 94 PASS** (`system_activity6_2026-12-12_0712.txt`).
+  (53 + 41): 94 / 94 PASS** (`system_activity6_2026-12-12_0712.txt`). The 2026-12-12 review fixes add M18–M22 and R-D04: **100 tests
+  (58 + 42)**, 100 / 100 PASS locally on PostgreSQL 18.7 (log not saved; CI on PostgreSQL 17).
 - **What was checked:**
   - changes were committed and read back on a **second connection**;
   - a failed create leaves nothing behind;
@@ -167,7 +168,7 @@ How each query works: [`SQL_QUERIES.md`](SQL_QUERIES.md).
   check ran on the scratch database only.
 - **Change script `004` rehearsed:** 384 / 384 fingerprint lines, 0 differences. A second run is refused.
 - **Applied to the real `akoma`**, which then matched a fresh build exactly.
-- **Full regression:** every other suite still passes, including Java 89 / 89 at the time (94 / 94 after §9).
+- **Full regression:** every other suite still passes, including Java 89 / 89 at the time (100 / 100 now).
 
 ## 6. Defects found, corrections and retests
 
@@ -237,7 +238,7 @@ From the repository root, typing the `postgres` password when asked. Each runner
 | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_attendance.ps1` | **Everything:** attendance tests, defect retests, and the regression of Activities 2–8 and the Phase 6 suite |
 | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity<N>.ps1` | One area: 2 schema, 3 capacity, 4 history and audit, 5 queries, 6 Java, 7 resources, 8 integration and edge cases, 9 defect retests |
 | `powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1` | The Phase 6 suite, including the two-connection race |
-| `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The 53 Phase 8 Java tests against the database in `java/.env`. They roll back, so they are safe on `akoma`. **Run all 94 only through `run_activity6.ps1`** (`mvn -Pverification test`): the Phase 9 tests commit rows, and must only touch the throw-away `akoma_verify`. Plain `mvn test` leaves them out |
+| `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The 58 Phase 8 Java tests against the database in `java/.env`. They roll back, so they are safe on `akoma`. **Run all 100 only through `run_activity6.ps1`** (`mvn -Pverification test`): the Phase 9 tests commit rows, and must only touch the throw-away `akoma_verify`. Plain `mvn test` leaves them out |
 | `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f sql/tests/business_queries_edge_cases.sql` | Phase 7 query edge cases, rolled back |
 
 **Latest full regression on PostgreSQL 18:** `system_attendance_2026-12-12_0710.txt`, 23 steps, 0 not passed (§9). After §10, expect
@@ -301,7 +302,7 @@ and the documents with one another. It found 19 inconsistencies. What changed, a
 | C-03, C-19 | Erasure claims went further than the system | Rationale summary, §6.5, §9.4, MODEL AMB-26, README §11: notes and the admin-only legacy copy are named as not erased. Notes-category comment corrected | Read. (Blanking legacy names/e-mails was rejected: the independent query oracle in `05_queries_verdicts.sql` reads them) |
 | C-04 | `java/evidence/` predated D-01 | `test_run.txt` and `demo_run.txt` replaced by unchanged extracts of `system_activity6_2026-12-12_0712.txt`; `db_state.txt` labelled as a 2026-12-11 snapshot | Read |
 | C-07 | Check-in timeline told two ways | MODEL §15 now gives 15:49 / 15:53 / 17:21 and the verbal-only status | Read |
-| C-08, C-09 | Test counts and "latest log" disagreed | 94 = 53 + 41 everywhere; §4 VR-50…52 3/3; latest regression = 0710; runner labels fixed | grep |
+| C-08, C-09 | Test counts and "latest log" disagreed | 94 = 53 + 41 everywhere at the time (now 100 = 58 + 42); §4 VR-50…52 3/3; latest regression = 0710; runner labels fixed | grep |
 | C-10 | The first audit sat in `Claude outputs/` as if current | Moved to `docs/history/`, marked superseded | `ls` |
 | C-11 | Rows in the real `akoma` that README did not mention | README §8 names them (A1 reports them) | `verify/90_akoma_readonly.sql` A1 |
 | C-12…C-18 | Versions, table counts, C1–C12, AK001–AK011, Phase 7 report, note counts, NO ACTION | Text corrected | grep |
@@ -311,7 +312,7 @@ and the documents with one another. It found 19 inconsistencies. What changed, a
 refused, and the new suite passing on the migrated copy. The Activity 5 query suite (49 / 49) and the edge-case script were also re-run
 on PostgreSQL 16 with identical answers. Java main sources compile (`javac --release 21`); only comments changed in Java.
 **Still to run on PostgreSQL 18 (Windows):** apply `007` to `akoma`, then `run_attendance.ps1`, which now includes the new suite and the
-94 Java tests.
+Java tests (94 then, 100 now).
 
 ## 11. Grading-review fixes (2026-12-12)
 
