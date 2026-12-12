@@ -68,8 +68,8 @@ on a `postgres:17` container for every push and pull request (`.github/workflows
 
 Also verified, with limits:
 
-- **PostgreSQL 18.7** (local): build, seed, every SQL suite and all Java tests, in the saved logs in `db/tests/results/`. Those logs
-  predate the 2026-12-12 review fixes (section 11), which so far have been run by CI on 17 only.
+- **PostgreSQL 18.7** (local): build, seed, every SQL suite and all Java tests, in the saved logs in `db/tests/results/`. The latest,
+  `system_attendance_2026-12-12_1522.txt`, includes the 2026-12-12 review fixes (section 11); see section 10 for its one step that does not pass.
 - **PostgreSQL 16.15**: schema, seed and SQL suites only, no Java tests (`presubmission_*` logs, also before the review fixes).
   The RESTRICT tests accept either error code (23001 on 18, 23503 on 16).
 
@@ -317,7 +317,8 @@ the 93 migrated bookings, which have no attendance data, are *not recorded* rath
 
 **Status.** Implemented and live in `akoma`. 49 / 49 attendance tests pass on a fresh build and on a database migrated with
 `db/dev_changes/004` (rehearsal log `system_attendance_2026-12-12_0002.txt`, 0 fingerprint differences). Latest full regression on
-PostgreSQL 18: `system_attendance_2026-12-12_0710.txt`, 23 steps, 0 not passed; on PostgreSQL 16: `presubmission_*` logs (§9). The
+PostgreSQL 18: `system_attendance_2026-12-12_1522.txt`, 25 steps, 24 passed; the one not passed is Activity 8's comparison of the real `akoma` with a fresh
+build, because `akoma` has not had change scripts 008–010 applied (`docs/TESTING.md` §8); on PostgreSQL 16: `presubmission_*` logs (§9). The
 older log `..._0021.txt` (3 "not passed", none a product defect) is explained in [`docs/TESTING.md`](docs/TESTING.md) §8.
 
 **Full justification:** [`docs/IMPROVEMENT.md`](docs/IMPROVEMENT.md). It covers the problem, why this was chosen over other candidates,
@@ -354,9 +355,9 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 
 **Not tested, or only partly tested** (`docs/process/VERIFICATION_REPORT.md` §12.2)
 
-- The grading-review fixes of 2026-12-12 (rooms, plan to book, no overlapping bookings, member delete, Q2 rule) came after the last
-  saved PowerShell regression log in `db/tests/results/`. Their tests are `db/tests/system/12_review_fixes_tests.sql` and Java M18–M21;
-  the evidence for them is the CI run on PostgreSQL 17, not those older logs.
+- The real `akoma` does not have the grading-review fixes of 2026-12-12 yet: change scripts 008–010 have not been applied to it.
+  The fixes themselves pass on fresh builds (`system_attendance_2026-12-12_1522.txt`: `12_review_fixes_tests.sql` and Java M18–M21; CI on PostgreSQL 17).
+  The command to apply them is in `docs/TESTING.md` §11.
 - Setting up on a clean machine. Sections 6–9 were followed from a fresh clone on this machine, with throw-away database names
   (`docs/TESTING.md` §11); a machine without the tools already installed was not tried.
 - Load at realistic volumes. Query plans at volume exist (`19_index_checks.sql`; the five business queries at about 175,000 bookings in

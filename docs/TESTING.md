@@ -243,8 +243,11 @@ From the repository root, typing the `postgres` password when asked. Each runner
 | `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f sql/tests/business_queries_edge_cases.sql` | Phase 7 query edge cases, rolled back |
 | `psql -X -U postgres -d <throw-away build> -v ON_ERROR_STOP=1 -f db/tests/20_business_query_plans.sql 2> plans.txt > /dev/null` | Plans of the five business queries at volume, with and without the four indexes, rolled back; refuses to run on `akoma` |
 
-**Latest full regression on PostgreSQL 18:** `system_attendance_2026-12-12_0710.txt`, 23 steps, 0 not passed (§9). After §10, expect
-one more step (`11_consistency_retests.sql`) and, until `db/dev_changes/007` is applied to `akoma`, E-D01 differences in Activity 8.
+**Latest full regression on PostgreSQL 18:** `system_attendance_2026-12-12_1522.txt` (2026-12-12 15:22), 25 steps, 24 passed. It includes
+`11_consistency_retests.sql`, `12_review_fixes_tests.sql` and all 100 Java tests (M18–M21 among them), all PASS. The one step not passed
+is Activity 8 E-D01, "real `akoma` = fresh build": all 40 differing fingerprint lines are objects that `db/dev_changes/008`, `009` and
+`010` create or change, and none of them has been applied to `akoma` (no `room` table there). It passes once they are applied (§11).
+The earlier full regression, `system_attendance_2026-12-12_0710.txt` (23 steps, 0 not passed), predates §10 and §11.
 
 **History – the earlier log** `system_attendance_2026-12-12_0021.txt`: 24 PASS and 3 FAIL, none in the product.
 - 2 are TD-03, now reported as SKIPPED.
@@ -335,8 +338,8 @@ What changed, in plain words, and the test that covers each change. The decision
 Existing suites were updated where the new rules changed what is valid: members who book in a test now get a plan first, and the
 catalogue counts include the new table, foreign key, constraint, index and triggers.
 
-**Status.** These tests were written on 2026-12-12 and have **not yet been run** by the PowerShell runners. The saved logs in
-`db/tests/results/` predate them. The evidence for this section is the CI run on PostgreSQL 17. To run them locally:
+**Status.** Run locally on PostgreSQL 18.7 by `run_attendance.ps1` on 2026-12-12 (`system_attendance_2026-12-12_1522.txt`): `12_review_fixes_tests.sql`
+and Java M18–M21 PASS (§8 explains its one step not passed); CI runs them on PostgreSQL 17. To run them locally:
 `PGUSER=postgres bash db/tests/system/run_presubmission.sh`, then `run_attendance.ps1` for the Java tests. To update the real
 `akoma`: `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/dev_changes/008_review_fixes.sql`, then the same with
 `009_trainer_race_lock.sql` and `010_room_race_lock.sql`.
