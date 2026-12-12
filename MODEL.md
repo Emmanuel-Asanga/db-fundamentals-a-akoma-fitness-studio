@@ -120,7 +120,7 @@ Editable source: [`erd/conceptual_erd.drawio`](erd/conceptual_erd.drawio) (open 
 
 **Notation:** `||` exactly one · `|o` zero or one · `|<` one or more · `o<` zero or more. Read each line from the "one" end, e.g.
 *"each class session fills places with zero or more bookings; each booking is for exactly one class session."*
-Blue = a thing that exists over time; amber = an event or historical record that is never overwritten; dashed = considered, not modelled.
+Blue = a thing that exists over time; amber = an event or historical record that is never overwritten. (Until 2026-12-12 a dashed box marked ROOM as considered, not modelled.)
 
 **How to read it (reviewer walk-through):**
 
@@ -355,7 +355,7 @@ booking refused) and **S-03** (two connections race for the last place; exactly 
 |---|---|
 | Type, trainer, start/end, capacity, status, bookings, audit, every rule | All sessions |
 | Join details (link, platform, access code) | Virtual only (VIR-04) |
-| Room / location | In-person only – not modelled now (AMB-01) |
+| Room / location | In-person only, optional (AMB-01, §17) |
 
 | Option | Verdict |
 |---|---|
