@@ -1076,6 +1076,57 @@ E-D01 did) will report differences that are not real. Suggested correction (opti
 | Also reproduced | Activity 6, J-A03: through the Java API (`ClassSessionDao.update(session.withTrainer(inactive))`) as the application login – accepted |
 | Retest | Pending (Activity 9). DB-11b and J-A03 re-run unchanged; DB-11a and the full suites re-run for regressions |
 
+## 11A. Improvement beyond the brief – attendance tracking (implemented 2026-12-12)
+
+**Owner decisions (2026-12-11 23:48):** a separate `attendance` table, not a booking status (a status would free the place in the
+capacity count, so a full class could be overbooked after check-in). The trainer **closes the register**, and only then is a missing
+check-in a no-show. The check-in window runs from **30 minutes before the start to the end**. A mistaken check-in is **voided by an
+owner/manager with a reason**, never edited or deleted.
+
+| Part | What | File |
+|---|---|---|
+| Data | `attendance` (1 : 0..1 per booking: who, when, void who/when/why), `session_register` (1 : 0..1 per session) | `db/schema/20_attendance.sql` |
+| Rules | window, active booking only, one per booking, register closed = no more check-ins, void by owner/manager with reason, never edited/deleted, no cancelling a checked-in booking or a class with check-ins (AK011/AK006/AK009); time stamped by the database; actor accountable and audited like every table | same + `11_audit_log.sql`, `17_audit.sql` |
+| Derived outcome | `v_booking_attendance`: attended / no-show / upcoming / not recorded / cancelled booking / class cancelled – **no-show is derived, never stored** (3NF) | same |
+| Reports | `attendance_by_member(from, to)` (every active member, LEFT JOIN, follow-up flag), `attendance_by_class(from, to)` (every class, places lost to no-shows in full classes) | same + `sql/attendance_report.sql` |
+| Existing DB | `db/dev_changes/004_attendance_tracking.sql`, generated from the schema files, one transaction, refuses a second run and refuses to run before 003 | new |
+| Tests | 49 checks: AT-01…25 rules with a control for every refusal, AO-* outcomes, AR-* exact report values, AX-* nothing else changed (capacity still counts checked-in members; all 93 migrated bookings "not recorded") | `db/tests/system/10_attendance_tests.sql` |
+| Runner | A: tests + report; B: 004 rehearsal on git HEAD; C: regression of every suite | `db/tests/system/run_attendance.ps1` |
+
+**Test changes (requirement changed: the schema grew):** DB-02a 11 → 13 tables, DB-04a / Phase 6 S3a 21 → 26 FKs, DB-05a/b +5 RESTRICT,
+DB-06a + 3 optional void columns, Phase 6 S6 32 → 43 triggers. Each change is commented in the file. No behaviour test changed.
+
+**Scratch evidence (PostgreSQL 16 – prediction, not evidence):** 49 / 49 attendance tests. **Mutation check:** each of the 7 rule
+triggers disabled in turn, and every one made at least one test fail (rules → 7, void → 10, register → 3, booking guard → 1,
+session guard → 1, accountability → 2, delete guard → 1). Rehearsal: 58 fingerprint differences before `004`, **0 after**; second run
+refused; 49 / 49 on the migrated DB. Regression: Activities 2–5, 8, 9 and Phase 6 all PASS (DB-05c–f PG16 codes only), Java 89 / 89.
+
+### 11A.1 Results – `run_attendance.ps1` (2026-12-12 00:02–00:07, PostgreSQL 18.7, HEAD `63f6cdc` + working tree)
+
+Log: `db/tests/results/system_attendance_2026-12-12_0002.txt` (+ one log per suite). **27 steps: 25 PASS, 2 FAIL – both explained, neither caused by the improvement.**
+
+| Part | Result | Evidence |
+|---|---|---|
+| A | **PASS** – build with `20_attendance.sql`, seed C1–C11, attendance tests **49 / 49**, Activity 9 retests **34 / 34**, both reports ran (seed: every February class "not recorded") | |
+| B | **PASS** – HEAD build differs (B-1); `004` applied (B-2); **384 / 384 fingerprint lines, 0 differences** (B-3); second run refused (B-4); **49 / 49** on the migrated DB (B-5) | |
+| C | Activities 2, 3, 4, 5, 6 (Java 89 / 89), 7 **PASS** | own logs `…_0004`–`…_0006` |
+| C | Activity 8 **FAIL – expected**: E-D01 64 differences (the real `akoma` had no attendance objects yet; `004` was applied *after* this run) | `system_activity8_2026-12-12_0007.txt` |
+| C | Phase 6 **FAIL – pre-existing OBS-20**: A1 hard-coded `members 12, sessions 21` vs 13 / 22 (Phase 8 demo rows). **My prediction missed this known item** – it should have been listed, as in Activity 9 | `verification_2026-12-12_0003.txt` |
+
+### 11A.2 `004` applied to the real `akoma` (2026-12-12 ~00:08, owner's psql output)
+
+Backup `akoma_before_004.dump` taken first (owner's command; file outside the repository). Output: `BEGIN · DO · ALTER TABLE ×2 ·
+CREATE FUNCTION ×8 · CREATE TABLE ×2 · CREATE TRIGGER ×11 · CREATE VIEW · COMMENT ×6 · GRANT ×3 · COMMIT`. This is identical to rehearsal
+B-2, with no error.
+
+### 11A.3 Activity 8 re-run 00:11 – attendance live in `akoma` (`system_activity8_2026-12-12_0011.txt`)
+
+**12 / 12 PASS. E-D01: fresh build 384, `akoma` 384, 0 differences.** The real database has exactly the schema of a fresh build,
+including attendance tracking. N/E 17 PASS + E-06 REVIEW, Java I-01…I-06 6 / 6, no sessions or locks left.
+
+**Status:** implemented, tested and live in `akoma` (11A.3). VR-50 stays **NEEDS REVIEW** only until the README names the improvement and its business
+value **in your words** (A-3). The ERD must also show `attendance` and `session_register`.
+
 ## 12. Remaining limitations
 
 **Final requirement totals (after Activity 10):** 52 requirements · **48 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 4 NEEDS REVIEW**

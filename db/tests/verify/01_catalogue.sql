@@ -31,13 +31,14 @@ BEGIN
     -- S3 foreign keys: 21, all RESTRICT except the deliberate NO ACTION note chain; none CASCADE/SET NULL
     SELECT count(*) INTO n FROM pg_constraint
     WHERE contype = 'f' AND connamespace IN ('akoma'::regnamespace, 'akoma_private'::regnamespace);
-    IF n <> 21 THEN RAISE EXCEPTION 'FAIL S3a: % foreign keys (expected 21)', n; END IF;
+    -- Attendance improvement (20_attendance.sql): +5 RESTRICT foreign keys. Was 21.
+    IF n <> 26 THEN RAISE EXCEPTION 'FAIL S3a: % foreign keys (expected 26)', n; END IF;
     SELECT string_agg(conname, ', ') INTO v_missing FROM pg_constraint
     WHERE contype = 'f' AND connamespace IN ('akoma'::regnamespace, 'akoma_private'::regnamespace)
       AND NOT (confdeltype = 'r' OR (conname = 'fk_member_note_supersedes_same_member' AND confdeltype = 'a'))
        OR (contype = 'f' AND connamespace IN ('akoma'::regnamespace, 'akoma_private'::regnamespace) AND confupdtype <> 'r');
     IF v_missing IS NOT NULL THEN RAISE EXCEPTION 'FAIL S3b: unexpected FK actions on %', v_missing; END IF;
-    RAISE NOTICE 'PASS S3: 21 foreign keys; ON DELETE RESTRICT except fk_member_note_supersedes_same_member (NO ACTION, deliberate); all ON UPDATE RESTRICT; no CASCADE or SET NULL';
+    RAISE NOTICE 'PASS S3: 26 foreign keys; ON DELETE RESTRICT except fk_member_note_supersedes_same_member (NO ACTION, deliberate); all ON UPDATE RESTRICT; no CASCADE or SET NULL';
 
     -- S4 exclusion constraints and key unique indexes
     SELECT string_agg(x, ', ') INTO v_missing FROM unnest(ARRAY[
@@ -65,8 +66,9 @@ BEGIN
     WHERE ns.nspname IN ('akoma','akoma_private') AND NOT t.tgisinternal;
     -- Phase 9 Activity 9: +8 triggers from the defect fixes (DEF-01: trainer availability + 2
     -- deactivation guards; DEF-02: 5 actor-accountability triggers). Was 24.
-    IF n <> 32 THEN RAISE EXCEPTION 'FAIL S6: % triggers (expected 32: 10 audit, 5 delete guards, 10 rule triggers, 5 actor checks, 2 audit-log guards)', n; END IF;
-    RAISE NOTICE 'PASS S6: 32 triggers (10 audit, 5 delete guards, 10 rule triggers, 5 actor checks, 2 audit-log guards)';
+    -- Attendance improvement: +11 (2 audit, 2 delete guards, 5 rule triggers, 2 actor checks). Was 32.
+    IF n <> 43 THEN RAISE EXCEPTION 'FAIL S6: % triggers (expected 43: 12 audit, 7 delete guards, 15 rule triggers, 7 actor checks, 2 audit-log guards)', n; END IF;
+    RAISE NOTICE 'PASS S6: 43 triggers (12 audit, 7 delete guards, 15 rule triggers, 7 actor checks, 2 audit-log guards)';
 
     -- S7 roles, extension, time zone, system identity
     IF (SELECT count(*) FROM pg_roles WHERE rolname IN ('akoma_admin','akoma_app_role','akoma_notes_role') AND NOT rolcanlogin) <> 3 THEN

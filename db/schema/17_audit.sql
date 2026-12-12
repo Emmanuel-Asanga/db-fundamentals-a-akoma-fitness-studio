@@ -78,6 +78,10 @@ BEGIN
         v_staff := (v_new ->> 'recorded_by_staff_id')::bigint;
     ELSIF TG_TABLE_NAME = 'member_note' AND TG_OP = 'INSERT' THEN
         v_staff := (v_new ->> 'written_by_staff_id')::bigint;
+    ELSIF TG_TABLE_NAME = 'attendance' THEN                 -- improvement (20_attendance.sql)
+        v_staff := (v_new ->> CASE TG_OP WHEN 'INSERT' THEN 'checked_in_by_staff_id' ELSE 'voided_by_staff_id' END)::bigint;
+    ELSIF TG_TABLE_NAME = 'session_register' AND TG_OP = 'INSERT' THEN
+        v_staff := (v_new ->> 'closed_by_staff_id')::bigint;
     END IF;
 
     -- 2. otherwise the transaction's actor
@@ -150,6 +154,9 @@ BEGIN
         WHEN TG_TABLE_NAME = 'class_session' AND TG_OP = 'INSERT' THEN 'created_by_staff_id'
         WHEN TG_TABLE_NAME IN ('plan_price', 'membership_period') AND TG_OP = 'INSERT' THEN 'recorded_by_staff_id'
         WHEN TG_TABLE_NAME = 'member_note' AND TG_OP = 'INSERT' THEN 'written_by_staff_id'
+        WHEN TG_TABLE_NAME = 'attendance' AND TG_OP = 'INSERT' THEN 'checked_in_by_staff_id'      -- improvement
+        WHEN TG_TABLE_NAME = 'attendance' AND TG_OP = 'UPDATE' THEN 'voided_by_staff_id'
+        WHEN TG_TABLE_NAME = 'session_register' AND TG_OP = 'INSERT' THEN 'closed_by_staff_id'
     END;
     v_staff := (v_new ->> v_col)::bigint;
     IF v_staff IS NULL THEN
