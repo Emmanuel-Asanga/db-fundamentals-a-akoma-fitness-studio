@@ -73,3 +73,4 @@ listed in [`db/README.md`](../db/README.md):
 | AK011 | Attendance rule (check-in window, closed register) |
 | AK012 | The member has no plan on the booking day |
 | AK013 | The member would be in two classes at the same time |
+| AK014 | An in-person session names no room |

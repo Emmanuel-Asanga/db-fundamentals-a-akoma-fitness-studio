@@ -40,7 +40,7 @@ overlapping bookings, member delete, the Q2 rule), whose evidence is the CI run 
 | Member and membership management | Members, plans, dated prices and membership periods. A member with history is anonymised, never deleted; a member created by mistake (no history at all) may be deleted | `db/schema/04`–`07`, `16` |
 | Scheduled classes, in person and virtual | One `class_session` table with a `delivery_mode`. Join details are required exactly when a class is virtual | `db/schema/08`–`09` |
 | Booking management with capacity enforcement | A trigger locks the session row, then counts bookings, so two people cannot take the last place at the same time (error `AK001`) | `db/schema/10`, `13` |
-| No double-booked trainers or rooms | Exclusion constraints stop a trainer leading two overlapping sessions (both delivery modes), and a room holding two overlapping in-person sessions. The room rule applies only to sessions that have a room recorded: a room is optional, and migrated sessions have none | `db/schema/08a`, `09` |
+| No double-booked trainers or rooms | Exclusion constraints stop a trainer leading two overlapping sessions (both delivery modes), and a room holding two overlapping in-person sessions. A new in-person session must name a room (`AK014`); only the 21 migrated sessions have none | `db/schema/08a`, `09` |
 | Booking rules | A member needs a plan on the booking day (`AK012`) and cannot hold two overlapping classes (`AK013`), also when a class is moved | `db/schema/13` |
 | Membership history | Plan periods `[start, end)`. Which plan a member was on, on any date, is one lookup | `db/schema/07`, `16` |
 | Booking history | Bookings are cancelled, never deleted. The database stamps who booked and cancelled, and when | `db/schema/10`, `13`, `16` |
@@ -329,16 +329,16 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 
 **Not implemented**
 
-- **Rooms are optional, so the "no double-booked room" rule is conditional.** The CSVs have no room, so the 21 migrated sessions
-  have none, and a new in-person session may leave it empty. The database refuses two overlapping scheduled sessions in the **same
-  recorded room**. A session with no room is not checked against any room, so two roomless in-person sessions at the same time, with
-  different trainers, are accepted. The rule protects the studio only for sessions where it records the room. Making the room
-  mandatory for new in-person sessions would be a business-rule change (AMB-01) and has not been made.
-- **The audit trusts the application to name the right person.** The database records *who* changed a row from
-  `akoma.set_actor_staff(id)`. The application cannot create or promote staff (D-03), but it can name any active staff member. Tying
-  the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. Since
-  2026-12-12 each audit row also records the database login (`audit_log.session_login`); with one shared application login that
-  tells the application from an admin session, not one person from another. See `docs/DESIGN_RATIONALE.md`, "Trust boundary", and §9.5.
+- **The 21 migrated sessions have no room.** The CSVs record none, and no room is invented for them. Since the evaluation of
+  2026-12-12 every new scheduled in-person session must name an active room (`AK014`, also when a session is changed to in person
+  or its room is taken away), so the "no double-booked room" rule covers all new classes. Only the legacy import (an administrator
+  acting as the system identity) may still create a session without one.
+- **On the shared application login, the audit trusts the application to name the right person.** The database records *who*
+  changed a row from `akoma.set_actor_staff(id)`, and each audit row also records the database login (`audit_log.session_login`).
+  A staff member who has their own login (`staff.db_login`, set by an administrator) can act only as themself under it, even through
+  `set_config`. The shared application login belongs to nobody, so on it the application still names the person at the desk: it
+  cannot create or promote staff (D-03), but it can name any active staff member. Per-person logins for everyone, with no shared
+  login, would remove that trust. See `docs/DESIGN_RATIONALE.md`, "Trust boundary", and §9.5.
 - **Erasure reaches everything in the database, but not the input files.** `anonymise()` removes a member's name, e-mail and phone
   from `akoma.member`, the audit log never held them, and since 2026-12-12 the database deletes the member's notes in the same
   transaction and the admin-only raw CSV copy (`legacy`) holds no names, e-mails, phones or notes after the import. The lab's input
@@ -358,10 +358,10 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 
 **Not tested, or only partly tested** (`docs/process/VERIFICATION_REPORT.md` §12.2)
 
-- The real `akoma` does not have the grading-review fixes of 2026-12-12 yet: change scripts 008–013 have not been applied to it.
-  The fixes themselves pass on fresh builds (`system_attendance_2026-12-12_1522.txt`: `12_review_fixes_tests.sql` and Java M18–M21; CI on PostgreSQL 17).
-  Applying them is the database owner's step: `db/tests/verify/92_dev_changes_status.sql` (read-only) lists which of 008–013 a database
-  has and prints the command for each missing one; on 2026-12-12 it showed all six missing in `akoma`. Details in `docs/TESTING.md` §11.
+- The real `akoma` does not have the grading-review fixes of 2026-12-12 yet: change scripts 008–014 have not been applied to it.
+  The fixes themselves pass on fresh builds (`presubmission_2026-12-12_1818.txt`, `system_attendance_2026-12-12_1845.txt`; CI on PostgreSQL 17).
+  Applying them is the database owner's step: `db/tests/verify/92_dev_changes_status.sql` (read-only) lists which of 008–014 a database
+  has and prints the command for each missing one; on 2026-12-12 it showed 008–013 missing in `akoma` (before 014 existed). Details in `docs/TESTING.md` §11.
 - Setting up on a clean machine. Sections 6–9 were followed from a fresh clone on this machine, with throw-away database names
   (`docs/TESTING.md` §11). The CI job `clean-machine` repeats them on a fresh Windows runner with a new PostgreSQL 17 cluster, and
   passed on 2026-12-12 (run 49005916910, `docs/TESTING.md` §7). The runner image already has Maven and the PostgreSQL binaries, so
@@ -391,7 +391,7 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 | Improvement beyond the brief (attendance) | [`docs/IMPROVEMENT.md`](docs/IMPROVEMENT.md) |
 | Assumptions, open questions, reviewer feedback, model changes | [`docs/ASSUMPTIONS_AND_DECISIONS.md`](docs/ASSUMPTIONS_AND_DECISIONS.md) |
 | Data model, ERDs, ambiguity log | [`MODEL.md`](MODEL.md), [`erd/`](erd) |
-| Database setup details, rules for applications, error codes `AK001`–`AK013` | [`db/README.md`](db/README.md) |
+| Database setup details, rules for applications, error codes `AK001`–`AK014` | [`db/README.md`](db/README.md) |
 | Schema implementation notes and deviations from the model | [`IMPLEMENTATION_NOTES.md`](docs/process/IMPLEMENTATION_NOTES.md) |
 | SQL business queries: how each is answered | [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md) |
 | SQL business queries: Phase 7 report and results | [`BUSINESS_QUERIES.md`](docs/process/BUSINESS_QUERIES.md) |

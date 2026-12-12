@@ -336,7 +336,7 @@ What changed, in plain words, and the test that covers each change. The decision
 
 | Change | Rule | Tests |
 |---|---|---|
-| Rooms (AMB-01) | A room is never booked twice; a virtual class has no room; an inactive room can't be used, and a room in use can't be deactivated (AK010); a used room can't be deleted | `12_review_fixes_tests.sql` RM-a…RM-o |
+| Rooms (AMB-01) | A room is never booked twice; a virtual class has no room; a new in-person class, or one changed to in person, must name a room, and its room can't be taken away (AK014; legacy import exempt); an inactive room can't be used, and a room in use can't be deactivated (AK010); a used room can't be deleted | `12_review_fixes_tests.sql` RM-a…RM-o (RM-d…RM-d6 for AK014); Java I-03 (AK014 reaches Java as `BusinessRuleException`) |
 | Plan to book (PLN-09, AMB-15) | A member needs a plan on the booking day, in studio time (AK012). The legacy import is exempt | BR-a…BR-f, BR-n |
 | No overlapping bookings (AMB-46) | A member can't hold two classes that overlap, in person or virtual (AK013), also when a class is moved. Back-to-back is fine; a cancelled booking or class frees the time | BR-g…BR-m, BR-o |
 | Member delete (AMB-47) | A member with no booking, plan, note or recorded action may be deleted, and the delete is audited; anyone else gets AK009 | MD-a…MD-g; Java M18–M21 and J-D02 |
@@ -346,20 +346,23 @@ What changed, in plain words, and the test that covers each change. The decision
 | Room race (OBS-22) | Deactivating a room and creating a session in it can no longer both commit: whichever comes second waits, then gets AK010. Advisory locks in key space 2202; sessions with no room take no room lock | `14_room_deactivation_race.sh` (two connections, both orders) in `run_presubmission.sh` steps 2 and 6; `db/dev_changes/010_room_race_lock.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 009 and on a second run) |
 | Erasure (AMB-26, issue 11) | Anonymising a member deletes all their notes in the same transaction, whole correction chains included; each deletion is audited without content; with no actor the anonymisation is refused (AK008) and nothing is deleted | `15_privacy_fixes_tests.sql` ER-a…ER-i in `run_presubmission.sh` steps 2 and 6 and `run_attendance.ps1` part A; `db/dev_changes/011_anonymise_erases_notes.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 010 and on a second run) |
 | Audit login (issue 10) | Every audit row records the database login (`session_login`, default `session_user`) next to the named actor; the application cannot write or change it | `15_privacy_fixes_tests.sql` AL-a…AL-f, same runs; `db/dev_changes/012_audit_session_login.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 011 and on a second run; rows written before it stay NULL) |
+| Own login (D-03, evaluation of the fixes) | A staff member's own login (`staff.db_login`) can act only as that staff member and never as a member (AK008), also when the actor setting is written with `set_config`; the shared application login still names the desk person; only an administrator sets `db_login` | `15_privacy_fixes_tests.sql` OL-a…OL-j, same runs; `db/dev_changes/014_rooms_required_staff_login.sql` rehearsed in steps 5 and 6 (refused while the legacy copy still holds names, i.e. before 013, and on a second run; no session changed; fingerprint) |
 | Legacy copy (issue 9) | After the seed checks the admin-only raw CSV copy holds no member names, e-mails, phones or notes; ids, classes, trainers, times, plans and the import log stay. The independent query tests read `data/*.csv` | `15_privacy_fixes_tests.sql` LG-a…LG-d and seed check C12, same runs; `05_queries_verdicts.sql` (`run_activity5.ps1`) and HIS-02i on the CSV files; `db/dev_changes/013_redact_legacy_names_emails.sql` rehearsed in step 6 on a legacy copy reloaded from `data/` (refused before 012; afterwards no names or e-mails, rows kept; a second run changes 0 rows) |
 | PostgreSQL 17 | Build, seed, every SQL suite and all Java tests | `.github/workflows/ci.yml` |
 
 Existing suites were updated where the new rules changed what is valid: members who book in a test now get a plan first, and the
 catalogue counts include the new table, foreign key, constraint, index and triggers.
 
-**Status.** Run locally on PostgreSQL 18.7 by `run_attendance.ps1` on 2026-12-12 (`system_attendance_2026-12-12_1522.txt`): `12_review_fixes_tests.sql`
-and Java M18–M21 PASS (§8 explains its one step not passed); CI runs them on PostgreSQL 17. To run them locally:
+**Status.** Run locally on PostgreSQL 18.7 on 2026-12-12, after the evaluation of the fixes (rooms required, own logins, 014):
+`run_presubmission.sh` 0 steps not passed (`presubmission_2026-12-12_1818.txt`: `12_` 42 PASS and `15_` 29 PASS on the fresh and the
+migrated build, both race scripts, 014 rehearsal); `run_attendance.ps1` (`system_attendance_2026-12-12_1845.txt`) with Java 100/100,
+one step not passed, the expected E-D01 of §8. CI runs them on PostgreSQL 17 once pushed. To run them locally:
 `PGUSER=postgres bash db/tests/system/run_presubmission.sh`, then `run_attendance.ps1` for the Java tests. To update the real
 `akoma`: `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/dev_changes/008_review_fixes.sql`, then the same with
-`009_trainer_race_lock.sql`, `010_room_race_lock.sql`, `011_anonymise_erases_notes.sql`, `012_audit_session_login.sql` and `013_redact_legacy_names_emails.sql`, in that order.
-Before and after, `psql -U postgres -d akoma -X -f db/tests/verify/92_dev_changes_status.sql` (read-only) shows which of 008–013 the
+`009_trainer_race_lock.sql`, `010_room_race_lock.sql`, `011_anonymise_erases_notes.sql`, `012_audit_session_login.sql`, `013_redact_legacy_names_emails.sql` and `014_rooms_required_staff_login.sql`, in that order.
+Before and after, `psql -U postgres -d akoma -X -f db/tests/verify/92_dev_changes_status.sql` (read-only) shows which of 008–014 the
 database has, using the same markers as each script's guard, and prints the command for each missing one. On 2026-12-12 it reported
-all six MISSING in `akoma` and all six applied on a fresh build. Afterwards, `08_fingerprint.sql` on `akoma` and on a fresh build
+all six MISSING in `akoma` and all six applied on a fresh build (that check was before 014 was added). Afterwards, `08_fingerprint.sql` on `akoma` and on a fresh build
 should show no difference (`run_attendance.ps1` check E-D01).
 
 The trainer-race fix (row above) was run locally on 2026-12-12 on PostgreSQL 18.7: `run_presubmission.sh` with 0 steps not passed;
