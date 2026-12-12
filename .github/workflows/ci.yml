@@ -1,0 +1,119 @@
+# Continuous integration on PostgreSQL 17 (the version the brief names).
+# Local evidence was produced on PostgreSQL 18; this proves the same build,
+# seed, SQL suites and Java tests pass on 17.
+# Every database here is a throw-away container; passwords are random per run
+# and never stored.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sql:
+    name: SQL build, seed and suites (PostgreSQL 17)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only-throwaway
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci-only-throwaway
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # steps 5 and 6 rebuild the schema at older commits
+      - name: Install the PostgreSQL 17 client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Server version
+        run: psql -X -d postgres -Atc "SELECT version()"
+      - name: Pre-submission cross-check (build, seed, every suite, migrations 007 and 008 rehearsed)
+        run: bash db/tests/system/run_presubmission.sh
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: presubmission-log-pg17
+          path: db/tests/results/presubmission_*.txt
+
+  java:
+    name: Java tests (JDBC, PostgreSQL 17)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only-throwaway
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci-only-throwaway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Install the PostgreSQL 17 client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Build and seed akoma_verify (the only database the committing tests may use)
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE DATABASE akoma_verify"
+          psql -X -v ON_ERROR_STOP=1 -q -d akoma_verify -f db/schema/00_build_all.sql
+          psql -X -v ON_ERROR_STOP=1 -q -d akoma_verify -v commit=true -v fixtures=true -f db/seed/run_seed.sql
+      - name: Application login (akoma_app_role only, random password)
+        run: |
+          pw=$(openssl rand -hex 24)
+          echo "::add-mask::$pw"
+          psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE ROLE akoma_java LOGIN" -c "GRANT akoma_app_role TO akoma_java"
+          psql -X -v ON_ERROR_STOP=1 -d postgres -v pw="$pw" <<'SQL'
+          ALTER ROLE akoma_java PASSWORD :'pw';
+          SQL
+          ids=$(psql -X -d akoma_verify -At -F ' ' -c "
+            SELECT (SELECT staff_id FROM akoma.staff WHERE role = 'front_desk' AND is_active ORDER BY staff_id LIMIT 1),
+                   (SELECT t.trainer_id FROM akoma.trainer t JOIN akoma.staff s ON s.staff_id = t.trainer_id WHERE s.full_name = 'Comfort A.'),
+                   (SELECT class_type_id FROM akoma.class_type WHERE name = 'TEST FIXTURE - empty session')")
+          read -r actor trainer ctype <<<"$ids"
+          {
+            echo "AKOMA_DB_URL=jdbc:postgresql://localhost:5432/akoma_verify"
+            echo "AKOMA_DB_USER=akoma_java"
+            printf '%s=%s\n' AKOMA_DB_PASSWORD "$pw"
+            echo "AKOMA_DEMO_ACTOR_STAFF_ID=$actor"
+            echo "AKOMA_DEMO_TRAINER_ID=$trainer"
+            echo "AKOMA_DEMO_CLASS_TYPE_ID=$ctype"
+          } >> "$GITHUB_ENV"
+      - name: All Java tests, including the committing verification tests
+        working-directory: java
+        run: mvn -B -Pverification test
+      - name: Connection check and demo
+        working-directory: java
+        run: |
+          mvn -B -q compile exec:java -Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck | tee check.txt
+          grep -q "RESULT: CONNECTION OK" check.txt
+          grep -q "Server version   : 17" check.txt
