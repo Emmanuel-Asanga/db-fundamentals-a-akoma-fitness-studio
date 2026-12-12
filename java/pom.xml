@@ -83,7 +83,8 @@
 
     <profiles>
         <!-- All tests, including the committing Phase 9 verification tests.
-             Use ONLY against the throw-away akoma_verify (run_activity6.ps1). -->
+             Use ONLY against the throw-away akoma_verify (run_activity6.ps1); the
+             verification classes refuse any other database (testsupport/ThrowawayDatabase). -->
         <profile>
             <id>verification</id>
             <build>

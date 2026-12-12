@@ -20,6 +20,7 @@ import com.akoma.fitness.exception.DataAccessException;
 import com.akoma.fitness.model.ClassSession;
 import com.akoma.fitness.model.DeliveryMode;
 import com.akoma.fitness.model.Member;
+import com.akoma.fitness.testsupport.ThrowawayDatabase;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -35,6 +36,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -62,6 +64,11 @@ class SystemIntegrationTest {
     private long actor;
     private long trainer;
     private long classType;
+
+    @BeforeAll
+    static void throwawayDatabaseOnly() throws SQLException {
+        ThrowawayDatabase.require(CONNECTIONS);   // commits rows: akoma_verify only
+    }
 
     @BeforeEach
     void ids() {

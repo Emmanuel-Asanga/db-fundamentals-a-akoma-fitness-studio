@@ -78,7 +78,9 @@ mvn -q compile exec:java                                                        
    The 42 Phase 9 tests in `verification/` **commit rows on purpose**, and history can never be deleted. So run all 100 only
    through `..\db\tests\system\run_activity6.ps1`, which points them at a throw-away `akoma_verify` and drops it afterwards.
    Plain `mvn test` leaves `verification/` out on purpose (see `pom.xml`), so it is safe on `akoma`; the
-   `-Pverification` profile includes them and must only ever point at `akoma_verify`.
+   `-Pverification` profile includes them and must only ever point at `akoma_verify`. Since 2026-12-12 the tests enforce this:
+   each `verification/` class first checks the database name (`testsupport/ThrowawayDatabase`) and fails, before writing anything,
+   unless it is `akoma_verify`. That also covers an explicit `-Dtest=...`, which bypasses the `pom.xml` exclude.
 3. **DaoDemo** runs full CRUD for one member and two sessions (one cancelled, one created by mistake and really deleted), each step a **committed** transaction, then prints
    the audit trail. It ends with `RESULT: DEMO COMPLETED - all checks passed`; any failed check exits with code 1.
 

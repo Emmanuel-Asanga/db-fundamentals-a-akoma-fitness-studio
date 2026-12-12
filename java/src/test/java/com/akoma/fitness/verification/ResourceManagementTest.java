@@ -15,6 +15,7 @@ import com.akoma.fitness.db.TransactionRunner;
 import com.akoma.fitness.exception.DataAccessException;
 import com.akoma.fitness.model.ClassSession;
 import com.akoma.fitness.model.Member;
+import com.akoma.fitness.testsupport.ThrowawayDatabase;
 import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -41,6 +42,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,6 +74,11 @@ class ResourceManagementTest {
     private Connection raw;            // real connection, rolled back after each test
     private Counters n;
     private Connection tracked;        // counting proxy around raw - this is what the DAOs get
+
+    @BeforeAll
+    static void throwawayDatabaseOnly() throws SQLException {
+        ThrowawayDatabase.require(CONNECTIONS);   // commits rows: akoma_verify only
+    }
 
     @BeforeEach
     void open() throws SQLException {
