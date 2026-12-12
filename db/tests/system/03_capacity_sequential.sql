@@ -34,6 +34,9 @@ BEGIN
     FOR i IN 1..7 LOOP
         INSERT INTO akoma.member (full_name, email) VALUES ('P9S Member ' || i, 'p9s.m' || i || '@verify.test') RETURNING member_id INTO v;
         PERFORM pg_temp.set_id('m' || i, v);
+        -- a plan from today: a new booking needs one (PLN-09, AK012 since 2026-12-12)
+        INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)
+        VALUES (v, (SELECT plan_id FROM akoma.membership_plan WHERE plan_code = 'PAY_AS_YOU_GO'), current_date, pg_temp.id('mgr'));
     END LOOP;
     -- sA capacity 3 · sB capacity 2 · sC cancelled · sD already started · sE starts in 8 seconds · sF open, capacity 5
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)

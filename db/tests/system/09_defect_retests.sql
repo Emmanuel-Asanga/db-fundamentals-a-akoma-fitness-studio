@@ -44,6 +44,12 @@ BEGIN
     INSERT INTO akoma.membership_plan (plan_code, plan_name, billing_unit) VALUES ('P9R_PLAN', 'P9R plan', 'per month') RETURNING plan_id INTO v; PERFORM pg_temp.set_id('plan', v);
     INSERT INTO akoma.member (full_name, email) VALUES ('P9R Member 1', 'p9r.m1@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('m1', v);
     INSERT INTO akoma.member (full_name, email) VALUES ('P9R Member 2', 'p9r.m2@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('m2', v);
+    -- 2026-12-12 (PLN-09 now a database rule, AK012): members who book need a plan.
+    -- m3 stays plan-less for the period probes R02-f / R02-f2.
+    INSERT INTO akoma.member (full_name, email) VALUES ('P9R Member 3', 'p9r.m3@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('m3', v);
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)
+    VALUES (pg_temp.id('m1'), pg_temp.id('plan'), current_date, pg_temp.id('mgr')),
+           (pg_temp.id('m2'), pg_temp.id('plan'), current_date, pg_temp.id('mgr'));
 
     -- s_ta: future session led by trainer A (blocks A's deactivation); s_tb: future session by B
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
@@ -126,9 +132,9 @@ BEGIN
     PERFORM pg_temp.t_err('R02-e', 'VR-30, DEF-02', 'App: PRICE recorded_by the system identity',
         app || format('INSERT INTO akoma.plan_price (plan_id, amount_ghs, effective_from, recorded_by_staff_id) VALUES (%s, 99.00, current_date + 40, %s)', pg_temp.id('plan'), pg_temp.id('sys')), 'AK008');
     PERFORM pg_temp.t_err('R02-f', 'VR-30, DEF-02', 'App: MEMBERSHIP PERIOD recorded_by the system identity',
-        app || format('INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (%s, %s, current_date, %s)', pg_temp.id('m2'), pg_temp.id('plan'), pg_temp.id('sys')), 'AK008');
+        app || format('INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (%s, %s, current_date, %s)', pg_temp.id('m3'), pg_temp.id('plan'), pg_temp.id('sys')), 'AK008');
     PERFORM pg_temp.t_ok ('R02-f2', 'VR-30 control', 'CONTROL for R02-f: the same period recorded by the real front-desk user',
-        app || format('INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (%s, %s, current_date, %s)', pg_temp.id('m2'), pg_temp.id('plan'), pg_temp.id('desk')));
+        app || format('INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (%s, %s, current_date, %s)', pg_temp.id('m3'), pg_temp.id('plan'), pg_temp.id('desk')));
     PERFORM pg_temp.t_err('R02-g', 'VR-30, VR-32, DEF-02', 'Notes role: NOTE written_by the system identity',
         'SET LOCAL ROLE akoma_notes_role; SELECT akoma.set_actor_staff(' || pg_temp.id('mgr') || '); '
         || format('INSERT INTO akoma_private.member_note (member_id, category, content, written_by_staff_id) VALUES (%s, ''goal'', ''P9R'', %s)', pg_temp.id('m1'), pg_temp.id('sys')), 'AK008');

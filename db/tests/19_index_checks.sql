@@ -44,14 +44,19 @@ SELECT m.member_id, p.plan_id, DATE '2025-01-20', s.staff_id
 FROM akoma.member m, akoma.membership_plan p, akoma.staff s
 WHERE m.email LIKE '%@index.test' AND p.plan_code = 'IDX_PLAN' AND s.role = 'system';
 
--- 20,000 bookings: each member books 40 different sessions (self-booking)
+-- 20,000 bookings: each member books 40 different sessions (self-booking).
+-- 2026-12-12 (AMB-46): a member may not hold two overlapping classes, so each
+-- member's 40 sessions are in 40 DIFFERENT 2-hour blocks: block = (7 rn + 13 k)
+-- mod 100 is distinct for k = 1..40 (13 and 100 share no factor); the session
+-- within the block is the member's lane rn mod 20. At most 25 members share a
+-- lane, so no session (capacity 30) can be full.
 WITH m AS (SELECT member_id, row_number() OVER (ORDER BY member_id) AS rn FROM akoma.member WHERE email LIKE '%@index.test'),
-     s AS (SELECT session_id, row_number() OVER (ORDER BY session_id) - 1 AS sn
+     s AS (SELECT session_id, row_number() OVER (ORDER BY starts_at, session_id) - 1 AS sn
            FROM akoma.class_session cs JOIN akoma.class_type ct USING (class_type_id) WHERE ct.name = 'IDX class')
 INSERT INTO akoma.booking (member_id, session_id, booked_by_member_id)
 SELECT m.member_id, s.session_id, m.member_id
 FROM   m CROSS JOIN generate_series(1, 40) k
-JOIN   s ON s.sn = (m.rn * 7 + k * 13) % 2000;
+JOIN   s ON s.sn = ((m.rn * 7 + k * 13) % 100) * 20 + (m.rn % 20);
 
 ANALYZE akoma.booking;
 ANALYZE akoma.class_session;

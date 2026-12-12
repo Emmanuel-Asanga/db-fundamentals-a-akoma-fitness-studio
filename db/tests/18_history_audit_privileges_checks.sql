@@ -28,6 +28,8 @@ BEGIN
     INSERT INTO akoma.member (full_name, email, phone) VALUES ('Test M',  'test.m@example.com', '0201234567') RETURNING member_id INTO v_m;
     INSERT INTO akoma.member (full_name, email) VALUES ('Test M2', 'test.m2@example.com') RETURNING member_id INTO v_m2;
     INSERT INTO akoma.member (full_name, email) VALUES ('Test M3', 'test.m3@example.com') RETURNING member_id INTO v_m3;
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)   -- PLN-09 (AK012): v_m3 books in PV6
+    VALUES (v_m3, v_plan, current_date, v_desk);
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
     VALUES (v_type, v_tr, now() + interval '1 day', now() + interval '1 day 1 hour', 5, 'in_person', v_desk) RETURNING session_id INTO v_s;
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
@@ -95,6 +97,8 @@ BEGIN
     RAISE NOTICE 'PASS H9: legacy import (admin + system actor) recorded a 2025-01-20 price';
 
     -- ================= H: never delete, final states =================
+    -- 2026-12-12 (PLN-09, AK012): v_m's only period ended in 2025, so give a plan from today before booking.
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (v_m, v_plan, current_date, v_desk);
     INSERT INTO akoma.booking (member_id, session_id, booked_by_member_id) VALUES (v_m, v_s, v_m) RETURNING booking_id INTO v_bk;
     BEGIN
         DELETE FROM akoma.booking WHERE booking_id = v_bk;

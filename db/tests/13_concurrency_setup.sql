@@ -36,6 +36,12 @@ INSERT INTO akoma.member (full_name, email) VALUES
     ('CONCURRENCY TEST member A', 'member.a@concurrency.test'),
     ('CONCURRENCY TEST member B', 'member.b@concurrency.test');
 
+-- 2026-12-12 (PLN-09 now a database rule, AK012): both racers need a plan today.
+INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id)
+SELECT m.member_id, p.plan_id, current_date, st.staff_id
+FROM   akoma.member m, akoma.membership_plan p, akoma.staff st
+WHERE  m.email LIKE '%@concurrency.test' AND p.plan_code = 'PAY_AS_YOU_GO' AND st.full_name = 'CONCURRENCY TEST trainer';
+
 COMMIT;
 
 SELECT cs.session_id, cs.capacity, cs.starts_at,
