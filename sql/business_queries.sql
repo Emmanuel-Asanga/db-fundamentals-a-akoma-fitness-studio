@@ -66,7 +66,9 @@ ORDER BY cs.starts_at, cs.session_id;
 -- * 20 rows = 20 February sessions (21 sessions in total; the 2025-01-20
 --   session is correctly excluded).
 -- * Sum of booked = 91 = count of 'booked' bookings on February sessions
---   (no duplicate counting; also = 44 + 27 + 20 from Q2's expectation).
+--   (no duplicate counting; also = 44 + 27 + 20 from Q2's expectation,
+--   because no seeded class was cancelled by the studio - Q2 counts only
+--   classes that went ahead, AMB-48).
 -- * Strength 2025-02-07 12:00 = 8/8, 100.0 %, 0 spaces (AMB-03: not 112.5 %).
 -- * Pilates 2025-02-04 12:00 = 5/8, 62.5 %.
 -- * TEST FIXTURE session 2025-02-28 18:00 = 0/10, 0.0 %.
@@ -81,7 +83,7 @@ ORDER BY cs.starts_at, cs.session_id;
 -- Q2. Which trainers are the most booked?
 --     "Trainers ranked by bookings in February."
 -- =====================================================================
--- Q2: Trainers ranked by the number of active bookings on their February 2025 sessions (trainers with none rank last at 0).
+-- Q2: Trainers ranked by the number of active bookings on their February 2025 classes that went ahead (trainers with none rank last at 0).
 SELECT
     RANK() OVER (ORDER BY COUNT(b.booking_id) DESC)  AS booking_rank,
     tr.trainer_id,
@@ -92,6 +94,7 @@ JOIN akoma.staff              AS trainer_staff ON trainer_staff.staff_id = tr.tr
 LEFT JOIN akoma.class_session AS cs            ON cs.trainer_id = tr.trainer_id
                                               AND cs.starts_at >= TIMESTAMP '2025-02-01 00:00' AT TIME ZONE 'Africa/Accra'
                                               AND cs.starts_at <  TIMESTAMP '2025-03-01 00:00' AT TIME ZONE 'Africa/Accra'
+                                              AND cs.status    = 'scheduled'   -- only classes that went ahead (AMB-48)
 LEFT JOIN akoma.booking       AS b             ON b.session_id = cs.session_id
                                               AND b.status     = 'booked'
 GROUP BY tr.trainer_id, trainer_staff.full_name
@@ -106,16 +109,20 @@ ORDER BY booking_rank, trainer;
 --   bookings still appears with 0 and ranks last. "Ranked" implies the full
 --   list; nothing extra is invented, and with the current data all three
 --   trainers have bookings, so the output is the same either way.
--- * Both filters (February dates, 'booked') are in the ON clauses. In
+-- * All filters (February dates, class went ahead, 'booked') are in the ON clauses. In
 --   WHERE, cs.starts_at would be NULL for a trainer with no February
 --   sessions, and the trainer would vanish (same trap as Q1).
 -- * RANK() OVER (ORDER BY ... DESC) gives tied trainers the same rank and
 --   skips the next number (1, 1, 3) - standard "competition" ranking, so
 --   the owner sees a tie instead of an arbitrary order. ORDER BY trainer
 --   then makes tied rows appear in a stable, alphabetical order.
--- * Same counting rule as Q1: only 'booked' places (CAP-02). Bookings on a
---   studio-cancelled session still count (they were booked against that
---   trainer's session), consistent with Q1 listing cancelled sessions.
+-- * Only 'booked' places count (CAP-02), and only on classes that went
+--   ahead (cs.status = 'scheduled', AMB-48). If the studio cancels a class,
+--   its bookings keep status 'booked', but the trainer never taught them,
+--   so Q2 leaves them out - the same rule Q3 uses. Q1 still lists the
+--   cancelled class, labelled, because Q1 is about how full each class was.
+--   The seed data has no cancelled classes, so the February result is the
+--   same either way.
 --
 -- Verification (2026-12-11, replica; confirmed on the real akoma database
 -- 2026-12-11: identical result, only surrogate ids differ)
@@ -126,6 +133,9 @@ ORDER BY booking_rank, trainer;
 --     rank 4 (tie handled). Wrong variants: inner joins -> 3 rows; date
 --     filter in WHERE -> 3 rows (zero-booking trainers lost).
 --   - one Comfort A. booking cancelled -> 43 (cancelled not counted).
+--   - Pilates 2025-02-04 12:00 (Comfort A., 5 bookings) cancelled by the
+--     studio -> Comfort A. 39 (44 - 5, worked out from the CSV on
+--     2026-12-12; AMB-48).
 
 
 -- =====================================================================
@@ -181,51 +191,55 @@ WHERE m.status = 'active'
      )
 ORDER BY last_class.last_class_at NULLS FIRST, m.full_name;
 
--- Key SQL concepts
--- * Driving table = member: every member is a candidate; the question is
---   about the ABSENCE of a row, so it is an anti-join, written NOT EXISTS.
---   NOT EXISTS is true for a member with no booking rows at all, so
---   members who never booked are included automatically.
--- * Why NOT EXISTS rather than NOT IN: NOT IN (subquery) returns no rows
---   at all if the subquery ever yields a NULL. booking.member_id is NOT NULL
---   today, but NOT EXISTS is NULL-safe by design and states the intent
---   ("there is no recent booking") directly. A LEFT JOIN ... WHERE
---   b.booking_id IS NULL anti-join gives the same 3 members (checked).
--- * Window (AMB-06): sessions starting in [2025-01-29 00:00, 2025-03-01
---   00:00) Accra time = 30 days back from the reference date 2025-02-28,
---   including all of the reference day. That is 31 calendar dates
---   (29 Jan .. 28 Feb) on purpose: "the last 30 days" counted back from
---   the END of the reference day, so a class early on 29 Jan still counts.
---   Measured on the CLASS date
---   (class_session.starts_at), because "stopped coming" is about classes,
---   not about when a booking was typed in.
--- * Only 'booked' places count as coming (CAP-02): a member whose only
---   recent bookings were cancelled is listed.
--- * Only classes that went ahead count (cs.status = 'scheduled', D-05/D-11).
---   When the studio cancels a session its bookings keep status 'booked'
---   (the session status says the class did not happen; nothing is
---   rewritten). Q1/Q2 still count them as demand for that session, but a
---   member whose only recent class was cancelled BY THE STUDIO has not
---   come, so Q3 ignores those bookings - including for last_booked_class.
--- * Members are "as of" the reference date through their BOOKINGS
---   (booked_at < 2025-03-01, DEF-03), not their sign-up date: in this data
---   member.created_at is the load date, not the real join date. A member
---   who joined after 28 Feb would therefore appear as "never booked";
---   with real sign-up dates, add  AND m.created_at < <reference date + 1>.
--- * A booked place for a class AFTER the window also counts as coming
---   (Phase 9, DEF-03): such a member is excluded, provided the booking was
---   made by the reference date (booked_at < 2025-03-01), so the answer is
---   what the owner could have known on that day.
--- * Anonymised members are excluded (m.status = 'active'): they asked to be
---   erased (AMB-26), have no contact details and must not be targeted.
--- * plan_on_reference_date: the membership period covering 2025-02-28
---   (half-open daterange, @> = "contains"). NULL would mean no plan that
---   day (member has left) - shown, not filtered, so the owner can tell
---   "left" from "quietly stopped" without the query deciding for her.
--- * LEFT JOIN LATERAL computes each member's last booked class (NULL if
---   none) - context for a retention call; it does not change who is listed.
--- * reason separates "never booked" (no booking rows at all) from "only
---   cancelled bookings" and "no booking in window".
+-- How this query reads the question
+-- The brief says "no booking in the last 30 days". Taken word for word,
+-- that would list a member whose only class was cancelled by the studio,
+-- or who has already booked next week. Neither has stopped coming, so the
+-- query answers what the owner means: "who has not been coming, and has
+-- nothing booked either?" Each choice below is one sentence of that.
+--
+-- What counts as "coming"
+-- * A place the member still holds (status 'booked'). Places the member
+--   cancelled do not count, so someone who only cancelled is listed.
+-- * On a class that went ahead. If the studio cancelled the class, the
+--   member did not come, so that booking is ignored (Q2 uses the same
+--   rule; Q1 still lists the cancelled class).
+-- * For a class that started in the 30 days up to the end of 28 Feb 2025
+--   (Accra time), i.e. from 29 Jan 00:00. We measure the CLASS date, not
+--   the day the booking was typed in: "coming" is about turning up.
+-- * Or for any later class, as long as the booking was made by 28 Feb.
+--   Someone with a class booked for next week has not stopped coming. We
+--   only use bookings made by 28 Feb, so the answer is what the owner
+--   could have known that day.
+--
+-- Who is listed
+-- * Every member who has none of the above, including members who never
+--   booked at all.
+-- * Not members who asked to be erased (status 'anonymised'): they have
+--   no contact details and must not be chased.
+-- * Members who joined after 28 Feb would show as "never booked": the CSV
+--   has no real join date (created_at is the load date). With real join
+--   dates, add  AND m.created_at < DATE '2025-03-01'.
+--
+-- Extra columns, to help the owner decide what to do
+-- * plan_on_reference_date: the member's plan on 28 Feb, or empty if they
+--   had none (they have left, rather than quietly stopped). Shown, not
+--   filtered, so the owner decides.
+-- * last_booked_class: the last class they held a place on that went ahead.
+-- * reason: "never booked" (no booking at all), "only cancelled bookings",
+--   or "no booking in window".
+--
+-- SQL notes
+-- * "No recent booking" is about a row that is missing, so it is written
+--   NOT EXISTS (an anti-join). It is true for a member with no bookings at
+--   all, so never-booked members come for free. NOT IN would return
+--   nothing if the subquery ever produced a NULL; NOT EXISTS has no such
+--   trap. A LEFT JOIN ... WHERE b.booking_id IS NULL gives the same 3
+--   members (checked).
+-- * LEFT JOIN LATERAL finds each member's last class. It is extra detail
+--   and does not change who is listed.
+-- * The plan on 28 Feb uses a half-open date range: [start, end) @> date
+--   means "the period contains that date".
 --
 -- Verification (2026-12-11, replica; confirmed on the real akoma database
 -- 2026-12-11: identical result, only surrogate ids differ)

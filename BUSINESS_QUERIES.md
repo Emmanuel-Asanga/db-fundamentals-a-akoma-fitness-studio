@@ -122,7 +122,7 @@ data identical before and after (93 bookings, 21 sessions, 15 periods, 0 cancell
 
 | Scenario | Change | Result |
 |---|---|---|
-| S1 Cancellations | CSV 86 cancelled; Pilates 02-04 cancelled by studio; all 7 of Esi's bookings cancelled; Kwame's CSV 40 cancelled | Q1 Strength 7/8 87.5, Pilates 02-04 listed as cancelled 5/8, sum 82; Q2 37/26/19; Q3 adds Esi "only cancelled bookings"; Q4 CSV 40 listed as cancelled (and booking 6 shows its session cancelled) |
+| S1 Cancellations | CSV 86 cancelled; Pilates 02-04 cancelled by studio; all 7 of Esi's bookings cancelled; Kwame's CSV 40 cancelled | Q1 Strength 7/8 87.5, Pilates 02-04 listed as cancelled 5/8, sum 82; Q2 32/26/19 (37 before AMB-48: the 5 bookings on the studio-cancelled Pilates no longer count); Q3 adds Esi "only cancelled bookings"; Q4 CSV 40 listed as cancelled (and booking 6 shows its session cancelled) |
 | S2 Zero activity, privacy | 2 trainers with no sessions; test member anonymised | Q2 both at 0, tied rank 4; Q3 anonymised member not listed; Q5 on 2025-01-19 → member returned, no plan |
 | S3 Date boundaries | Classes at 01-31 23:59, 02-28 23:59, 03-01 00:00; Kojo 01-28 23:59, Abena 01-29 00:00; Kwame booked 02-09 for 02-11; booking with no plan | Q1 includes only 02-28 23:59 (21 rows); Q3 Kojo still listed, Abena not; Q4 02-09 booking → PAY_AS_YOU_GO, plan-less booking still listed; Q5 change day 02-14 → CLASS_PACK |
 | S4 One plan per date | Overlapping period for Yaa | Refused, 23P01 `ex_membership_period_no_overlap` |
@@ -154,7 +154,7 @@ data identical before and after (93 bookings, 21 sessions, 15 periods, 0 cancell
 - **Provisional rules.** AMB-05, AMB-06, AMB-08, AMB-26, AMB-28 / RPT-01 and CAP-02 are marked *Provisional – owner to confirm* in
   MODEL.md. If the owner decides differently (e.g. measure Q3 by booking date, or exclude cancelled sessions from Q1), the affected
   query changes in one clause.
-- **Q2 counts bookings on studio-cancelled sessions** (consistent with Q1 listing them). One-line change if the owner prefers otherwise.
+- **Q2 counts only classes that went ahead** (AMB-48, changed 2026-12-12). Bookings on a class the studio cancelled are not credited to the trainer, the same rule Q3 uses. Q1 still lists the cancelled class, labelled. The seed has no cancelled classes, so the February answer is unchanged (44 / 27 / 20).
 - **Q3 measures bookings, not attendance.** No attendance is recorded (D-B), so a member who books and never turns up is not flagged.
   *Updated in Phase 10:* attendance was later added as the improvement beyond the brief, as a **separate table** rather than a booking
   status, so the capacity rule is unaffected. See `README.md` §10 and `akoma.attendance_by_member`.
