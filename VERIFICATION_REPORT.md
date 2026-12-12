@@ -195,8 +195,8 @@ Test-case prefixes: **DB** Activity 2 · **CAP** Activity 3 · **HIS** Activity 
 | Req ID | Requirement | Implementation | Test case | Evidence | Status |
 |---|---|---|---|---|---|
 | VR-50 (DL-08) | One improvement beyond the brief, implemented and justified | Not declared | DEL-01 | Attendance tracking (§11A, §11B): implemented, 49 tests + mutation check, `004` rehearsed (0 differences, run `…_0002`), live in `akoma` (E-D01 0 differences, runs `…_0011` and `…_0026`); README section, MODEL.md §16, both ERDs | PASS |
-| VR-51 (DL-07) | Short written design rationale | `MODEL.md` §9–§12 only | DEL-02 | Act. 10 document review: the content exists (MODEL.md §10 virtual classes without a rebuild, §11 notes, §12 3NF and deliberate exceptions; IMPLEMENTATION_NOTES). But there is **no short standalone rationale**, README item 5 points nowhere, and the Phase 9 changes are not reflected (OBS-13, OBS-21) | **NEEDS REVIEW** |
-| VR-52 (DL-09, PC-03) | Everything reachable from one repository link | Stacked unmerged branches; uncommitted files | DEL-03 | OBS-01 resolved (PRs #1–#3 merged into `main`); OBS-02 still open: Phase 8/9 evidence and docs untracked | **NEEDS REVIEW** |
+| VR-51 (DL-07) | Short written design rationale | `MODEL.md` §9–§12 only | DEL-02 | 2026-12-12: `DESIGN_RATIONALE.md` (key modelling decisions with rejected alternatives, capacity, 3NF and deliberate exceptions, virtual classes without a rebuild, notes recommendation, improvement, what testing changed), linked from README item 5. Drafted at the owner's request from MODEL.md; the owner edits the wording and defends it live | PASS |
+| VR-52 (DL-09, PC-03) | Everything reachable from one repository link | Stacked unmerged branches; uncommitted files | DEL-03 | All work committed on `java/data-access` and pushed (2026-12-12). Open: the commits after PR #3 are **not yet in `main`** (the default branch a repository link opens) – merge via a PR (#4) | **NEEDS REVIEW** |
 **Totals (after Activity 7):** 52 requirements · 39 PASS · 4 FAIL · 0 BLOCKED · 5 NOT TESTED · 4 NEEDS REVIEW.
 
 **Totals (after Activity 8, run 1):** 52 requirements · 41 PASS · 4 FAIL · 1 BLOCKED (VR-32) · 2 NOT TESTED (VR-33, VR-51 – documents, Activity 10) · 4 NEEDS REVIEW.
@@ -206,6 +206,8 @@ Test-case prefixes: **DB** Activity 2 · **CAP** Activity 3 · **HIS** Activity 
 **Totals (after Activity 9, run 1):** 52 requirements · **47 PASS · 0 FAIL · 0 BLOCKED · 2 NOT TESTED (VR-33, VR-51) · 3 NEEDS REVIEW (VR-10 DB-10d, VR-50, VR-52)**.
 
 **Totals (2026-12-12 00:27, after the improvement and decisions):** 52 requirements · **50 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 2 NEEDS REVIEW** (VR-51 short design rationale, VR-52 push the commits).
+
+**Totals (2026-12-12, after DESIGN_RATIONALE.md):** 52 requirements · **51 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 1 NEEDS REVIEW** (VR-52: merge `java/data-access` into `main`).
 
 ---
 

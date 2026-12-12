@@ -38,6 +38,7 @@ See the lab brief for the full list. In short:
    update and delete and a small runnable demo. Every query must use parameters: never
    build SQL by pasting values into a string.
 5. Your design rationale and one improvement beyond the brief.
+   → [`DESIGN_RATIONALE.md`](DESIGN_RATIONALE.md) and [the attendance improvement](#improvement-beyond-the-brief-attendance-tracking).
 
 ## Project work (this repository)
 
@@ -51,6 +52,7 @@ See the lab brief for the full list. In short:
 | 6 Physical database | [`db/README.md`](db/README.md) (setup, run order, verification), [`IMPLEMENTATION_NOTES.md`](IMPLEMENTATION_NOTES.md) |
 | 7 SQL business queries | [`BUSINESS_QUERIES.md`](BUSINESS_QUERIES.md), [`sql/`](sql/) |
 | 8 Java JDBC data-access layer | [`java/README.md`](java/README.md) (setup, run, design, evidence) |
+| Design rationale | [`DESIGN_RATIONALE.md`](DESIGN_RATIONALE.md) (key decisions, capacity, 3NF, virtual classes, member notes) |
 | 9 Verification and testing | [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md) (traceability matrix, evidence, defects found and fixed) |
 | Improvement beyond the brief | [Attendance tracking](#improvement-beyond-the-brief-attendance-tracking) (below), [`MODEL.md` §16](MODEL.md), [`db/schema/20_attendance.sql`](db/schema/20_attendance.sql) |
 
