@@ -44,9 +44,9 @@ BEGIN
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id, room_id)
     VALUES (pg_temp.id('yoga'), pg_temp.id('comfort'), t0, t0 + interval '1 hour', 8, 'in_person', pg_temp.id('desk'), pg_temp.id('roomA'))
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('sA', v);
-    -- a second future session, no room yet (Daniel, same time)
+    -- a second future session, no room yet (Priscilla, same time; Daniel stays free for RM-a..d)
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
-    VALUES (pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0 + interval '1 hour', 8, 'in_person', pg_temp.id('desk'))
+    VALUES (pg_temp.id('yoga'), pg_temp.id('priscilla'), t0, t0 + interval '1 hour', 8, 'in_person', pg_temp.id('desk'))
     RETURNING session_id INTO v; PERFORM pg_temp.set_id('sNoRoom', v);
 END $$;
 
@@ -68,7 +68,7 @@ BEGIN
             pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('desk'), pg_temp.id('roomA')));
     PERFORM pg_temp.t_ok('RM-d', 'AMB-01 control', 'Same time, NO room recorded (NULL never conflicts)',
         app || ins || format('(%s, %s, %s, %s + interval ''1 hour'', 8, ''in_person'', NULL, %s, NULL)',
-            pg_temp.id('yoga'), pg_temp.id('priscilla'), t0, t0, pg_temp.id('desk')));
+            pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('desk')));
     PERFORM pg_temp.t_err('RM-e', 'AMB-01, VIR-04', 'A VIRTUAL class given a room',
         app || ins || format('(%s, %s, %s + interval ''5 hours'', %s + interval ''6 hours'', 8, ''virtual'', ''https://meet.test/p12'', %s, %s)',
             pg_temp.id('yoga'), pg_temp.id('daniel'), t0, t0, pg_temp.id('desk'), pg_temp.id('roomB')),
