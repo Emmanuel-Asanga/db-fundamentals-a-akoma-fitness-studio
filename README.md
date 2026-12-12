@@ -335,11 +335,11 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 - **The audit trusts the application to name the right person.** The database records *who* changed a row from
   `akoma.set_actor_staff(id)`. The application cannot create or promote staff (D-03), but it can name any active staff member. Tying
   the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. See
-  `docs/DESIGN_RATIONALE.md`, "Trust boundary".
+  `docs/DESIGN_RATIONALE.md`, "Trust boundary"; the options weighed are in §9.5.
 - **Erasure is not complete.** `anonymise()` removes a member's name, e-mail and phone from `akoma.member` and the audit log never
   held them. But the member's notes stay until a notes-role user deletes them, and the admin-only raw CSV copy
   (`legacy.class_bookings`) keeps every original member's name and e-mail, because the independent query tests read it. See
-  `docs/DESIGN_RATIONALE.md` §9.4.
+  `docs/DESIGN_RATIONALE.md` §9.4; the options weighed, and why none is built yet, are in §9.5.
 - **Charges and payments are out of scope** (AMB-16). A disputed charge is investigated from the booking history and the plan and price
   on that date.
 - **The Java layer covers two entities only**, as the brief requires: `Member` and `ClassSession`. Bookings, plans and attendance are

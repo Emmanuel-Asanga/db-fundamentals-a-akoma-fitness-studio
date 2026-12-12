@@ -724,6 +724,17 @@ anonymise a member and delete their notes in one transaction. That's the natural
 
 **Evidence.** N-01–N-10 and I-04 all PASS (`process/VERIFICATION_REPORT.md` §10, VR-32). VR-33 records the review of the recommendation itself.
 
+### 9.5 Three privacy and audit gaps: options evaluated, none implemented (2026-12-12)
+
+An external review raised the three gaps below. They are **still open**. This section records the options that were weighed and why
+none was built; it is not a fix.
+
+| Gap | Options evaluated | Why none is implemented |
+|---|---|---|
+| **Raw CSV copy keeps names and e-mails** (`legacy.class_bookings`, admin-only) | (a) The independent query oracle (`05_queries_verdicts.sql`) reads `data/*.csv` into a temporary table at test time, so the names and e-mails in `legacy` can be blanked after the import like phones and notes (D-04). (b) Do the import in a separate staging database, so the studio's database never holds a raw copy. (c) Keep the copy and blank one member's rows as part of each erasure (the current written rule, done by hand) | (a) and (b) change the seed pipeline and the independent query tests. Neither removes the data from the repository, because the lab's input files in `data/` hold the same names and e-mails. The owner has not confirmed the erasure rule (AMB-26) |
+| **The application can name any active staff member as the actor** (`set_actor_staff`) | (a) Add a column to `audit_log` that records the database login (`session_user`) next to the named staff member. (b) One database login per staff member, with the actor taken from that login. (c) Make `set_actor_staff` check a secret per staff member | (a) changes the audit schema, and with one shared application login it would show only "the application" or "an admin in psql", not the person. (b) is a deployment change (a login per person). (c) is a new authentication mechanism, out of scope. The change and its old values are always recorded; only the *who* depends on the application (D-03) |
+| **Notes stay after a member is anonymised** | (a) `anonymise()` also deletes or tombstones the member's notes in the same transaction, through a `SECURITY DEFINER` function owned by the notes role (the application role cannot touch `akoma_private`); a correction chain is deleted whole. (b) A notes-role procedure run after anonymising, plus a read-only check that lists anonymised members who still have notes. (c) A retention job | (a) adds a `SECURITY DEFINER` function, which has not been approved. (b) and (c) wait for the owner's erasure rule and retention period (AMB-26, AMB-25) |
+
 ## 10. Improvement beyond the brief
 
 Attendance tracking adds check-ins, a register the trainer closes, a derived no-show outcome and two reports. It turns "stopped
