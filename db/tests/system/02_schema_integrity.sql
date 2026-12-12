@@ -135,7 +135,9 @@ BEGIN
     INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (pg_temp.id('m1'), pg_temp.id('plan'), d, pg_temp.id('mgr')) RETURNING period_id INTO v; INSERT INTO p9_id VALUES ('period1', v);
     -- 2026-12-12 (PLN-09 now a database rule, AK012): m2 is booked by many probes
     -- below, so m2 needs a plan too. m3 stays plan-less for the period tests (DB-09).
-    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (pg_temp.id('m2'), pg_temp.id('plan'), d, pg_temp.id('mgr'));
+    -- Closed at d + 400 so the period tests below (DB-04g, DB-06b/c) can add m2's next period from d + 400
+    -- without hitting ex_membership_period_no_overlap.
+    INSERT INTO akoma.membership_period (member_id, plan_id, start_date, end_date, recorded_by_staff_id) VALUES (pg_temp.id('m2'), pg_temp.id('plan'), d, d + 400, pg_temp.id('mgr'));
 
     -- s1: capacity 2, one week ahead, 10:00-11:00 studio time, trainer A
     INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
@@ -198,7 +200,7 @@ SELECT pg_temp.t_err('DB-04e', 'VR-04', 'Price recorded by unknown staff',
 SELECT pg_temp.t_err('DB-04f', 'VR-04', 'Membership period for unknown member',
     $q$INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (-1, pg_temp.id('plan'), current_date, pg_temp.id('mgr'))$q$, '23503');
 SELECT pg_temp.t_err('DB-04g', 'VR-04', 'Membership period on unknown plan',
-    $q$INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (pg_temp.id('m2'), -1, current_date, pg_temp.id('mgr'))$q$, '23503');
+    $q$INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (pg_temp.id('m2'), -1, current_date + 400, pg_temp.id('mgr'))$q$, '23503');
 SELECT pg_temp.t_err('DB-04h', 'VR-04', 'Session of unknown class type',
     $q$INSERT INTO akoma.class_session (class_type_id, trainer_id, starts_at, ends_at, capacity, delivery_mode, created_by_staff_id)
        VALUES (-1, pg_temp.id('tb'), now() + interval '8 days', now() + interval '8 days 1 hour', 5, 'in_person', pg_temp.id('mgr'))$q$, '23503');
@@ -347,7 +349,7 @@ BEGIN
       'akoma.membership_plan', jsonb_build_object('plan_code', 'P9_NN', 'plan_name', 'P9 NN', 'billing_unit', 'per month', 'is_active', 'true'),
       'akoma.plan_price', jsonb_build_object('plan_id', pg_temp.id('plan')::text, 'amount_ghs', '10.00', 'effective_from', (current_date + 40)::text,
                                              'recorded_by_staff_id', pg_temp.id('mgr')::text, 'recorded_at', now()::text),
-      'akoma.membership_period', jsonb_build_object('member_id', pg_temp.id('m2')::text, 'plan_id', pg_temp.id('plan')::text, 'start_date', current_date::text,
+      'akoma.membership_period', jsonb_build_object('member_id', pg_temp.id('m2')::text, 'plan_id', pg_temp.id('plan')::text, 'start_date', (current_date + 400)::text,
                                              'recorded_by_staff_id', pg_temp.id('mgr')::text, 'recorded_at', now()::text),
       'akoma.class_type', jsonb_build_object('name', 'P9 NN type'),
       'akoma.room', jsonb_build_object('name', 'P9 NN room', 'is_active', 'true'),
