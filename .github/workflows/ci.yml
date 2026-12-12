@@ -45,6 +45,13 @@ jobs:
         run: psql -X -d postgres -Atc "SELECT version()"
       - name: Pre-submission cross-check (build, seed, every suite, migrations 007 and 008 rehearsed)
         run: bash db/tests/system/run_presubmission.sh
+      - name: Show what failed
+        if: failure()
+        run: |
+          f=$(ls db/tests/results/presubmission_*.txt | tail -1)
+          lines=$(grep -E -A2 "rc=[1-9]|\| *FAIL *\||NOTICE:  FAIL|FAIL [A-Z]|ERROR:|difference\(s\)|refused as designed|FAIL \(accepted\)" "$f" | grep -vE "rc=0 .*FAIL=0 *$" | head -150)
+          echo "$lines"
+          echo "::error title=Failing checks::$(printf '%s' "$lines" | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@v4
