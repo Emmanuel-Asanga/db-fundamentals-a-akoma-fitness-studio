@@ -40,7 +40,7 @@ CREATE TABLE akoma.member (
         CHECK (status <> 'anonymised' OR (email IS NULL AND phone IS NULL))
 );
 
-COMMENT ON TABLE  akoma.member IS 'Studio customers. Never deleted: anonymised instead (AMB-26).';
+COMMENT ON TABLE  akoma.member IS 'Studio customers. Anonymised, never deleted, once they have history (AMB-26); only a member created by mistake may be deleted (AMB-47).';
 COMMENT ON COLUMN akoma.member.email  IS 'Lower-case; unique; NULL only when status = anonymised.';
 COMMENT ON COLUMN akoma.member.status IS 'active | anonymised. "Left" is derived from having no open membership period.';
 

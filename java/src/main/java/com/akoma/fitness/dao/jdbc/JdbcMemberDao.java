@@ -48,6 +48,11 @@ public final class JdbcMemberDao implements MemberDao {
             + "SET full_name = 'Anonymised member', email = NULL, phone = NULL, status = 'anonymised' "
             + "WHERE member_id = ?";
 
+    // Real DELETE. trg_member_delete_rules refuses it (AK009) unless the member has
+    // no history at all (AMB-47); the audit trigger records it.
+    private static final String DELETE =
+            "DELETE FROM akoma.member WHERE member_id = ?";
+
     private final JdbcSupport jdbc;
 
     public JdbcMemberDao(Connection connection) {
@@ -114,6 +119,13 @@ public final class JdbcMemberDao implements MemberDao {
     @Override
     public boolean anonymise(long id) {
         int changed = jdbc.update("anonymise member " + id, ANONYMISE,
+                statement -> statement.setLong(1, id));
+        return changed == 1;
+    }
+
+    @Override
+    public boolean delete(long id) {
+        int changed = jdbc.update("delete member " + id, DELETE,
                 statement -> statement.setLong(1, id));
         return changed == 1;
     }

@@ -33,8 +33,9 @@ import java.util.Optional;
  * id, uses a fake @akoma.test address and the TEST FIXTURE class type, sits a
  * year in the future, and ends anonymised / cancelled. No seeded business row
  * is changed. Rows cannot be deleted afterwards (history rule), by design -
- * except the second session (steps S9-S12), which plays a session created by
- * mistake and is genuinely deleted, with the delete audited.
+ * except the second member (steps M9-M12) and the second session (steps
+ * S9-S12), which play rows created by mistake and are genuinely deleted, with
+ * the delete audited.
  *
  * <p>Run from the java/ folder:  mvn -q compile exec:java
  */
@@ -75,9 +76,10 @@ public final class DaoDemo {
                 + ", class type id " + demo.classTypeId);
         try {
             long memberId = demo.memberWalkthrough();
+            long deletedMemberId = demo.memberDeleteWalkthrough(memberId);
             long sessionId = demo.sessionWalkthrough();
             long deletedSessionId = demo.sessionDeleteWalkthrough(sessionId);
-            demo.printAuditTrail(memberId, sessionId, deletedSessionId);
+            demo.printAuditTrail(memberId, deletedMemberId, sessionId, deletedSessionId);
             System.out.println();
             System.out.println("RESULT: DEMO COMPLETED - all checks passed");
         } catch (DataAccessException e) {
@@ -92,7 +94,7 @@ public final class DaoDemo {
     // ------------------------------------------------------------------ Member
 
     private long memberWalkthrough() {
-        section("MEMBER  (delete = anonymise)");
+        section("MEMBER  (delete of a member with history = anonymise)");
 
         Member created = tx.inTransaction(actorStaffId, c -> new JdbcMemberDao(c).create(
                 Member.newMember("DEMO Phase 8 run " + runId, "  Demo." + runId + "@AKOMA.test ", "0244000000")));
@@ -131,6 +133,37 @@ public final class DaoDemo {
             step("M8 CREATE invalid email", "refused, SQLSTATE " + e.sqlState() + " - rolled back, nothing saved");
         }
         return created.id();
+    }
+
+    /**
+     * The real DELETE: a member created by mistake (no booking, plan period,
+     * note or recorded action) is removed; the database refuses the same for
+     * the anonymised member from the walkthrough above (AK009).
+     */
+    private long memberDeleteWalkthrough(long anonymisedMemberId) {
+        section("MEMBER  (real DELETE of a member created by mistake)");
+
+        Member mistake = tx.inTransaction(actorStaffId, c -> new JdbcMemberDao(c).create(
+                Member.newMember("DEMO mistake " + runId, "demo.mistake." + runId + "@akoma.test", null)));
+        step("M9 CREATE a member by mistake", describe(mistake));
+
+        boolean deleted = tx.inTransaction(actorStaffId, c -> new JdbcMemberDao(c).delete(mistake.id()));
+        step("M10 DELETE (real SQL DELETE)", "returned " + deleted);
+        check(deleted, "delete found the row");
+
+        Optional<Member> gone = findMember(mistake.id());
+        step("M11 READ after delete", String.valueOf(gone));
+        check(gone.isEmpty(), "row is gone");
+
+        try {
+            tx.inTransaction(actorStaffId, c -> new JdbcMemberDao(c).delete(anonymisedMemberId));
+            throw new IllegalStateException("delete of an anonymised member was accepted");
+        } catch (BusinessRuleException e) {
+            step("M12 DELETE the anonymised member " + anonymisedMemberId,
+                    "refused, SQLSTATE " + e.sqlState() + " - it is history, rolled back");
+            check("AK009".equals(e.sqlState()), "history is never deleted (AK009)");
+        }
+        return mistake.id();
     }
 
     private Optional<Member> findMember(long id) {
@@ -241,18 +274,19 @@ public final class DaoDemo {
     // ------------------------------------------------------------------ audit
 
     /** The brief: "when a booking or price is changed, she wants to know who changed it and when". */
-    private void printAuditTrail(long memberId, long sessionId, long deletedSessionId) {
-        section("AUDIT TRAIL written by the database for these rows (incl. the deleted session)");
+    private void printAuditTrail(long memberId, long deletedMemberId, long sessionId, long deletedSessionId) {
+        section("AUDIT TRAIL written by the database for these rows (incl. the deleted member and session)");
         String sql = "SELECT entity_name, record_id, action, changed_by_staff_id, changed_at "
                 + "FROM akoma.audit_log "
-                + "WHERE (entity_name = 'member' AND record_id = ?) "
+                + "WHERE (entity_name = 'member' AND record_id IN (?, ?)) "
                 + "   OR (entity_name = 'class_session' AND record_id IN (?, ?)) "
                 + "ORDER BY audit_id";
         tx.inTransaction(actorStaffId, c -> {
             try (PreparedStatement statement = c.prepareStatement(sql)) {
                 statement.setLong(1, memberId);
-                statement.setLong(2, sessionId);
-                statement.setLong(3, deletedSessionId);
+                statement.setLong(2, deletedMemberId);
+                statement.setLong(3, sessionId);
+                statement.setLong(4, deletedSessionId);
                 try (ResultSet row = statement.executeQuery()) {
                     while (row.next()) {
                         System.out.printf("  %-13s %-6d %-6s by staff %d at %s%n",

@@ -8,6 +8,8 @@
 --   BR-*   booking rules: a plan is needed on the booking day (PLN-09,
 --          AK012); a member never holds two overlapping classes, also
 --          after a reschedule (AMB-46, AK013); legacy import exempt
+--   MD-*   member delete: only a member with no history may be deleted
+--          (AMB-47, AK009 otherwise); the delete is audited
 --
 -- Needs the seeded build (run_seed.sql). Probes through the application
 -- role run in a savepoint and are undone; fixture rows are named P12 ...
@@ -209,6 +211,50 @@ BEGIN
           WHERE a.status = 'booked' AND a.legacy_booking_id IS NOT NULL
             AND tstzrange(sa.starts_at, sa.ends_at, '[)') && tstzrange(sb.starts_at, sb.ends_at, '[)')),
         '0');
+END $$;
+
+
+-- ================================================================ member delete
+DO $$
+DECLARE v bigint;
+BEGIN
+    PERFORM akoma.set_actor_staff(pg_temp.id('desk'));
+    INSERT INTO akoma.member (full_name, email) VALUES ('P12 Mistake', 'p12.mistake@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('mMistake', v);
+    INSERT INTO akoma.member (full_name, email) VALUES ('P12 Noted', 'p12.noted@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('mNoted', v);
+    INSERT INTO akoma_private.member_note (member_id, category, content, written_by_staff_id) VALUES (v, 'goal', 'P12 goal', pg_temp.id('desk'));
+    INSERT INTO akoma.member (full_name, email) VALUES ('P12 Gone', 'p12.gone@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('mAnon', v);
+    UPDATE akoma.member SET status = 'anonymised', full_name = 'Anonymised member', email = NULL, phone = NULL WHERE member_id = v;
+    INSERT INTO akoma.member (full_name, email) VALUES ('P12 Kept delete', 'p12.kept@verify.test') RETURNING member_id INTO v; PERFORM pg_temp.set_id('mKept', v);
+END $$;
+
+DO $$
+DECLARE
+    app text := 'SET LOCAL ROLE akoma_app_role; SELECT akoma.set_actor_staff(' || pg_temp.id('desk') || '); ';
+    del text := 'DELETE FROM akoma.member WHERE member_id = %s';
+BEGIN
+    PERFORM pg_temp.t_ok('MD-a', 'AMB-47', 'App deletes a member created by mistake (no history)',
+        app || format(del, pg_temp.id('mMistake')));
+    PERFORM pg_temp.t_err('MD-b', 'AMB-47, BKG-08', 'App deletes Kwame Owusu (bookings and plan history)',
+        app || format(del, (SELECT member_id FROM akoma.member WHERE email = 'kwame.o@example.com')), 'AK009');
+    PERFORM pg_temp.t_err('MD-c', 'AMB-47', 'App deletes a member whose only history is a plan period',
+        app || format(del, pg_temp.id('mPlan')), 'AK009');
+    PERFORM pg_temp.t_err('MD-d', 'AMB-47, NOTE-02', 'App deletes a member whose only history is a note (the app cannot read notes; the rule can)',
+        app || format(del, pg_temp.id('mNoted')), 'AK009');
+    PERFORM pg_temp.t_err('MD-e', 'AMB-47, AMB-26', 'App deletes an anonymised member',
+        app || format(del, pg_temp.id('mAnon')), 'AK009');
+    PERFORM pg_temp.t_err('MD-f', 'AUD-08', 'Delete with no identifiable actor',
+        'SET LOCAL ROLE akoma_app_role; ' || format(del, pg_temp.id('mMistake')), 'AK008');
+END $$;
+
+-- MD-g: the delete is kept here so its audit row can be read
+DO $$
+BEGIN
+    PERFORM akoma.set_actor_staff(pg_temp.id('desk'));
+    DELETE FROM akoma.member WHERE member_id = pg_temp.id('mKept');
+    PERFORM pg_temp.t_eq('MD-g', 'AMB-47, AUD-01', 'The delete is audited: who, and the old row without personal details',
+        (SELECT action || ' by ' || changed_by_staff_id || ', name kept in log: ' || (old_values ? 'full_name')::text
+           FROM akoma.audit_log WHERE entity_name = 'member' AND record_id = pg_temp.id('mKept') AND action = 'delete'),
+        'delete by ' || pg_temp.id('desk') || ', name kept in log: false');
 END $$;
 
 \ir ../system/_report.sql
