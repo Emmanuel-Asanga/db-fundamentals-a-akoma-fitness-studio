@@ -112,6 +112,7 @@ if ((Invoke-Step 'A Build schema incl. 20_attendance.sql (00_build_all.sql)' $Ve
     Invoke-Step 'A Activity 9 defect retests still pass (09_defect_retests.sql)' $VerifyDb @('-f', 'db/tests/system/09_defect_retests.sql') | Out-Null
     Invoke-Step 'A Consistency-audit retests (11_consistency_retests.sql)' $VerifyDb @('-f', 'db/tests/system/11_consistency_retests.sql') | Out-Null
     Invoke-Step 'A Review fixes: rooms, booking rules, member delete, Q2 (12_review_fixes_tests.sql)' $VerifyDb @('-f', 'db/tests/system/12_review_fixes_tests.sql') | Out-Null
+    Invoke-Step 'A Privacy and audit fixes: erasure, audit login (15_privacy_fixes_tests.sql)' $VerifyDb @('-f', 'db/tests/system/15_privacy_fixes_tests.sql') | Out-Null
 }
 
 # ======================= B. change-script rehearsal =======================

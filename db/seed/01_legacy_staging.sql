@@ -4,8 +4,9 @@
 -- conversion that could fail or silently alter a value. Conversion happens
 -- later, in SQL, where every step is visible and checked.
 -- The CSV files themselves are only READ (\copy ... FROM), never written.
--- legacy is admin only. Its phone numbers and health notes are needed for
--- the load and the checks, then blanked by 99b_redact_legacy_personal_data.sql.
+-- legacy is admin only. Its member names, e-mails, phone numbers and health
+-- notes are needed for the load and the checks, then blanked by
+-- 99b_redact_legacy_personal_data.sql (D-04; names and e-mails: issue 9).
 -- =====================================================================
 CREATE SCHEMA legacy;
 COMMENT ON SCHEMA legacy IS 'Raw copies of the original CSV exports (evidence) and the booking import outcome log. Admin only.';

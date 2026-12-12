@@ -20,6 +20,7 @@ import com.akoma.fitness.exception.DataAccessException;
 import com.akoma.fitness.model.ClassSession;
 import com.akoma.fitness.model.DeliveryMode;
 import com.akoma.fitness.model.Member;
+import com.akoma.fitness.testsupport.ThrowawayDatabase;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -35,9 +36,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Phase 9 · Activity 8 · integration: Java application -> DAO -> JDBC -> PostgreSQL -> returned Java object.
@@ -51,6 +54,7 @@ import org.junit.jupiter.api.Test;
  * <p>Bookings have no DAO (by Phase 8 design), so they are written with plain parameterised JDBC inside the
  * same TransactionRunner, as a booking feature would.
  */
+@ExtendWith(ThrowawayDatabase.SkipOutsideThrowaway.class)   // skipped, with the reason, outside akoma_verify
 class SystemIntegrationTest {
 
     private static final EnvSettings SETTINGS = EnvSettings.load(Path.of(".env"));
@@ -62,6 +66,11 @@ class SystemIntegrationTest {
     private long actor;
     private long trainer;
     private long classType;
+
+    @BeforeAll
+    static void throwawayDatabaseOnly() throws SQLException {
+        ThrowawayDatabase.require(CONNECTIONS);   // commits rows: akoma_verify only
+    }
 
     @BeforeEach
     void ids() {

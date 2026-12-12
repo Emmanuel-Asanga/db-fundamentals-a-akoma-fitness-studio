@@ -3,7 +3,7 @@
 A small, plain-Java data-access layer over the Phase 6 PostgreSQL schema
 ([`../db/README.md`](../db/README.md)): full create / read / update / delete for **two entities**,
 `Member` and `ClassSession`, using **JDBC only** (no ORM, no framework), **parameterised SQL only**,
-safe resource handling, 94 integration tests (53 DAO and transaction tests, 41 added in Phase 9) and a runnable demo.
+safe resource handling, 100 integration tests (58 DAO and transaction tests, 42 added in Phase 9) and a runnable demo.
 CRUD per entity, and why a session has both `delete` and `cancel`: [`../README.md`](../README.md) section 8.
 
 | Deliverable | Where |
@@ -66,19 +66,22 @@ and `SELECT class_type_id, name FROM akoma.class_type;`.
 ## 3. Run
 
 ```powershell
-mvn -q compile exec:java -Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck   # 1. can Java connect?
-mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"   # 2. the 53 DAO and transaction tests
+mvn -q compile exec:java "-Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck"   # 1. can Java connect?
+mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"   # 2. the 58 DAO and transaction tests
 mvn -q compile exec:java                                                           # 3. the CRUD demo
 ```
 
 1. **ConnectionCheck** (read-only) prints the driver version, the login, `In akoma_app_role: true`,
    `Can DELETE booking: false` and ends with `RESULT: CONNECTION OK`.
-2. **Tests.** The 53 DAO and transaction tests run against the database in `.env`. Each runs in its own transaction that is **always rolled
+2. **Tests.** The 58 DAO and transaction tests run against the database in `.env`. Each runs in its own transaction that is **always rolled
    back**, so they leave no rows behind (identity numbers are still consumed).
-   The 41 Phase 9 tests in `verification/` **commit rows on purpose**, and history can never be deleted. So run all 94 only
-   through `..\db\tests\system\run_activity6.ps1`, which points them at a throw-away `akoma_verify` and drops it afterwards.
-   Plain `mvn test` leaves `verification/` out on purpose (see `pom.xml`), so it is safe on `akoma`; the
-   `-Pverification` profile includes them and must only ever point at `akoma_verify`.
+   The 42 Phase 9 tests in `verification/` **commit rows on purpose**, and history can never be deleted, so they may only touch a
+   throw-away `akoma_verify`. Plain `mvn test` includes all 100 (since 2026-12-12), and each `verification/` class first checks the
+   database name (`testsupport/ThrowawayDatabase`): against `akoma_verify` all 100 run; against any other database, such as
+   `akoma`, the 42 are reported **SKIPPED** with the reason and nothing is written, so plain `mvn test` is safe on `akoma`
+   (`Tests run: 100, Skipped: 42`). The `-Pverification` profile, used by `..\db\tests\system\run_activity6.ps1` and CI, is
+   strict: a wrong database **fails** the run instead of skipping. `run_activity6.ps1` creates `akoma_verify`, points the tests at
+   it and drops it afterwards.
 3. **DaoDemo** runs full CRUD for one member and two sessions (one cancelled, one created by mistake and really deleted), each step a **committed** transaction, then prints
    the audit trail. It ends with `RESULT: DEMO COMPLETED - all checks passed`; any failed check exits with code 1.
 
@@ -105,9 +108,9 @@ src/main/java/com/akoma/fitness/
 │   └── jdbc/   JdbcMemberDao, JdbcClassSessionDao, JdbcSupport (statements/results), SqlErrorTranslator
 ├── exception/  DataAccessException ← ConstraintViolationException (23xxx), BusinessRuleException (AKxxx)
 └── demo/       DaoDemo (main), ConnectionCheck (main)
-src/test/java/  JdbcMemberDaoIntegrationTest (19), JdbcClassSessionDaoIntegrationTest (27),
+src/test/java/  JdbcMemberDaoIntegrationTest (24), JdbcClassSessionDaoIntegrationTest (27),
                 TransactionRunnerIntegrationTest (7), DatabaseTestSupport (rollback-only base);
-                verification/ (Phase 9): JdbcVerificationTest (24), ResourceManagementTest (11), SystemIntegrationTest (6)
+                verification/ (Phase 9): JdbcVerificationTest (24), ResourceManagementTest (12), SystemIntegrationTest (6)
 ```
 
 Dependencies point one way: `demo → db, dao (interfaces) → model`; `dao.jdbc` implements `dao`.
@@ -128,7 +131,7 @@ try-with-resources, and the layer's limitations.
 
 | File | Shows |
 |---|---|
-| [`evidence/test_run.txt`](evidence/test_run.txt) | **94 tests, 0 failures, 0 errors** (19 member, 27 session, 7 transaction runner, 41 Phase 9), with the per-test table |
+| [`evidence/test_run.txt`](evidence/test_run.txt) | **94 tests, 0 failures, 0 errors** (19 member, 27 session, 7 transaction runner, 41 Phase 9), with the per-test table. Saved before M18–M22 and R-D04 were added (now 100) |
 | [`evidence/demo_run.txt`](evidence/demo_run.txt) | demo run `20261212-071326`: member, session (cancel) and a session created by mistake (real DELETE, S9–S12), all checks OK, audit trail incl. the delete |
 | [`evidence/db_state.txt`](evidence/db_state.txt) | 2026-12-11 snapshot of `akoma`, read-only as `akoma_java`: 13 members / 22 sessions / 93 bookings; **0** leftover test rows; 21 seeded sessions unchanged; no DELETE privilege at that time (D-01 later granted DELETE on `class_session` only) |
 
