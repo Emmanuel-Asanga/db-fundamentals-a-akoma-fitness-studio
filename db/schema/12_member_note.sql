@@ -19,7 +19,8 @@ CREATE TABLE akoma_private.member_note (
 
     CONSTRAINT pk_member_note PRIMARY KEY (note_id),
 
-    -- Category decides who may read a note (health is most restricted, AMB-37).
+    -- Category is meant to decide who may read a note (health most restricted, AMB-37).
+    -- Not enforced yet: one notes role sees every category (AMB-25 open, DESIGN_RATIONALE 9.4).
     CONSTRAINT ck_member_note_category CHECK (category IN ('health', 'preference', 'goal')),
     CONSTRAINT ck_member_note_content_not_blank CHECK (btrim(content) <> ''),
     CONSTRAINT ck_member_note_not_self_superseding CHECK (supersedes_note_id <> note_id),

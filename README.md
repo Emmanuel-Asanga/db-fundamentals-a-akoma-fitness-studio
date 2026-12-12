@@ -61,7 +61,8 @@ Every feature below is implemented and tested. Evidence: [`VERIFICATION_REPORT.m
 | Test runners | Windows PowerShell scripts that drive `psql` and Maven | `db/tests/**/*.ps1` |
 
 Built and tested on PostgreSQL 18.7. The schema, the seed and the SQL suites have also been run on PostgreSQL 16.15. The
-RESTRICT tests accept either error code (23001 on 18, 23503 on 16 and 17). PostgreSQL 16 or later is recommended.
+RESTRICT tests accept either error code (23001 on 18, 23503 on 16). **Use PostgreSQL 16 or later.** The schema itself needs 15+
+(`security_invoker` views); PostgreSQL 17, the starter's Docker image, has not been run.
 
 ## 4. Project structure
 
@@ -76,7 +77,8 @@ RESTRICT tests accept either error code (23001 on 18, 23503 on 16 and 17). Postg
 │   ├── SQL_QUERIES.md                how each of the five business queries is answered
 │   ├── TESTING.md                    testing summary: scope, status, defects, how to re-run
 │   ├── IMPROVEMENT.md                the improvement beyond the brief (attendance tracking)
-│   └── ASSUMPTIONS_AND_DECISIONS.md  ambiguity and assumptions index, open questions, model changes
+│   ├── ASSUMPTIONS_AND_DECISIONS.md  ambiguity and assumptions index, open questions, model changes
+│   └── history/                      superseded working documents (the first pre-submission audit)
 ├── erd/                              conceptual and logical ERDs (draw.io source, SVG, PNG)
 ├── data/                             the original CSV exports, unchanged (the seed reads them)
 ├── db/
@@ -97,7 +99,7 @@ RESTRICT tests accept either error code (23001 on 18, 23503 on 16 and 17). Postg
                                       BUSINESS_QUERIES.md, VERIFICATION_REPORT.md
 ```
 
-**The schema in one paragraph.** `akoma` holds 13 tables:
+**The schema in one paragraph.** `akoma` holds 12 tables (13 with `akoma_private.member_note`):
 
 - **People:** `staff` and `trainer` (a trainer is a kind of staff member), and `member`.
 - **Plans:** `membership_plan`, `plan_price` and `membership_period`.
@@ -110,8 +112,8 @@ only the access it needs.
 
 ## 5. Prerequisites
 
-- **PostgreSQL 18** with `psql` on your PATH. On Windows, `psql` is in `C:\Program Files\PostgreSQL\18\bin`. Setup needs a superuser
-  such as `postgres`.
+- **PostgreSQL 16 or later** (tested on 18.7 and 16.15) with `psql` on your PATH. On Windows, `psql` is in
+  `C:\Program Files\PostgreSQL\<version>\bin`. Setup needs a superuser such as `postgres`.
 - **Java 21 or later** and **Maven**, for the Java layer.
 - **Windows PowerShell**, only for the automated test runners. The `psql` and `mvn` commands below also work in any shell.
 - **Run every command from the repository root**, except Maven commands, which run from `java/`. The seed reads `data/*.csv` by
@@ -136,7 +138,7 @@ psql -U postgres -c "CREATE DATABASE akoma;"
 psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/schema/00_build_all.sql
 ```
 
-**3. Load the seed data.** First do a dry run, which loads everything, runs checks C1–C11 and then rolls it all back. Commit only when
+**3. Load the seed data.** First do a dry run, which loads everything, runs checks C1–C12 and then rolls it all back. Commit only when
 every check shows PASS.
 
 ```powershell
@@ -207,7 +209,8 @@ psql -U postgres -d akoma -f sql/business_queries.sql
 | Q4 | Kwame Owusu's booking history, for a disputed charge | Includes cancelled bookings, and the plan he was on when each booking was made |
 | Q5 | Which plan was Yaa Boateng on, on 2025-02-01? | Returns one row; the plan is empty if no period covers that date |
 
-Saved output: `sql/results/business_queries_akoma_2026-12-11.txt`. How each query works: [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md).
+Saved output: `sql/results/business_queries_akoma_2026-12-11.txt` (saved before the D-05 change to Q3's text; Q3's answer is unchanged,
+re-checked on a fresh build on 2026-12-12). How each query works: [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md).
 Phase 7 report with expected answers: [`BUSINESS_QUERIES.md`](BUSINESS_QUERIES.md).
 
 **Edge-case tests.** These need a superuser. Each scenario runs inside a transaction that is rolled back, so nothing is kept.
@@ -252,6 +255,8 @@ A member who asks to be forgotten is anonymised, not deleted, because their book
 
 Each demo run permanently leaves one anonymised member and one cancelled session on the TEST FIXTURE class type, a year ahead, plus their
 audit rows. The second session it creates is genuinely deleted; only its audit rows remain. No seeded business row is changed.
+A long-used `akoma` can also hold rows added after the seed by earlier development runs. The read-only check A1 lists them; at the last
+run (`verification_2026-12-12_0710.txt`) these were 32 members, 14 sessions and 10 bookings. A fresh build has none of them.
 Design: [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md).
 
 ## 9. Testing
@@ -270,7 +275,10 @@ The runners only ever create and drop `akoma_verify`. They never change `akoma`.
 **Where the evidence is.** Summary: [`docs/TESTING.md`](docs/TESTING.md). Full record: [`VERIFICATION_REPORT.md`](VERIFICATION_REPORT.md), which covers 52 requirements, each with a status
 (PASS / FAIL / BLOCKED / NOT TESTED / NEEDS REVIEW) and the log that proves it. All 52 now PASS: VR-52 (merge into `main`) was
 completed with pull requests #1–#5. The report also covers the five defects found in Phase 9 and how each was fixed and retested. The
-pre-submission fixes (D-01 to D-14) are listed in [`docs/TESTING.md`](docs/TESTING.md) §9.
+pre-submission fixes (D-01 to D-14) are listed in [`docs/TESTING.md`](docs/TESTING.md) §9, and the consistency-audit fixes (C-01 to C-19) in §10.
+
+**On Linux, macOS or Git Bash** (no PowerShell): `PGUSER=postgres bash db/tests/system/run_presubmission.sh` builds, seeds and runs every
+SQL suite, including `11_consistency_retests.sql`, and rehearses the change scripts. It does not run the Java tests.
 
 **Read-only checks on the real `akoma`.** Check A1 in `run_verification.ps1` used to compare total row counts with the Phase 6 seed,
 so it failed once the Java demo had added rows (OBS-20, a tooling problem). It now counts only the rows the seed loaded, and reports
@@ -290,9 +298,10 @@ don't come and count the places lost to no-shows in full classes. Run them with 
 "attended" status would free the place and let a full class be overbooked. A missing check-in only counts once the register is closed, so
 the 93 migrated bookings, which have no attendance data, are *not recorded* rather than no-shows. No-show is calculated, never stored.
 
-**Status.** Implemented and live in `akoma`. 49 / 49 attendance tests pass, on a fresh build and on a database migrated with
-`db/dev_changes/004` (rehearsal log `db/tests/results/system_attendance_2026-12-12_0002.txt`, 0 fingerprint differences). The later
-log `..._0021.txt` shows 3 "not passed" steps. None of them is a product defect: see [`docs/TESTING.md`](docs/TESTING.md) §8.
+**Status.** Implemented and live in `akoma`. 49 / 49 attendance tests pass on a fresh build and on a database migrated with
+`db/dev_changes/004` (rehearsal log `system_attendance_2026-12-12_0002.txt`, 0 fingerprint differences). Latest full regression on
+PostgreSQL 18: `system_attendance_2026-12-12_0710.txt`, 23 steps, 0 not passed; on PostgreSQL 16: `presubmission_*` logs (§9). The
+older log `..._0021.txt` (3 "not passed", none a product defect) is explained in [`docs/TESTING.md`](docs/TESTING.md) §8.
 
 **Full justification:** [`docs/IMPROVEMENT.md`](docs/IMPROVEMENT.md). It covers the problem, why this was chosen over other candidates,
 the rules, the files changed, the tests, the business value and the trade-offs.
@@ -311,6 +320,10 @@ the rules, the files changed, the tests, the business value and the trade-offs.
   `akoma.set_actor_staff(id)`. The application cannot create or promote staff (D-03), but it can name any active staff member. Tying
   the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. See
   `docs/DESIGN_RATIONALE.md`, "Trust boundary".
+- **Erasure is not complete.** `anonymise()` removes a member's name, e-mail and phone from `akoma.member` and the audit log never
+  held them. But the member's notes stay until a notes-role user deletes them, and the admin-only raw CSV copy
+  (`legacy.class_bookings`) keeps every original member's name and e-mail, because the independent query tests read it. See
+  `docs/DESIGN_RATIONALE.md` §9.4.
 - **Charges and payments are out of scope** (AMB-16). A disputed charge is investigated from the booking history and the plan and price
   on that date.
 - **The Java layer covers two entities only**, as the brief requires: `Member` and `ClassSession`. Bookings, plans and attendance are

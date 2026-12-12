@@ -5,7 +5,7 @@
 #   3. points the Java code at akoma_verify through ENVIRONMENT VARIABLES ONLY
 #      (they win over java/.env, which is read but never changed): AKOMA_DB_URL
 #      is derived from your own .env URL; demo ids are looked up in akoma_verify
-#   4. mvn test: the 48 Phase 8 tests + the Phase 9 tests
+#   4. mvn test: the 53 Phase 8 tests + the 41 Phase 9 tests (94)
 #      (src/test/java/com/akoma/fitness/verification/JdbcVerificationTest.java)
 #      per-test results are read from target/surefire-reports
 #   5. ConnectionCheck and DaoDemo, both against akoma_verify (the demo commits
@@ -75,7 +75,7 @@ Invoke-Step 'Drop old verification DB (if any)' 'postgres' @('-c', "DROP DATABAS
 Invoke-Step 'Create verification DB'            'postgres' @('-c', "CREATE DATABASE $VerifyDb") | Out-Null
 
 $ready = (Invoke-Step 'Build schema (00_build_all.sql)' $VerifyDb @('-f', 'db/schema/00_build_all.sql')) -and
-         (Invoke-Step 'Seed + checks C1-C11 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))
+         (Invoke-Step 'Seed + checks C1-C12 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))
 
 function Invoke-Native([string]$Name, [string]$Exe, [string[]]$NativeArgs, [string]$ExpectText) {
     Write-Log @('', "================ $Name ================")
@@ -129,7 +129,7 @@ if ($ready) {
             try {
                 # ---------- 4. all tests ----------
                 if (Test-Path 'target\surefire-reports') { Remove-Item 'target\surefire-reports' -Recurse -Force }
-                Invoke-Native 'mvn test (48 Phase 8 tests + Phase 9 tests)' $mvn @('-B', 'test') $null | Out-Null
+                Invoke-Native 'mvn test (53 Phase 8 + 41 Phase 9 tests)' $mvn @('-B', 'test') $null | Out-Null
                 $rows = @()
                 foreach ($f in Get-ChildItem 'target\surefire-reports\TEST-*.xml' -ErrorAction SilentlyContinue) {
                     [xml]$x = Get-Content $f.FullName -Raw
@@ -161,5 +161,5 @@ Write-Log @('', '================ SUMMARY ================')
 Write-Log ($Results | Format-Table -AutoSize | Out-String -Width 200).Split("`n")
 $failed = @($Results | Where-Object { $_.Result -ne 'PASS' }).Count
 Write-Log @("Steps: $($Results.Count)   Not passed: $failed",
-            'The mvn test step FAILS if any single test fails - read the per-test table: 3 failures are predicted (J-S03, J-A01, J-A03).',
+            'The mvn test step FAILS if any single test fails - read the per-test table. Expected: 94 / 94 PASS.',
             "Finished: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')", "Log: $Log")

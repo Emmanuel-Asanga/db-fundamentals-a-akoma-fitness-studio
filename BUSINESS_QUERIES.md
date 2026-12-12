@@ -59,7 +59,7 @@ Business rules applied (all from earlier phases; none invented in Phase 7):
 | Rule | Source | Used in |
 |---|---|---|
 | Only `booked` places count; cancelled bookings do not | CAP-02 (same rule as the capacity trigger) | Q1, Q2, Q3 |
-| Studio-cancelled sessions are listed, labelled by `session_status` | RPT-01, AMB-28 | Q1 (and Q2 counts their bookings) |
+| Studio-cancelled sessions are listed, labelled by `session_status` | RPT-01, AMB-28 | Q1 (and Q2 counts their bookings; Q3 ignores them, D-05) |
 | "February" = `[2025-02-01 00:00, 2025-03-01 00:00)` in Africa/Accra | AMB-08 | Q1, Q2 |
 | "Last 30 days" = classes starting in `[2025-01-29 00:00, 2025-03-01 00:00)` Accra, by class date. A member who, by the reference date, has already booked a **later** class has not stopped coming and is not listed; "never booked" means no booking made by the reference date (Phase 9, DEF-03 – my decision). Only classes that went ahead count: a booking on a studio-cancelled session is not "coming" (D-05) | AMB-06 | Q3 |
 | Anonymised members excluded from retention lists | AMB-26 | Q3 |
@@ -99,7 +99,8 @@ psql -U postgres -d akoma -v q5_member_email=kwame.o@example.com -v q5_on_date=2
 
 ## 5. Execution results on `akoma`
 
-Full output: [`sql/results/business_queries_akoma_2026-12-11.txt`](sql/results/business_queries_akoma_2026-12-11.txt). All results equal
+Full output: [`sql/results/business_queries_akoma_2026-12-11.txt`](sql/results/business_queries_akoma_2026-12-11.txt) (saved before
+the D-05 change to Q3's text; Q3's answer, 3 rows, is unchanged). All results equal
 the hand-checked answers in MODEL.md §14. Surrogate ids differ from the replica (identity values are used up by rolled-back dry runs),
 so no query or test relies on them.
 

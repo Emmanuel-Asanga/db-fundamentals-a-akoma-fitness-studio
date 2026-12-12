@@ -59,8 +59,10 @@ public interface ClassSessionDao {
      * @return true if updated, false if no session has that id
      * @throws IllegalArgumentException if {@code session.id()} is null
      * @throws com.akoma.fitness.exception.BusinessRuleException
-     *         the session is cancelled (AK003), or capacity would fall below
-     *         the active bookings (AK004)
+     *         the session is cancelled or has already started - a class that
+     *         has started is history (AK003), the new start is in the past
+     *         (AK003), capacity would fall below the active bookings (AK004),
+     *         or the new trainer is not active (AK010)
      * @throws com.akoma.fitness.exception.ConstraintViolationException
      *         overlap (23P01), unknown trainer (23503), invalid values (23514)
      */
@@ -68,7 +70,8 @@ public interface ClassSessionDao {
 
     /**
      * The everyday "delete" of a session that is history: marks it cancelled, records who
-     * cancelled it, and lets the database set the time. Final.
+     * cancelled it, and lets the database set the time (a trigger stamps now(), whatever
+     * the client sends). Final.
      *
      * @param sessionId          the session to cancel
      * @param cancelledByStaffId the staff member cancelling it (FK to staff)

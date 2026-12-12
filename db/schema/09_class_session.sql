@@ -1,7 +1,9 @@
 -- =====================================================================
 -- 09_class_session.sql
 -- One scheduled occurrence of a class, in person or virtual (FR-08, FR-09).
--- Exists with or without bookings (BQ1). Cancelled, never deleted (SCH-05).
+-- Exists with or without bookings (BQ1). Once it is history (booked, started
+-- or cancelled) it is cancelled, never deleted (SCH-05); only a session created
+-- by mistake (scheduled, not started, never booked) may be deleted (D-01, 16_*).
 -- Referenced by: booking.
 -- Planned for Activity 4: capacity may not be lowered below active
 -- bookings (CAP-06) - needs a lock + count, not a CHECK.
@@ -61,7 +63,7 @@ CREATE TABLE akoma.class_session (
         REFERENCES akoma.staff (staff_id) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
-COMMENT ON TABLE  akoma.class_session IS 'Scheduled class occurrences (in person or virtual). Cancelled, never deleted.';
+COMMENT ON TABLE  akoma.class_session IS 'Scheduled class occurrences (in person or virtual). History is cancelled, never deleted; only a never-booked future session created by mistake may be deleted (D-01).';
 COMMENT ON COLUMN akoma.class_session.capacity IS 'Places for THIS session (may differ from class_type.default_capacity).';
 COMMENT ON COLUMN akoma.class_session.join_details IS 'Link/platform/access code. Required when virtual, must be NULL when in person.';
 

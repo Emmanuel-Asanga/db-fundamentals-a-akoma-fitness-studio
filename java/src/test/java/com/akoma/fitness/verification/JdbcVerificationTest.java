@@ -51,7 +51,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Phase 9 · Activity 6 · additional verification of the JDBC layer.
  *
- * <p>Complements the 48 Phase 8 tests; it does not replace or change them. Run against the THROW-AWAY
+ * <p>Complements the Phase 8 tests (53 since D-01); it does not replace or change them. Run against the THROW-AWAY
  * database akoma_verify (the runner points AKOMA_DB_URL there; environment variables win over .env).
  *
  * <p>Two kinds of transaction are used on purpose:
@@ -257,7 +257,7 @@ class JdbcVerificationTest {
                 () -> new JdbcMemberDao(rollbackConnection).update(Member.newMember("P9J New", email("u03"), null)));
     }
 
-    // ------------------------------------------------------------------ DELETE (= anonymise / cancel, by design)
+    // ------------------------------------------------------------------ DELETE of history (= anonymise / cancel; the real session DELETE is S23-S27)
 
     @Test
     @DisplayName("J-D01 'delete' member = anonymise: personal data gone, row and booking history kept")

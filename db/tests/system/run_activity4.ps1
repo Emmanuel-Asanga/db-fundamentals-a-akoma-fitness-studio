@@ -68,7 +68,7 @@ Invoke-Step 'Drop old verification DB (if any)' 'postgres' @('-c', "DROP DATABAS
 Invoke-Step 'Create verification DB'            'postgres' @('-c', "CREATE DATABASE $VerifyDb") | Out-Null
 
 $ready = (Invoke-Step 'Build schema (00_build_all.sql)' $VerifyDb @('-f', 'db/schema/00_build_all.sql')) -and
-         (Invoke-Step 'Seed + checks C1-C11 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))
+         (Invoke-Step 'Seed + checks C1-C12 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))
 
 if ($ready) {
     Invoke-Step 'HIS-01..HIS-10 history and audit (04_history_audit.sql)' $VerifyDb @('-f', 'db/tests/system/04_history_audit.sql') | Out-Null

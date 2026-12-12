@@ -19,7 +19,8 @@ Phase 9 · started 2026-12-11 · Branch inspected: `java/data-access` @ `315818a
 
 > **Current status (pre-submission, 2026-12-12):** 52 requirements · **52 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 0 NEEDS REVIEW**
 > (VR-52 closed: all work merged into `main` through PRs #1–#5). The pre-submission audit fixes D-01 to D-14 are summarised in
-> `docs/TESTING.md` §9. The "awaiting your review" labels above record the state when each activity finished. Summary:
+> `docs/TESTING.md` §9, and the consistency-audit fixes C-01 to C-19 (with the new suite `11_consistency_retests.sql`) in §10.
+> VR-52 stays PASS only once that last fix branch is merged into `main` (C-01). The "awaiting your review" labels above record the state when each activity finished. Summary:
 > [`docs/TESTING.md`](docs/TESTING.md).
 
 ### Status rule used in this report

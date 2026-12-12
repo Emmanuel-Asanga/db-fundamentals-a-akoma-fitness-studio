@@ -12,7 +12,10 @@
 --                      ONE exception: a session created by mistake - still
 --                      scheduled, not started, never booked - may be deleted
 --                      (D-01); the delete is audited with the old row
---   class_session      a cancelled session is final
+--   class_session      a cancelled session is final; once a class has started,
+--                      its type, trainer, times, capacity and delivery are
+--                      history and cannot change (C-02); cancelled_at is
+--                      stamped by the database (C-05); legacy import exempt
 --   member             an anonymised member is final
 --   member_note        append-only (corrections are new notes); deletion stays
 --                      possible for retention, controlled by privileges (script 18)
@@ -159,11 +162,22 @@ CREATE TRIGGER trg_class_session_delete_rules
 COMMENT ON FUNCTION akoma.trg_class_session_delete_rules() IS
     'D-01: only a scheduled, not yet started, never booked session may be deleted (AK009 otherwise). Audited.';
 
--- ---------------- class_session: cancelled is final ----------------
+-- ---------------- class_session: cancelled is final; a started class is history ----------------
+-- C-02 (consistency audit): once a class has started, what it WAS - its
+-- class type, trainer, times, capacity and delivery - is history that BQ1
+-- and BQ2 report on (MODEL.md sec. 6.2: "past sessions must keep their type
+-- and trainer"). Those columns can then no longer change, and a future
+-- session cannot be moved into the past. Cancelling a started class is still
+-- allowed (status only). Legacy import (administrator as the system
+-- identity) exempt, as everywhere else.
+-- C-05: like booking.cancelled_at, the DATABASE records when a session was
+-- cancelled; only the legacy import keeps the historical time it supplies.
 CREATE FUNCTION akoma.trg_class_session_rules()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    v_legacy boolean := coalesce(akoma.is_legacy_import_staff(akoma.current_actor_staff_id()), false);
 BEGIN
     IF OLD.status = 'cancelled' THEN
         RAISE EXCEPTION 'Session % is cancelled and cannot be changed; schedule a new session instead', OLD.session_id
@@ -173,6 +187,25 @@ BEGIN
     OR NEW.created_at          IS DISTINCT FROM OLD.created_at THEN
         RAISE EXCEPTION 'Session %: who created it, and when, cannot change', OLD.session_id
             USING ERRCODE = 'AK003';
+    END IF;
+    IF NOT v_legacy
+       AND (NEW.class_type_id, NEW.trainer_id, NEW.starts_at, NEW.ends_at, NEW.capacity, NEW.delivery_mode, NEW.join_details)
+           IS DISTINCT FROM
+           (OLD.class_type_id, OLD.trainer_id, OLD.starts_at, OLD.ends_at, OLD.capacity, OLD.delivery_mode, OLD.join_details) THEN
+        IF OLD.starts_at <= now() THEN
+            RAISE EXCEPTION 'Session % started at % and is history: its class, trainer, times, capacity and delivery cannot change', OLD.session_id, OLD.starts_at
+                USING ERRCODE = 'AK003',
+                      HINT    = 'Only cancelling is still possible for a class that has started.';
+        END IF;
+        IF NEW.starts_at IS DISTINCT FROM OLD.starts_at AND NEW.starts_at <= now() THEN
+            RAISE EXCEPTION 'Session % cannot be moved to %: a session can only be rescheduled into the future', OLD.session_id, NEW.starts_at
+                USING ERRCODE = 'AK003';
+        END IF;
+    END IF;
+    IF OLD.status = 'scheduled' AND NEW.status = 'cancelled'
+       AND NOT (NEW.cancelled_by_staff_id IS NOT NULL
+                AND akoma.is_legacy_import_staff(NEW.cancelled_by_staff_id)) THEN
+        NEW.cancelled_at := now();
     END IF;
     RETURN NEW;
 END;

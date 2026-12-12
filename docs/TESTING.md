@@ -66,7 +66,7 @@ evidence for each row, is `VERIFICATION_REPORT.md` §3.
 | **Virtual classes and notes** | VR-31 virtual sessions without a rebuild · VR-32 notes isolated and append-only, no content in audit · VR-33 notes recommendation | DB-13, I-03, N-01…10, I-04, document review | **3 / 3 PASS** |
 | **Business queries** | VR-34 Q1 · VR-35 Q2 · VR-36 Q3 · VR-37 Q4 · VR-38 Q5 · VR-39 one-line notes | BQ-01…08, CSV oracle, time-zone runs | **6 / 6 PASS** |
 | **Java JDBC layer** | VR-40 Member CRUD · VR-41 ClassSession CRUD · VR-42 parameterised SQL only · VR-43 mapping · VR-44 error translation · VR-45 no credentials exposed · VR-46 setup from a clean clone · VR-47 resources closed · VR-48 runnable demo · VR-49 database rules protect the app | Phase 8 M/S/T tests, J-*, RES-*, I-01…06 | **10 / 10 PASS** |
-| **Deliverables** | VR-50 improvement beyond the brief · VR-51 design rationale · VR-52 one repository link | DEL-01…03 | **2 PASS, 1 NEEDS REVIEW** |
+| **Deliverables** | VR-50 improvement beyond the brief · VR-51 design rationale · VR-52 one repository link | DEL-01…03 | **3 / 3 PASS** (VR-52 holds once the last fix branch is merged, §10 C-01) |
 
 **A note on older evidence rows.** Some rows quote counts from before attendance was added: "11 tables" (VR-02), "21 FKs" (VR-04) and
 "20 RESTRICT + 1 NO ACTION" (VR-05). When attendance added 2 tables and 5 foreign keys, those test expectations were updated to
@@ -76,7 +76,7 @@ evidence for each row, is `VERIFICATION_REPORT.md` §3.
 
 ### 5.1 Database integrity (`VERIFICATION_REPORT.md` §4)
 
-- **Build and seed from scratch.** Passed. The seed checks C1–C11 all pass. CSV booking 94 is refused with **AK001** (over capacity)
+- **Build and seed from scratch.** Passed. The seed checks C1–C11 all pass (C12, added before submission, too). CSV booking 94 is refused with **AK001** (over capacity)
   and booking 95 with **23505** (duplicate). Both are kept in the `legacy` schema.
 - **Phase 9 constraint suite:** 166 PASS, 1 FAIL (DEF-01), 1 REVIEW (DB-10d), 2 INFO. After the fixes and the owner decisions:
   **168 PASS, 0 REVIEW**. The Phase 6 suites (45 checks) were re-run and passed.
@@ -119,12 +119,13 @@ How each query works: [`SQL_QUERIES.md`](SQL_QUERIES.md).
 ### 5.5 Java CRUD (§8)
 
 - **First run:** 72 tests, 69 PASS, 3 FAIL. The 3 failures were predicted: DEF-01, DEF-02 and DEF-04 reproduced through the Java API.
-- **After the fixes:** **89 / 89 PASS** (48 Phase 8 + 41 Phase 9).
+- **After the fixes:** **89 / 89 PASS** (48 Phase 8 + 41 Phase 9). After the pre-submission changes (§9) the suite has **94 tests
+  (53 + 41): 94 / 94 PASS** (`system_activity6_2026-12-12_0712.txt`).
 - **What was checked:**
   - changes were committed and read back on a **second connection**;
   - a failed create leaves nothing behind;
   - every field maps correctly, including NULL foreign keys as `null`, and instants are exact across JVM time zones;
-  - "delete" keeps history, and a real `DELETE` is refused with `42501`;
+  - "delete" of history keeps it, and a real `DELETE FROM member` is refused with `42501` (J-D02);
   - the SQL scan finds no unsafe SQL, with its negative control;
   - no password appears in any message.
 - `DaoDemo` and `ConnectionCheck` PASS.
@@ -162,7 +163,7 @@ How each query works: [`SQL_QUERIES.md`](SQL_QUERIES.md).
   check ran on the scratch database only.
 - **Change script `004` rehearsed:** 384 / 384 fingerprint lines, 0 differences. A second run is refused.
 - **Applied to the real `akoma`**, which then matched a fresh build exactly.
-- **Full regression:** every other suite still passes, including Java 89 / 89.
+- **Full regression:** every other suite still passes, including Java 89 / 89 at the time (94 / 94 after §9).
 
 ## 6. Defects found, corrections and retests
 
@@ -170,7 +171,7 @@ How each query works: [`SQL_QUERIES.md`](SQL_QUERIES.md).
 |---|---|---|---|---|
 | **DEF-05** | Medium–High | A booking could be cancelled **after its class had started**, by sending a back-dated `cancelled_at` | The database stamps `cancelled_at = now()`. Inserting an already-cancelled booking is refused (`13_booking_rules.sql`) | R16-a…f PASS. E-07 and E-08 PASS |
 | **DEF-02** | Medium | The application could credit a booking or other change to the system identity "Legacy import", or to a former employee | New trigger `trg_actor_accountable` on every actor column: system identity only for administrators, never inactive staff (AK008) (`17_audit.sql`) | HIS-10m, HIS-10p, R02-a…l (12/12), J-A01 PASS |
-| **DEF-01** | Medium | An inactive trainer could be scheduled to lead a session | `trg_class_session_trainer_available` (AK010), plus a guard: a trainer with future sessions cannot be deactivated (`16_history_rules.sql`) | DB-11b, R01-a…n (14/14), J-A03 PASS |
+| **DEF-01** | Medium | An inactive trainer could be scheduled to lead a session | `trg_class_session_trainer_available` (AK010), plus a guard: a trainer with future sessions cannot be deactivated (`16_history_rules.sql`) | DB-11b, R01-a…n (14/14) PASS. (J-A03 was re-purposed for D-03 in §9; DEF-01 stays covered by R01) |
 | **DEF-03** | Low–Medium | Q3 listed a member who had already booked a later class as "only cancelled bookings" | No upper bound on the class date. "Never booked" is now as of the reference date (owner decision) | BQ-03i/j/k/l PASS |
 | **DEF-04** | Medium for the submission, none for the studio | `java/.env.example` was missing the three database settings, so a fresh clone could not run | Settings added with a placeholder password | J-S03 PASS |
 
@@ -235,7 +236,10 @@ From the repository root, typing the `postgres` password when asked. Each runner
 | `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The 53 Phase 8 Java tests against the database in `java/.env`. They roll back, so they are safe on `akoma`. **Run all 94 only through `run_activity6.ps1`**: the Phase 9 tests commit rows, and must only touch the throw-away `akoma_verify` |
 | `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f sql/tests/business_queries_edge_cases.sql` | Phase 7 query edge cases, rolled back |
 
-**What to expect from the latest full regression** (`system_attendance_2026-12-12_0021.txt`): 24 PASS and 3 FAIL, none in the product.
+**Latest full regression on PostgreSQL 18:** `system_attendance_2026-12-12_0710.txt`, 23 steps, 0 not passed (§9). After §10, expect
+one more step (`11_consistency_retests.sql`) and, until `db/dev_changes/007` is applied to `akoma`, E-D01 differences in Activity 8.
+
+**History – the earlier log** `system_attendance_2026-12-12_0021.txt`: 24 PASS and 3 FAIL, none in the product.
 - 2 are TD-03, now reported as SKIPPED.
 - 1 is the Phase 6 suite failing because of OBS-20 (now fixed, see §7).
 
@@ -274,5 +278,33 @@ there, because no Maven repository was reachable.
   14 sessions, 10 bookings added since by staff).
 - Java `system_activity6_2026-12-12_0712.txt`: **94 tests, 0 failures, 0 errors**, including S23-S27 (`delete`) and the new J-A03.
 - Activity 8 (`system_activity8_2026-12-12_0714.txt`): the real `akoma` equals a fresh build.
-- DAO demo (run `20261212-070829`): all checks passed, including S9-S12 - session 2273 deleted and audited, the delete of the
-  cancelled session 2272 refused with AK009.
+- DAO demo (run `20261212-070829` on `akoma`): all checks passed, including S9-S12 - session 2273 deleted and audited, the delete of
+  the cancelled session 2272 refused with AK009. *That run and the 07:08 DAO-test run on `akoma` were read from the console and not
+  saved.* The saved evidence of the same steps is the `akoma_verify` run in `system_activity6_2026-12-12_0712.txt`, extracted to
+  `java/evidence/test_run.txt` and `demo_run.txt`.
+
+## 10. Consistency-audit fixes (C-01 to C-19)
+
+A cross-project consistency audit (2026-12-12) compared the brief, the model, the DDL, the seed, the queries, the Java layer, the tests
+and the documents with one another. It found 19 inconsistencies. What changed, and how each was checked:
+
+| ID | Inconsistency | Change | Checked by |
+|---|---|---|---|
+| C-01 | `main` (the repository link) lacked the D-01…D-14 fixes | **Open until merged:** merge the fix branch into `main` by pull request | `git log origin/main` contains the fix commits |
+| C-02 | A class that had happened could be given another trainer, time or capacity, which rewrote Q1/Q2 | `trg_class_session_rules`: once a class has started, its type, trainer, times, capacity and delivery cannot change; a future class cannot be moved into the past (AK003). Cancelling and the legacy import still work | `11_consistency_retests.sql` C02-a…k (Q2 unchanged after every attempt; controls for rescheduling, cancelling, legacy) |
+| C-05 | A session's cancellation time was taken from the client (bookings' was not) | The same trigger stamps `cancelled_at = now()`; only the legacy import keeps a supplied time | C05-a…c |
+| C-06 | D-01 was not in the model or the table comment | `MODEL.md` AMB-45, §5, §6.2; `09_class_session.sql` header and comment | `db/dev_changes/007` sets the same comment; fingerprint |
+| C-03, C-19 | Erasure claims went further than the system | Rationale summary, §6.5, §9.4, MODEL AMB-26, README §11: notes and the admin-only legacy copy are named as not erased. Notes-category comment corrected | Read. (Blanking legacy names/e-mails was rejected: the independent query oracle in `05_queries_verdicts.sql` reads them) |
+| C-04 | `java/evidence/` predated D-01 | `test_run.txt` and `demo_run.txt` replaced by unchanged extracts of `system_activity6_2026-12-12_0712.txt`; `db_state.txt` labelled as a 2026-12-11 snapshot | Read |
+| C-07 | Check-in timeline told two ways | MODEL §15 now gives 15:49 / 15:53 / 17:21 and the verbal-only status | Read |
+| C-08, C-09 | Test counts and "latest log" disagreed | 94 = 53 + 41 everywhere; §4 VR-50…52 3/3; latest regression = 0710; runner labels fixed | grep |
+| C-10 | The first audit sat in `Claude outputs/` as if current | Moved to `docs/history/`, marked superseded | `ls` |
+| C-11 | Rows in the real `akoma` that README did not mention | README §8 names them (A1 reports them) | `verify/90_akoma_readonly.sql` A1 |
+| C-12…C-18 | Versions, table counts, C1–C12, AK001–AK011, Phase 7 report, note counts, NO ACTION | Text corrected | grep |
+
+**Evidence.** `db/tests/results/presubmission_2026-12-12_0758.txt` (PostgreSQL 16.15, `run_presubmission.sh`): build, seed C1–C12, all 11 SQL suites
+(the new one 15 / 15), the official queries, and a rehearsal of `007` on the schema before it - 0 fingerprint differences, a second run
+refused, and the new suite passing on the migrated copy. The Activity 5 query suite (49 / 49) and the edge-case script were also re-run
+on PostgreSQL 16 with identical answers. Java main sources compile (`javac --release 21`); only comments changed in Java.
+**Still to run on PostgreSQL 18 (Windows):** apply `007` to `akoma`, then `run_attendance.ps1`, which now includes the new suite and the
+94 Java tests.

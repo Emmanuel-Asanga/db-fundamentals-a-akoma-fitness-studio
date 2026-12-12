@@ -103,13 +103,14 @@ Write-Log @('', '#################### PART A - attendance tests on a fresh build
 New-VerifyDb
 $freshFp = @()
 if ((Invoke-Step 'A Build schema incl. 20_attendance.sql (00_build_all.sql)' $VerifyDb @('-f', 'db/schema/00_build_all.sql')) -and
-    (Invoke-Step 'A Seed + checks C1-C11 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))) {
+    (Invoke-Step 'A Seed + checks C1-C12 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))) {
     $freshFp = Get-Fingerprint $VerifyDb
     Write-Log @("fresh-build fingerprint: $($freshFp.Count) lines")
     Invoke-Step 'A Attendance report on the seed, February 2025 (sql/attendance_report.sql)' $VerifyDb @('-v', 'att_from=2025-02-01', '-v', 'att_to=2025-03-01', '-f', 'sql/attendance_report.sql') | Out-Null
     Invoke-Step 'A AT/AO/AR/AX attendance tests (10_attendance_tests.sql)' $VerifyDb @('-f', 'db/tests/system/10_attendance_tests.sql') | Out-Null
     Invoke-Step 'A Attendance report after the tests, around today (sql/attendance_report.sql)' $VerifyDb @('-v', "att_from=$((Get-Date).AddDays(-1).ToString('yyyy-MM-dd'))", '-v', "att_to=$((Get-Date).AddDays(2).ToString('yyyy-MM-dd'))", '-f', 'sql/attendance_report.sql') | Out-Null
     Invoke-Step 'A Activity 9 defect retests still pass (09_defect_retests.sql)' $VerifyDb @('-f', 'db/tests/system/09_defect_retests.sql') | Out-Null
+    Invoke-Step 'A Consistency-audit retests (11_consistency_retests.sql)' $VerifyDb @('-f', 'db/tests/system/11_consistency_retests.sql') | Out-Null
 }
 
 # ======================= B. change-script rehearsal =======================
@@ -125,7 +126,7 @@ foreach ($f in $files) {
 Write-Log @("Schema without attendance exported from git HEAD $($headCommit): $($files.Count) files -> $headDir")
 New-VerifyDb
 if ((Invoke-Step "B Build schema of HEAD $headCommit (no attendance)" $VerifyDb @('-f', (Join-Path $headDir '00_build_all.sql'))) -and
-    (Invoke-Step 'B Seed + checks C1-C11 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))) {
+    (Invoke-Step 'B Seed + checks C1-C12 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))) {
   $headHas = (& $Psql -X -U postgres -d $VerifyDb -Atc "SELECT to_regclass('akoma.attendance') IS NOT NULL" 2>$null)
   if ($headHas -eq 't') {
     # TD-03: once 004 is committed, git HEAD already contains attendance - a rehearsal of 004 on HEAD is meaningless.
@@ -194,7 +195,7 @@ Write-Log @('', '================ SUMMARY ================')
 Write-Log ($Results | Format-Table -AutoSize | Out-String -Width 220).Split("`n")
 $failed = @($Results | Where-Object { $_.Result -notin @('PASS', 'SKIPPED') }).Count
 Write-Log @("Steps: $($Results.Count)   Not passed: $failed",
-            'Predicted: every step PASS except "C Activity 8" (E-D01 must FAIL until 004 is applied to the real akoma -',
-            '           it lists the attendance tables, view, functions and triggers that akoma does not have yet). Read each suite''s own log.',
+            'Predicted: every step PASS once db/dev_changes/006 and 007 have been applied to the real akoma. Before 007, "C Activity 8"',
+            '           (E-D01) lists the new trg_class_session_rules body and the class_session comment as differences. Read each suite''s own log.',
             "Finished: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')", "Log: $Log")
 Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue

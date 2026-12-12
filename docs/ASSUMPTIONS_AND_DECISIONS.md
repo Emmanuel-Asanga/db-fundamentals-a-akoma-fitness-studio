@@ -25,7 +25,7 @@ Status labels follow `MODEL.md`:
 
 ## 1. Decisions made where the brief was unclear
 
-These are the decisions that most shape the schema and the answers. Totals across the whole log: **44 entries, 34 provisional, 4 open,
+These are the decisions that most shape the schema and the answers. Totals across the whole log: **45 entries, 35 provisional, 4 open,
 5 resolved, 1 closed.**
 
 | ID | What was unclear | Decision taken | Status |
@@ -41,7 +41,8 @@ These are the decisions that most shape the schema and the answers. Totals acros
 | AMB-16 | Are charges and payments in scope? | No. A dispute is investigated from bookings, the plan on the date and the price on the date | Provisional |
 | AMB-18, AMB-19 | Class length; capacity per class type or per session | The end time is stored per session (the seed assumes 60 minutes). Capacity is stored per session, and the class type holds only a default | Provisional |
 | AMB-21 | What virtual classes involve | One session table with a mode. Join details are required for virtual classes. No hybrid classes | Provisional |
-| AMB-26 | Erasure versus history | Anonymise the member and remove their notes, but keep bookings and periods. **Note removal is not automated** (§4) | Provisional |
+| AMB-26 | Erasure versus history | Anonymise the member and remove their notes, but keep bookings and periods. **Note removal is not automated, and the admin-only legacy CSV copy keeps names and e-mails** (§4) | Provisional |
+| AMB-45 | May a session ever be deleted? | Only one created by mistake (scheduled, not started, never booked), audited. Everything else is cancelled (D-01) | Provisional |
 | AMB-28 | Are studio-cancelled sessions included in BQ1? | Included, and labelled | Provisional |
 | AMB-29, AMB-30 | Can a change have no identifiable author? Who books? | Refused. Migrated rows use the "Legacy import" identity. Staff or the member themselves can book | Provisional |
 | AMB-41–44 | Attendance: where it is stored, when a missing check-in counts as a no-show, the check-in window, how mistakes are corrected | A separate table. A no-show only after the register is closed. From 30 minutes before the start to the end. A mistake is voided with a reason, never edited | **Resolved** (owner, 2026-12-11) |
@@ -77,6 +78,7 @@ whether DEV-01 and DEV-02 were shown to the reviewer. Without it, the approval c
 | **Every member has at least one membership period** | `MODEL.md` §7 | Not enforced. The application was meant to create the member and their first period together, but `MemberDao.create` doesn't | A procedure that creates both in one transaction |
 | **Health notes more restricted than preferences and goals** | `MODEL.md` §11 | One notes role sees all categories | Row-level security, or a second role |
 | **Notes removed on anonymisation, and a retention period** | AMB-26, NOTE-05 | `anonymise()` leaves the notes in place, because the application login cannot touch notes. There is no retention job | A database function that anonymises the member and deletes their notes in one transaction |
+| **The legacy CSV copy forgets an anonymised member** | AMB-26, D-04 | Names and e-mails stay in `legacy.class_bookings` (admin-only); the independent query tests read them | Blank that member's rows as part of an erasure procedure |
 | **Attendance used from Java** | Comment in `20_attendance.sql` | No Java code calls the attendance tables or reports | An `AttendanceDao` |
 
 These are stated in `README.md` §11, `docs/DESIGN_RATIONALE.md` §4.2 and §9.4, and `docs/IMPROVEMENT.md` §8.
@@ -96,6 +98,7 @@ These are stated in `README.md` §11, `docs/DESIGN_RATIONALE.md` §4.2 and §9.4
 | D-04 (pre-submission) | Health notes and phone numbers are blanked in `legacy.class_bookings` once the seed checks have passed | Notes must exist only in `akoma_private`. The CSV files in `data/` remain the evidence | Implemented (`db/seed/99b`; `db/dev_changes/006`) |
 | D-05, D-11 (pre-submission) | Bookings on a session the studio cancelled keep status `booked`. Q1/Q2 count them as demand; Q3 ignores them | A studio cancellation is not the member stopping coming | Implemented (`sql/business_queries.sql` Q3) |
 | Attendance | New entities `ATTENDANCE` and `SESSION_REGISTER` (§16). Decision D-B ("attendance out of scope") was revisited | The improvement beyond the brief | Implemented (`db/dev_changes/004`) |
+| C-02, C-05 (consistency audit) | A class that has started keeps its type, trainer, times, capacity and delivery; the database stamps a session's `cancelled_at` | Otherwise a held class could be re-attributed, rewriting Q1/Q2, and a cancellation time could be back-dated (bookings were already protected) | Implemented (`db/schema/16`; `db/dev_changes/007`). Reviewer to be informed |
 | `MODEL.md` §12.3, fix 4 | The reason for keeping `booking.status` ("an extension point for attendance") no longer applies | Attendance became a separate table | Reason updated in `docs/DESIGN_RATIONALE.md` §5.6 |
 
 ## 6. Known limitations

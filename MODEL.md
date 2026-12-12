@@ -162,7 +162,8 @@ Each row shows key role (PK / FK / UK), attribute name, and **M** (mandatory) or
 | Exactly one actor (staff or member) | Booking, Audit Log | Single-row check |
 | End after start (SCH-03); capacity ≥ 1 (CAP-05); price > 0 (PLN-08) | Session, Plan Price | Single-row check |
 | Status moves only booked → cancelled; session_id never changes (CAP-07, BKG-06) | Booking | Change rule |
-| History is not deleted (BKG-01, BKG-08) | All | Foreign keys refuse deletion; permissions |
+| History is not deleted (BKG-01, BKG-08). One exception: a session created by mistake (scheduled, not started, never booked) may be deleted, audited (AMB-45) | All | Foreign keys refuse deletion; triggers; permissions |
+| A class that has started keeps its type, trainer, times, capacity and delivery; its cancellation time is set by the database (C-02, C-05) | Class Session | Change rule |
 
 ## 6. Entity descriptions
 
@@ -217,10 +218,10 @@ Principle: **history is never deleted, so nothing that history points to can be 
 | Trainer → Staff | Refuse | A trainer with sessions is part of history; deactivate instead |
 | Plan Price, Membership Period → Plan | Refuse | Withdraw a plan with `is_active`, never erase it |
 | Membership Period, Booking, Member Note → Member | Refuse | Members are anonymised, not deleted (AMB-26) |
-| Class Session → Class Type, Trainer | Refuse | Past sessions must keep their type and trainer (BQ2) |
-| Booking → Class Session | Refuse | Sessions are cancelled, not deleted (SCH-05) |
+| Class Session → Class Type, Trainer | Refuse | Past sessions must keep their type and trainer (BQ2). A trigger also refuses changing them once the class has started (C-02) |
+| Booking → Class Session | Refuse | Sessions that are history are cancelled, not deleted (SCH-05). Only a never-booked future session created by mistake may be deleted (AMB-45) |
 | All `*_by_staff_id`, `*_by_member_id` → Staff / Member | Refuse | Audit "who" must stay resolvable |
-| Member Note → Member Note (supersedes) | Refuse | The correction chain is part of the safety record |
+| Member Note → Member Note (supersedes) | Refuse | The correction chain is part of the safety record. Implemented as `NO ACTION` (checked at the end of the statement): deleting one note of a chain is still refused, but a retention job can delete a whole chain in one statement |
 
 ## 7. Relationships and cardinality
 
@@ -363,8 +364,8 @@ no-overlap rule applies **across modes** (Comfort cannot teach virtual and in-pe
 
 ## 11. Member notes storage recommendation
 
-**The actual data:** six notes for six of eleven members – three health (knee injury, asthma, pregnancy), one preference (morning classes), two
-goals (10k training; lose 5 kg – borderline health). Short sentences about one member: free text, not the nested, variable-shape, high-volume
+**The actual data:** six notes for six of eleven members – four health (knee injury, asthma, pregnancy, and "lose 5 kg", a borderline goal
+counted as health under AMB-37), one preference (morning classes) and one goal (10k training). Short sentences about one member: free text, not the nested, variable-shape, high-volume
 data a document database is built for.
 
 | Criterion | Relational (PostgreSQL) | Document store |
@@ -481,7 +482,7 @@ available to ask). **Open** = no decision yet. Nothing here is a requirement sta
 | AMB-23 | Who is "Front desk (Esi)"? Change log includes "Owner" | Identifiable "who" | Staff Esi; member Esi Quaye | Staff rows "Esi (front desk)" and "Owner"; not linked to member Esi Quaye | Staff entity | Owner | Provisional |
 | AMB-24 | What else is audited? | Accountability | Minimum; wider | Bookings, prices, plan periods, capacity, session time / trainer / cancellation; notes audited without content | Audit triggers | Owner | Open |
 | AMB-25 | Notes: purpose, access, retention, storage | Health data | – | **Storage decided:** relational, isolated schema (§11). Access (trainers of the member + managers?) and retention period still open | Member Note | Owner + legal advice | Open |
-| AMB-26 | Member erasure vs history | Privacy | Delete; anonymise | Anonymise personal details and remove notes; keep bookings and periods | Member.status; FKs refuse delete | Reviewer + legal | Provisional |
+| AMB-26 | Member erasure vs history | Privacy | Delete; anonymise | Anonymise personal details and remove notes; keep bookings and periods. *Not complete today:* note removal is not automated and the admin-only legacy CSV copy keeps names and e-mails (`docs/DESIGN_RATIONALE.md` §9.4) | Member.status; FKs refuse delete | Reviewer + legal | Provisional |
 | AMB-27 | Email required? Phone needed? | Identity; data minimisation | Required; optional | Email required and unique ignoring case; phone optional pending owner | Member attributes | Owner | Open |
 | AMB-28 | Do studio-cancelled sessions appear in BQ1? How are their bookings shown? | Report completeness | Include; exclude | Included, labelled cancelled; bookings unchanged, status derived from the session | No copy on bookings | Owner | Provisional |
 | AMB-29 | Refuse changes with no identifiable user? | Audit bypass | Refuse; allow | Refuse; migrated rows use the "Legacy import" staff identity | Exactly-one-actor rule | Reviewer | Provisional |
@@ -500,8 +501,9 @@ available to ask). **Open** = no decision yet. Nothing here is a requirement sta
 | AMB-42 | When is a missing check-in a no-show? | Old data has no attendance at all | Any past booking without check-in; tracking start date; register closed | Only after the class's register is closed; otherwise "not recorded" | New `SESSION_REGISTER` entity; no-show derived | Owner | Resolved 2026-12-11 |
 | AMB-43 | When may a member be checked in? | Late check-ins weaken dispute evidence | Any time; class day; window | 30 minutes before the start until the end of the class | Rule (AK011) | Owner | Resolved 2026-12-11 |
 | AMB-44 | How is a mistaken check-in corrected? | History is never lost | Delete; edit; void | Owner/manager voids it with a reason; the row stays | Void attributes on `ATTENDANCE` | Owner | Resolved 2026-12-11 |
+| AMB-45 | The brief asks for a real delete in the Java layer, but sessions are history (SCH-05). May a session ever be deleted? | Full CRUD vs history never lost | Never; always; only before it becomes history | Only a session created by mistake – still scheduled, not started, never booked – may be deleted; the delete is audited. Everything else is cancelled (D-01, 2026-12-12; added to the model after the reviewer's approval) | Trigger `trg_class_session_delete_rules`; app role DELETE on `class_session` only | Reviewer | Provisional |
 
-**Totals: 44 entries – 34 provisional, 4 open (AMB-08, 24, 25, 27), 5 resolved (AMB-11, AMB-41–44), 1 closed.**
+**Totals: 45 entries – 35 provisional, 4 open (AMB-08, 24, 25, 27), 5 resolved (AMB-11, AMB-41–44), 1 closed.**
 *(Phase 10 review, 2026-12-12: the line previously read "40 entries … 1 resolved", written before AMB-41–44 were added.)*
 
 > **Phase 10 note – decisions recorded here that are not implemented.** AMB-15 (a plan is required to book, PLN-09) was assigned to
@@ -570,7 +572,9 @@ In priority order for the modelling check-in:
 | 13 | Booking/session status kept alongside cancelled_at (controlled redundancy) | §12.3 | Departs from strict 3NF |
 
 **Gate:** no production DDL and no Phase 6 work until the reviewer has checked this document, the conceptual and logical ERDs, and the ambiguity log.
-*Passed 2026-12-11 15:53; the schema was written after this.*
+*Approval reported (verbally) on 2026-12-11 at 15:53. Phase 6 work began at 15:49, four minutes earlier (`IMPLEMENTATION_NOTES.md` §0);
+the first schema commit is at 17:21. No written reviewer feedback is in the repository yet, and changes made after the approval
+(DEV-01, DEV-02, AMB-45, the attendance entities) are listed in `docs/ASSUMPTIONS_AND_DECISIONS.md` §5 for the reviewer.*
 
 ### 15.1 Live-review preparation
 

@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Akoma Fitness Studio - Phase 7: SQL answers to BUSINESS_QUESTIONS.md
--- Schema: db/schema (branch db/physical-implementation). PostgreSQL 13+.
+-- Schema: db/schema. PostgreSQL 16 or later (tested on 16.15 and 18.7).
 -- Reference date ("today"): 2025-02-28. "Last month" = February 2025.
 -- All times are interpreted in the studio's zone, Africa/Accra (AMB-08).
 -- Run: psql -U postgres -d akoma -f sql/business_queries.sql

@@ -43,9 +43,10 @@ between in-person and virtual classes.
 
 **Free-form notes: my recommendation is PostgreSQL, isolated (§9).** The notes get their own schema (`akoma_private`) and role, a
 required category, append-only corrections, and no note text in the audit. Deletion is allowed only for retention. I rejected a
-document store: the notes are few and short and always belong to one member. They need the same backups, access control and erasure
-on anonymisation as the member row. A second store would duplicate member identity and double the places where health data can leak.
-After the import, the raw CSV copy no longer holds notes or phone numbers (D-04). I would revisit the choice if notes grew into large
+document store: the notes are few and short and always belong to one member. They need the same backups and access control as the member row,
+and erasure in the same transaction when a member is anonymised (possible in this design, not yet automated: §9.4). A second store would duplicate member identity and double the places where health data can leak.
+After the import, the raw CSV copy no longer holds notes or phone numbers (D-04); it still holds names and e-mail addresses,
+admin-only, because the independent query tests read them (§9.4). I would revisit the choice if notes grew into large
 media or needed full-text search at scale.
 
 **Trust boundary (D-03).** The audit records *who* from `akoma.set_actor_staff(id)`. The application cannot create or change staff,
@@ -380,6 +381,7 @@ the CSV (`VERIFICATION_REPORT.md` §6.4, §7.4).
 | The **database** records when a booking was made and when it was cancelled (`now()`), whatever the client sends | Trigger. The cancellation time was added in Phase 9 (DEF-05): before that, a back-dated cancellation time could cancel a class that had already started |
 | Every booking and cancellation names exactly one author, a staff member or the member themselves | `ck_booking_exactly_one_booker`, `ck_booking_cancellation_consistent`. A member can only book or cancel their own place |
 | No booking for a cancelled or started class, and no cancellation once a class has started | Trigger (AK002) |
+| A class that has started keeps its type, trainer, times, capacity and delivery, so Q1 and Q2 cannot be rewritten afterwards; a future class cannot be moved into the past. The **database** also records when a session was cancelled | Trigger `trg_class_session_rules` (AK003), consistency fixes C-02 and C-05 |
 
 **How cancelled bookings are handled.**
 - The row stays, with who booked it and when, plus who cancelled it and when.
@@ -454,7 +456,8 @@ The owner asked to know who changed a price or a booking, and when. `audit_log` 
 - **The log is append-only.** UPDATE, DELETE and TRUNCATE on `audit_log` are refused (AK009). The application role cannot write to it at
   all; only the trigger can.
 - **Privacy.** The log never stores a note's text, or a member's name, e-mail or phone. It records only *that* they changed, so
-  anonymising a member really does remove their details (IMP-02).
+  the audit log never keeps a member's details after anonymisation (IMP-02). Two copies are outside that guarantee today: the
+  member's notes and the admin-only raw CSV copy (§9.4).
 
 **Evidence.** HIS-07–10, plus the Phase 9 retests of DEF-02 for every actor column (`VERIFICATION_REPORT.md` §6.4 and §11).
 
@@ -705,8 +708,9 @@ store becomes worth its cost.
 | **Different access by category** (health more restricted than preferences and goals) | **Not implemented** | One notes role sees **all** categories. Needs row-level security or a second role, after the owner decides who may read what (AMB-25, open) |
 | **A retention period and a job that applies it** | **Not implemented** | No retention period has been decided (AMB-25, open), and there is no scheduled job. Today notes stay until someone with the notes role deletes them |
 | **Anonymising a member also removes their notes** | **Not implemented** | `MemberDao.anonymise()` blanks the member's name, e-mail and phone. But the application role cannot touch notes, so a real member's health notes **stay** after anonymisation until a notes-role user deletes them. The one-transaction erasure is *possible* in this design, but no procedure performs it yet |
+| **The raw CSV copy forgets the member too** | **Not implemented** | `legacy.class_bookings` (admin-only) keeps every original member's name and e-mail. Phones and notes are blanked after the import (D-04), but names and e-mails are kept because the independent query oracle (`05_queries_verdicts.sql`) reads the e-mails. An erasure request must also blank that member's rows there |
 
-The last row is the most important open gap for privacy. A small database function, run by a role allowed to delete notes, could
+The last two rows are the most important open gaps for privacy. A small database function, run by a role allowed to delete notes, could
 anonymise a member and delete their notes in one transaction. That's the natural next step once the owner confirms the erasure rule
 (AMB-26).
 
