@@ -363,8 +363,9 @@ the rules, the files changed, the tests, the business value and the trade-offs.
   Applying them is the database owner's step: `db/tests/verify/92_dev_changes_status.sql` (read-only) lists which of 008–013 a database
   has and prints the command for each missing one; on 2026-12-12 it showed all six missing in `akoma`. Details in `docs/TESTING.md` §11.
 - Setting up on a clean machine. Sections 6–9 were followed from a fresh clone on this machine, with throw-away database names
-  (`docs/TESTING.md` §11). The CI job `clean-machine` repeats them on a fresh Windows runner with a new PostgreSQL 17 cluster; it runs
-  only once pushed, and the runner image already has Maven and the PostgreSQL binaries, so installing those tools is not tested.
+  (`docs/TESTING.md` §11). The CI job `clean-machine` repeats them on a fresh Windows runner with a new PostgreSQL 17 cluster, and
+  passed on 2026-12-12 (run 49005916910, `docs/TESTING.md` §7). The runner image already has Maven and the PostgreSQL binaries, so
+  installing those tools is not tested.
 - Load at realistic volumes. Query plans at volume exist (`19_index_checks.sql`; the five business queries at about 175,000 bookings in
   `20_business_query_plans.sql`, `docs/TESTING.md` §11), but there is no load test with concurrent users.
 - Lock and statement timeouts outside the Java layer. Java connections give up a lock wait after 5 s (`lock_timeout`, 55P03) and
@@ -376,7 +377,7 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 - Races between deactivating a **trainer** or a **room** and scheduling a session for it. On 2026-12-12 two-connection tests showed
   that both could commit, in either order. Both are fixed with advisory locks (`db/dev_changes/009_trainer_race_lock.sql`,
   `010_room_race_lock.sql`) and tested by `13_trainer_deactivation_race.sh` and `14_room_deactivation_race.sh` (locally on
-  PostgreSQL 18.7; in CI once pushed). Not tested: one transaction that deactivates a trainer **and** a room while another schedules
+  PostgreSQL 18.7, and in CI on PostgreSQL 17, run 49005916910). Not tested: one transaction that deactivates a trainer **and** a room while another schedules
   a session using both. The locks are taken in different orders there, so PostgreSQL could end one of them with a deadlock error
   (40P01); the rule would still hold.
 
