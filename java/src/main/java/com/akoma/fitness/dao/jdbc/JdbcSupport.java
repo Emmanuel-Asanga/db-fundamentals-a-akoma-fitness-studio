@@ -82,7 +82,7 @@ final class JdbcSupport {
         }
     }
 
-    /** INSERT/UPDATE without RETURNING; returns how many rows changed. */
+    /** INSERT/UPDATE/DELETE without RETURNING; returns how many rows changed. */
     int update(String action, String sql, Binder binder) {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             binder.bind(statement);

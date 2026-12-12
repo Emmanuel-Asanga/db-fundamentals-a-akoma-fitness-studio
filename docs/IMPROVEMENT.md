@@ -133,6 +133,10 @@ blank.
 - **The change script `004` was rehearsed** on the previous commit's schema: 384 of 384 fingerprint lines identical to a fresh build,
   and a second run was refused. It was then applied to the real `akoma`, after a backup.
 - **Full regression:** Activities 2–8, the Activity 9 defect retests and the Java tests (89 / 89) still pass.
+- **Reading the later log `system_attendance_2026-12-12_0021.txt`:** it ends "Not passed: 3", and none of the three is in the
+  attendance code. Two (B-2, B-3) are the rehearsal repeated after `004` had been committed, so there was nothing left to rehearse
+  (TD-03; the runner now reports SKIPPED). One is the Phase 6 suite's A1 row-count check on the used `akoma` (OBS-20). The valid
+  rehearsal is `system_attendance_2026-12-12_0002.txt`. Details: `docs/TESTING.md` §8.
 
 ## 7. Business value
 

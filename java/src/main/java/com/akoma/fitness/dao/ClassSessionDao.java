@@ -12,9 +12,20 @@ import java.util.Optional;
  * <p>Every method runs inside the caller's transaction, which must already
  * have identified the acting staff member (audit rule AUD-08).
  *
- * <p>"Delete" is {@link #cancel(long, long)}: sessions are never physically
- * deleted (SCH-05). Bookings of a cancelled session are left unchanged;
- * "cancelled by the studio" is derived from the session status (MODEL.md).
+ * <p>Two kinds of delete, because the business has two situations:
+ * <ul>
+ *   <li>{@link #delete(long)} - a real SQL DELETE, for a session created by
+ *       mistake: still scheduled, not started and never booked. Nothing that
+ *       the business needs is lost, and the database audits the delete.</li>
+ *   <li>{@link #cancel(long, long)} - the everyday "delete" of a session that
+ *       is already history (booked, started or cancelled). The row is kept so
+ *       Q1/Q2 and booking disputes stay answerable (SCH-05). Bookings of a
+ *       cancelled session are left unchanged; "cancelled by the studio" is
+ *       derived from the session status (MODEL.md).</li>
+ * </ul>
+ * The database decides which one is allowed (trg_class_session_delete_rules),
+ * so a delete of a session that is history is refused with AK009 whatever the
+ * caller does.
  */
 public interface ClassSessionDao {
 
@@ -56,7 +67,7 @@ public interface ClassSessionDao {
     boolean update(ClassSession session);
 
     /**
-     * The "delete" of this entity: marks the session cancelled, records who
+     * The everyday "delete" of a session that is history: marks it cancelled, records who
      * cancelled it, and lets the database set the time. Final.
      *
      * @param sessionId          the session to cancel
@@ -66,4 +77,18 @@ public interface ClassSessionDao {
      *         the session is already cancelled (AK003)
      */
     boolean cancel(long sessionId, long cancelledByStaffId);
+
+    /**
+     * Physically deletes a session created by mistake. The database allows it
+     * only while the session is scheduled, has not started and has never had a
+     * booking (active or cancelled); it writes an audit row naming the acting
+     * staff member and keeping the deleted values.
+     *
+     * @param sessionId the session to delete
+     * @return true if deleted, false if no session has that id
+     * @throws com.akoma.fitness.exception.BusinessRuleException
+     *         the session is history - booked, started or cancelled (AK009);
+     *         use {@link #cancel(long, long)} instead
+     */
+    boolean delete(long sessionId);
 }

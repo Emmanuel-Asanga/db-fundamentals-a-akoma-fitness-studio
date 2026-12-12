@@ -3,7 +3,8 @@
 A small, plain-Java data-access layer over the Phase 6 PostgreSQL schema
 ([`../db/README.md`](../db/README.md)): full create / read / update / delete for **two entities**,
 `Member` and `ClassSession`, using **JDBC only** (no ORM, no framework), **parameterised SQL only**,
-safe resource handling, 89 integration tests (48 from Phase 8, 41 added in Phase 9) and a runnable demo.
+safe resource handling, 94 integration tests (53 DAO and transaction tests, 41 added in Phase 9) and a runnable demo.
+CRUD per entity, and why a session has both `delete` and `cancel`: [`../README.md`](../README.md) section 8.
 
 | Deliverable | Where |
 |---|---|
@@ -35,7 +36,7 @@ password, so no secret is ever in the repository). As `postgres`:
 ```sql
 CREATE ROLE akoma_java LOGIN;          -- if it already exists: ALTER ROLE akoma_java LOGIN;
 \password akoma_java                   -- type the password; psql sends only a hash
-GRANT akoma_app_role TO akoma_java;    -- SELECT/INSERT/UPDATE, no DELETE, no member notes
+GRANT akoma_app_role TO akoma_java;    -- SELECT/INSERT/UPDATE; DELETE only for a session created by mistake; staff read-only; no member notes
 ```
 
 **2.2 Create your local settings file** – `.env` is git-ignored; only `.env.example` is committed.
@@ -66,23 +67,23 @@ and `SELECT class_type_id, name FROM akoma.class_type;`.
 
 ```powershell
 mvn -q compile exec:java -Dexec.mainClass=com.akoma.fitness.demo.ConnectionCheck   # 1. can Java connect?
-mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"   # 2. the 48 Phase 8 tests
+mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"   # 2. the 53 DAO and transaction tests
 mvn -q compile exec:java                                                           # 3. the CRUD demo
 ```
 
 1. **ConnectionCheck** (read-only) prints the driver version, the login, `In akoma_app_role: true`,
    `Can DELETE member: false` and ends with `RESULT: CONNECTION OK`.
-2. **Tests.** The 48 Phase 8 tests run against the database in `.env`. Each runs in its own transaction that is **always rolled
+2. **Tests.** The 53 DAO and transaction tests run against the database in `.env`. Each runs in its own transaction that is **always rolled
    back**, so they leave no rows behind (identity numbers are still consumed).
-   The 41 Phase 9 tests in `verification/` **commit rows on purpose**, and history can never be deleted. So run all 89 only
+   The 41 Phase 9 tests in `verification/` **commit rows on purpose**, and history can never be deleted. So run all 94 only
    through `..\db\tests\system\run_activity6.ps1`, which points them at a throw-away `akoma_verify` and drops it afterwards.
    **Never run plain `mvn test` against `akoma`.**
-3. **DaoDemo** runs full CRUD for one member and one session, each step a **committed** transaction, then prints
+3. **DaoDemo** runs full CRUD for one member and two sessions (one cancelled, one created by mistake and really deleted), each step a **committed** transaction, then prints
    the audit trail. It ends with `RESULT: DEMO COMPLETED - all checks passed`; any failed check exits with code 1.
 
 **What a demo run leaves in the database (permanently, by design – history is never deleted):** one member,
 already anonymised (no name, email or phone); one session a year ahead on the TEST FIXTURE class type, already
-cancelled; their audit rows. No seeded business row is changed.
+cancelled; their audit rows. The second session it creates is deleted for real, so only its audit rows remain. No seeded business row is changed.
 
 To save evidence as UTF-8 (PowerShell 5.1 `>` and `Tee-Object` write UTF-16, which GitHub shows as binary):
 
@@ -119,6 +120,11 @@ try-with-resources, and the layer's limitations.
 
 ## 6. Evidence (2026-12-11, PostgreSQL 18.7, OpenJDK 25, pgJDBC 42.7.15)
 
+> These files were saved **before** the pre-submission changes D-01 (`delete`) and D-03 (staff read-only). The run after those
+> changes is `../db/tests/results/system_activity6_2026-12-12_0712.txt` (94 / 94 Java tests); the 53 DAO tests and the demo
+> (steps S9–S12) also passed on `akoma` on 2026-12-12 07:08 (`../docs/TESTING.md` §9). Re-create these three files with the
+> commands in section 3 to replace them.
+
 | File | Shows |
 |---|---|
 | [`evidence/test_run.txt`](evidence/test_run.txt) | **48 tests, 0 failures, 0 errors** (19 member, 22 session, 7 transaction runner) |
@@ -128,7 +134,7 @@ try-with-resources, and the layer's limitations.
 | Required check | Proven by |
 |---|---|
 | Connection | `ConnectionCheck`; every test |
-| Create / Read / Update / Delete | M01–M12, S01–S10; demo M1–M6, S1–S7 |
+| Create / Read / Update / Delete | M01–M12, S01–S10, S23–S27 (`delete`); demo M1–M6, S1–S12 |
 | Record does not exist | M05, M10, M12, S04, S08, S10; demo M7, S8 |
 | Invalid data | M15–M18, S17–S22; demo M8 (refused, nothing saved) |
 | Business rules from Java | AK003 (S12–S13), AK004 (S14), AK006 (M13–M14), AK008 (M19, T06, T07), 23P01 (S15) |

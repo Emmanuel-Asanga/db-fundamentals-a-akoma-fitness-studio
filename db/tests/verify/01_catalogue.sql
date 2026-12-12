@@ -79,14 +79,17 @@ BEGIN
     IF (SELECT count(*) FROM akoma.staff WHERE role = 'system') <> 1 THEN RAISE EXCEPTION 'FAIL S7d: system row'; END IF;
     RAISE NOTICE 'PASS S7: 3 NOLOGIN roles, btree_gist, database time zone Africa/Accra, exactly one system identity';
 
-    -- S8 privileges: app role has no DELETE anywhere, no write on audit, no notes
+    -- S8 privileges: app role has no DELETE except on class_session (D-01, guarded
+    -- by a trigger), no TRUNCATE, staff/trainer read-only (D-03), no write on
+    -- audit, no notes or legacy
     SELECT count(*) INTO n FROM information_schema.role_table_grants
     WHERE grantee = 'akoma_app_role'
-      AND (privilege_type IN ('DELETE','TRUNCATE')
-           OR (table_name = 'audit_log' AND privilege_type <> 'SELECT')
+      AND ((privilege_type = 'DELETE' AND table_name <> 'class_session')
+           OR privilege_type = 'TRUNCATE'
+           OR (table_name IN ('audit_log', 'staff', 'trainer') AND privilege_type <> 'SELECT')
            OR table_schema IN ('akoma_private','legacy'));
     IF n <> 0 THEN RAISE EXCEPTION 'FAIL S8: % unwanted grants to akoma_app_role', n; END IF;
-    RAISE NOTICE 'PASS S8: akoma_app_role has no DELETE/TRUNCATE, read-only audit, no notes or legacy access';
+    RAISE NOTICE 'PASS S8: akoma_app_role DELETE only on class_session (trigger-guarded), no TRUNCATE, read-only staff/trainer/audit, no notes or legacy access';
 END
 $$;
 

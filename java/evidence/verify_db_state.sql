@@ -48,7 +48,8 @@ WHERE  a.entity_name IN ('member', 'class_session')
   AND  a.changed_by_staff_id IS DISTINCT FROM (SELECT staff_id FROM akoma.staff WHERE role = 'system')
 ORDER  BY a.audit_id;
 
-\echo '== V7 the Java login still cannot delete (least privilege)'
+\echo '== V7 least privilege: no member delete; session delete only through trg_class_session_delete_rules (D-01); staff read-only (D-03)'
 SELECT has_table_privilege('akoma.member', 'DELETE')        AS can_delete_member,
-       has_table_privilege('akoma.class_session', 'DELETE') AS can_delete_session;
+       has_table_privilege('akoma.class_session', 'DELETE') AS can_delete_session,
+       has_table_privilege('akoma.staff', 'INSERT')         AS can_create_staff;
 ROLLBACK;

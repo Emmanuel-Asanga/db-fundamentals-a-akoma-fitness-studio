@@ -89,10 +89,11 @@ Each query below says how it avoids these traps, and which wrong version was run
 |---|---|
 | **Tables** | `member` (the driving table), `booking`, `class_session`, `membership_period` and `membership_plan` (context columns) |
 | **Main techniques** | An **anti-join** with `NOT EXISTS`, `LEFT JOIN LATERAL` (each member's last class), a `CASE` for the reason, and a `daterange … @>` lookup for the plan on the reference date |
-| **Joins and filters** | `WHERE m.status = 'active'` (anonymised members asked to be erased and are never targeted, AMB-26). `NOT EXISTS` finds no **active** booking for a class starting on or after **2025-01-29 00:00** (30 days back from 2025-02-28, including all of that day), made by the reference date |
+| **Joins and filters** | `WHERE m.status = 'active'` (anonymised members asked to be erased and are never targeted, AMB-26). `NOT EXISTS` finds no **active** booking for a class **that went ahead** (`status = 'scheduled'`) starting on or after **2025-01-29 00:00**, made by the reference date. The window is 31 calendar dates (29 Jan–28 Feb) on purpose: 30 days counted back from the **end** of the reference day |
+| **Studio-cancelled classes (D-05, D-11)** | When the studio cancels a session, its bookings keep status `booked` and the session status records the cancellation. Q1 and Q2 still count those bookings as demand. Q3 ignores them, because a member whose only recent class was cancelled by the studio did not come. Seed and edge-case results are unchanged; a probe member with only a studio-cancelled class is now listed |
 | **Zero activity** | This question *is* about absence. `NOT EXISTS` is true for a member with no booking rows at all, so **never-booked members are included automatically**. `NOT EXISTS` was chosen over `NOT IN` because `NOT IN` returns nothing if the subquery ever yields a NULL |
 | **Window measured on the class date** | "Stopped coming" is about classes attended, not about when a booking was typed in (AMB-06) |
-| **Later bookings (Phase 9, DEF-03)** | A member who, by 2025-02-28, had already booked a **later** class has not stopped coming, so is excluded (owner decision). Before the fix, such a member was wrongly listed as "only cancelled bookings" |
+| **Later bookings (Phase 9, DEF-03)** | A member who, by 2025-02-28, had already booked a **later** class has not stopped coming, so is excluded (my decision, DEF-03). Before the fix, such a member was wrongly listed as "only cancelled bookings" |
 | **Historical dates** | The plan column is the plan **on 2025-02-28**, from membership periods. A NULL plan means the member had left, which lets the owner tell "left" from "quietly stopped" |
 | **Output** | Member, e-mail, plan on the reference date, last booked class, and a reason: `never booked`, `only cancelled bookings`, or `no booking in window` |
 | **Result on `akoma`** | TEST FIXTURE member (never booked), Abena Osei and Kojo Anane (last class 2025-01-20 07:00) |
@@ -104,6 +105,9 @@ Each query below says how it avoids these traps, and which wrong version was run
   closed.
 - The window is **fixed** to the 30 days up to 2025-02-28.
 - "Never booked" means no booking made by the reference date, not ever.
+- Members are "as of" the reference date through their bookings, not their join date, because `member.created_at` is the load
+  date in this data. A member who joined after 28 Feb would appear as "never booked". With real join dates, add
+  `m.created_at < <reference date + 1 day>`.
 
 ## Q4. A member's booking history, for a disputed charge
 

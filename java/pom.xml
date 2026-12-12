@@ -34,9 +34,8 @@
     <dependencies>
         <!-- PostgreSQL JDBC driver. Scope "runtime": our code compiles against
              java.sql interfaces only and never imports an org.postgresql class.
-             42.7.15 (Nov 2026) fixes the CVE-2026-1348xx advisories and includes the
-             earlier fixes for CVE-2026-42198 (42.7.11) and CVE-2026-54291 (42.7.12).
-             Re-check for newer releases before submission. -->
+             Pinned to 42.7.15, the latest 42.7.x release when this was written,
+             so the build includes the driver's published security fixes. -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>

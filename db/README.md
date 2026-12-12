@@ -7,7 +7,7 @@ Later verification (Phase 9 and the attendance improvement): [`../docs/TESTING.m
 
 ## 1. Requirements
 
-- PostgreSQL 13 or later (built and verified on **PostgreSQL 18**). The `btree_gist` extension ships with the standard installers.
+- PostgreSQL 16 or later (built and verified on **PostgreSQL 18**; schema, seed and SQL suites also run on 16.15). The `btree_gist` extension ships with the standard installers.
 - `psql` (included with PostgreSQL). On Windows it is in `C:\Program Files\PostgreSQL\<version>\bin`.
 - A superuser (e.g. `postgres`) for setup: the scripts create server roles and the seed acts as the *Legacy import* identity,
   which only an administrator may do.
@@ -67,8 +67,8 @@ powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1 -SkipInde
 Builds a **throw-away** database `akoma_verify` from these scripts, seeds it, runs the full suite (structure, valid/invalid
 rows, referential actions, capacity, a real two-connection race for the last place, history, audit, privileges, index plans),
 drops it, then runs **read-only** checks on `akoma`. Output: `db/tests/results/verification_<timestamp>.txt`.
-**Known:** check A1 on `akoma` expects the Phase 6 row counts (12 members, 21 sessions); after the Java demo has run, `akoma` has more,
-so A1 fails and A2–A4 are skipped (OBS-20, tooling only). The full current suite is `db/tests/system/run_attendance.ps1` (see `../docs/TESTING.md`).
+Check A1 on `akoma` counts the rows the seed loaded (12 members, 21 sessions, 93 bookings), so rows added later by the Java demo no
+longer make it fail (OBS-20, fixed before submission). The full current suite is `db/tests/system/run_attendance.ps1` (see `../docs/TESTING.md`).
 `akoma_verify` is the only database the script drops.
 
 ## 4. Using the database from an application
@@ -77,7 +77,7 @@ so A1 fails and A2–A4 are skipped (OBS-20, tooling only). The full current sui
 |---|---|
 | Every change needs an identifiable actor (AUD-08) | Use a transaction (autocommit **off**) and first call `SELECT akoma.set_actor_staff(:staff_id)` or `SELECT akoma.set_actor_member(:member_id)`. The setting ends with the transaction. |
 | Isolation level | READ COMMITTED (default) or SERIALIZABLE. REPEATABLE READ is refused for bookings (AK005). |
-| Nothing is deleted | Cancel bookings and sessions, anonymise members, close plan periods, add new prices. The app role has no DELETE right. |
+| Nothing that is history is deleted | Cancel bookings and sessions, anonymise members, close plan periods, add new prices. The app role's only DELETE is on `class_session`, and the database allows it only for a session created by mistake (scheduled, not started, never booked; AK009 otherwise). Staff and trainers are read-only for the app: an admin manages them. |
 | Booking time | Set by the database (`booked_at = now()`); a value sent by the client is replaced. |
 | Cancellation time | Also set by the database (`cancelled_at = now()`, Phase 9). A booking is always created as `booked` and cancelled later; inserting an already-cancelled booking is refused (AK003). Only the legacy import keeps historical times. |
 | Who is named on a row | `booked_by` / `cancelled_by` / `created_by` / `recorded_by` / `written_by` must be an **active** staff member, and never the system identity unless you are an administrator (AK008, Phase 9). |
@@ -135,7 +135,7 @@ db/
                               the finished schema by design (see notes sec. 5.4); the race now runs inside
                               run_verification.ps1
     results/                  saved verification output
-  dev_changes/                one-off changes for databases built BEFORE them (001-005, run in order); NOT needed for a fresh build
+  dev_changes/                one-off changes for databases built BEFORE them (001-006, run in order); NOT needed for a fresh build
 ```
 
 ## 6. Troubleshooting

@@ -61,7 +61,7 @@ Business rules applied (all from earlier phases; none invented in Phase 7):
 | Only `booked` places count; cancelled bookings do not | CAP-02 (same rule as the capacity trigger) | Q1, Q2, Q3 |
 | Studio-cancelled sessions are listed, labelled by `session_status` | RPT-01, AMB-28 | Q1 (and Q2 counts their bookings) |
 | "February" = `[2025-02-01 00:00, 2025-03-01 00:00)` in Africa/Accra | AMB-08 | Q1, Q2 |
-| "Last 30 days" = classes starting in `[2025-01-29 00:00, 2025-03-01 00:00)` Accra, by class date. A member who, by the reference date, has already booked a **later** class has not stopped coming and is not listed; "never booked" means no booking made by the reference date (Phase 9, DEF-03 – owner decision) | AMB-06 | Q3 |
+| "Last 30 days" = classes starting in `[2025-01-29 00:00, 2025-03-01 00:00)` Accra, by class date. A member who, by the reference date, has already booked a **later** class has not stopped coming and is not listed; "never booked" means no booking made by the reference date (Phase 9, DEF-03 – my decision). Only classes that went ahead count: a booking on a studio-cancelled session is not "coming" (D-05) | AMB-06 | Q3 |
 | Anonymised members excluded from retention lists | AMB-26 | Q3 |
 | Plan at a date = membership period whose half-open range `[start_date, end_date)` contains the date; change day = new plan | PLN-01, AMB-05 | Q3 (plan column), Q4, Q5 |
 | Plan "when he made it" = date of `booked_at` | AMB-06 | Q4 |

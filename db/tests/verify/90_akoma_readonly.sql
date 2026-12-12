@@ -10,16 +10,25 @@ DECLARE v_text text; n bigint;
 BEGIN
     IF current_database() <> 'akoma' THEN RAISE EXCEPTION 'run this against akoma'; END IF;
 
+    -- A1 (OBS-20 fix): the SEED is intact. Counts only rows whose insert the audit log attributes to the
+    -- "Legacy import" identity, so rows added later by real staff (e.g. the Java demo) no longer make A1 fail.
     SELECT format('members %s, sessions %s, bookings %s, refused %s, periods %s, notes %s',
-                  (SELECT count(*) FROM akoma.member), (SELECT count(*) FROM akoma.class_session),
-                  (SELECT count(*) FROM akoma.booking),
+                  (SELECT count(*) FROM akoma.audit_log a JOIN akoma.member x ON x.member_id = a.record_id
+                    WHERE a.entity_name = 'member' AND a.action = 'insert' AND a.changed_by_staff_id = s.staff_id),
+                  (SELECT count(*) FROM akoma.audit_log a JOIN akoma.class_session x ON x.session_id = a.record_id
+                    WHERE a.entity_name = 'class_session' AND a.action = 'insert' AND a.changed_by_staff_id = s.staff_id),
+                  (SELECT count(*) FROM akoma.audit_log a JOIN akoma.booking x ON x.booking_id = a.record_id
+                    WHERE a.entity_name = 'booking' AND a.action = 'insert' AND a.changed_by_staff_id = s.staff_id),
                   (SELECT count(*) FROM legacy.booking_import_result WHERE outcome = 'refused'),
-                  (SELECT count(*) FROM akoma.membership_period), (SELECT count(*) FROM akoma_private.member_note))
-    INTO v_text;
+                  (SELECT count(*) FROM akoma.membership_period),   -- 3 seed plan changes are credited to real staff (CSV changed_by); the app never adds periods here
+                  (SELECT count(*) FROM akoma_private.member_note))
+    INTO v_text
+    FROM akoma.staff s WHERE s.role = 'system';
     IF v_text <> 'members 12, sessions 21, bookings 93, refused 2, periods 15, notes 6' THEN
-        RAISE EXCEPTION 'FAIL A1: %', v_text;
+        RAISE EXCEPTION 'FAIL A1: seed rows %', v_text;
     END IF;
-    RAISE NOTICE 'PASS A1: %', v_text;
+    RAISE NOTICE 'PASS A1: seed rows %; added since by staff: % members, % sessions, % bookings', v_text,
+        (SELECT count(*) FROM akoma.member) - 12, (SELECT count(*) FROM akoma.class_session) - 21, (SELECT count(*) FROM akoma.booking) - 93;
 
     IF EXISTS (SELECT 1 FROM akoma.class_session cs
                WHERE (SELECT count(*) FROM akoma.booking b WHERE b.session_id = cs.session_id AND b.status = 'booked') > cs.capacity) THEN

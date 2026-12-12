@@ -12,8 +12,57 @@ Every decision below is judged against those four. Detail and evidence: [`MODEL.
 [`IMPLEMENTATION_NOTES.md`](../IMPLEMENTATION_NOTES.md) (schema), [`VERIFICATION_REPORT.md`](../VERIFICATION_REPORT.md) (tests). All
 table and constraint names below are the real names in `db/schema/`.
 
+## Summary (one page)
+
+My decisions, what I rejected, and what each gives the owner. Sections 1–11 hold the detail and the evidence.
+
+| Decision | Rejected alternative | What it gives the business |
+|---|---|---|
+| A **booking is an event row** with its own id, who/when, and status `booked` → `cancelled` | Composite key (member, session) | A member can cancel and rebook. Every dispute can be reconstructed (Q4) |
+| **Plan history as periods** `[start, end)`, which can't overlap (EXCLUDE) | A "current plan" column; a log of changes | "Which plan on date X" is one lookup (Q5). An old plan never disappears |
+| **Prices as dated rows**: append-only, never back-dated | Updating the price in place | The price on any past date stays answerable |
+| **Trainer = a specialisation of staff** (PK = FK) | A free-text trainer name | "Led by a trainer" is a foreign key; a trainer can't be double-booked (EXCLUDE on time range) |
+| **Capacity per session, enforced by a trigger** that locks the session row and then counts the bookings | A stored counter; relying on SERIALIZABLE; one row per place | A class can't be overbooked, even by simultaneous bookings (race tests: 6 connections for 2 places → exactly 2; 8 Java threads → exactly 2, §7.5) |
+| **Rules in the database** (CHECK, UNIQUE, EXCLUDE, triggers). Every FK is **RESTRICT**, plus one NO ACTION for the note correction chain | Validation in Java only; CASCADE | No client can bypass a rule. A parent that is in use is history, so deleting it is refused rather than cascaded |
+| **Audit written by a trigger**; every change needs an actor | Logging in the application | Who changed what and when, for every insert, update and delete |
+| **Surrogate keys**, natural keys kept as UNIQUE | E-mail as the key | E-mail addresses can change without breaking history |
+
+**Normalisation (3NF).** The export repeated member, plan, class and trainer on every booking row. I split it into `member`,
+`membership_plan` + `plan_price`, `membership_period`, `staff`/`trainer`, `class_type`, `class_session` and `booking`. Each non-key
+column now depends on its own key only. The plan a booking was made under is **derived** from the date, not copied. The one
+deliberate redundancy is `status` stored next to `cancelled_at`, which a CHECK keeps consistent (§5.6).
+
+**What "delete" means here.** Nothing that is history is deleted: members are anonymised, and sessions that were booked, have started
+or were cancelled are cancelled. One case is a real DELETE (D-01): a session **created by mistake** (still scheduled, in the future,
+never booked) is not history yet, so it is removed, and the removal is audited. The database decides which case applies
+(`trg_class_session_delete_rules`). The Java layer offers both `delete()` and `cancel()`.
+
+**Virtual classes without a rebuild (§8).** `class_session.delivery_mode` (required, no default) and `join_details`, tied together by one
+CHECK. No new table, no changed query. Capacity, history and the trainer no-overlap rule apply to both modes, including a trainer moving
+between in-person and virtual classes.
+
+**Free-form notes: my recommendation is PostgreSQL, isolated (§9).** The notes get their own schema (`akoma_private`) and role, a
+required category, append-only corrections, and no note text in the audit. Deletion is allowed only for retention. I rejected a
+document store: the notes are few and short and always belong to one member. They need the same backups, access control and erasure
+on anonymisation as the member row. A second store would duplicate member identity and double the places where health data can leak.
+After the import, the raw CSV copy no longer holds notes or phone numbers (D-04). I would revisit the choice if notes grew into large
+media or needed full-text search at scale.
+
+**Trust boundary (D-03).** The audit records *who* from `akoma.set_actor_staff(id)`. The application cannot create or change staff,
+so it cannot invent an owner to act as. It is still trusted to name the real person behind each change. The next step, if the studio
+needs proof against a dishonest application, is one database login per staff member, with the actor taken from `session_user`.
+
+**Rooms (AMB-01).** The brief names trainers, not rooms, so double-booking is prevented for trainers. Adding rooms needs one table, a
+nullable `room_id` on in-person sessions and a second EXCLUDE (room, time). Nothing else changes.
+
+**Studio-cancelled classes (D-11).** Their bookings keep status `booked`; the session status records that the class did not happen.
+Q1 and Q2 count them as demand for that session. Q3 ("stopped coming") ignores them, because the member did not come.
+
+**Improvement beyond the brief (§10):** attendance tracking, so "stopped coming" can mean *stopped attending*, not just stopped booking.
+
 ## Contents
 
+0. Summary (one page, above)
 1. Key modelling decisions
 2. Entities: what each one is and why it is a separate table
 3. Relationships and cardinality
@@ -35,7 +84,7 @@ table and constraint names below are the real names in `db/schema/`.
 | **Prices are dated rows**, never edited and never back-dated | The price on any past date stays answerable. A changed price is a new row that records who entered it and when | Updating the price in place |
 | **Capacity is stored per session** (the class type only holds a default) | A virtual Yoga class can have a different capacity from an in-person one | Capacity on the class type only |
 | **A trainer is a specialisation of staff** | One person can be both desk staff and a trainer, and "led by a trainer" becomes a foreign key | A free-text trainer name (the spreadsheet) |
-| **Nothing is deleted.** Bookings and sessions are cancelled, members anonymised, periods closed | History is never lost, so a dispute can always be reconstructed | Deleting rows, or soft-delete flags with no rules behind them |
+| **Nothing that is history is deleted.** Bookings and sessions are cancelled, members anonymised, periods closed. Only a session created by mistake (scheduled, future, never booked) may be deleted, and that delete is audited (D-01) | History is never lost, so a dispute can always be reconstructed | Deleting rows, or soft-delete flags with no rules behind them |
 | **Every change has an identifiable actor** (the row's "by" column or the transaction's actor) and an audit row. The database stamps booking and cancellation times | "Who changed it and when" without trusting the client. Phase 9 closed the last gaps: no change can be credited to the system identity or a former employee, and a cancellation cannot be back-dated | A free-text "changed by" field, or logging in the application only |
 | **Rules live in the database** (constraints and triggers), not only in Java | No client can bypass them: not the Java app, not psql, not a future web page | Validation in the application only |
 | **Surrogate keys, with natural keys kept as UNIQUE** | E-mail addresses change and have case variants, and two sessions can start at the same moment once virtual classes run | E-mail, or (class, date and time), as the primary key |
@@ -135,7 +184,7 @@ duplicate primary key, so it is impossible.
 | `uq_plan_price_plan_effective_from` | A plan has one price per start date | Two different prices for the same plan on the same day |
 | `ck_plan_price_amount_positive`, `numeric(10,2)` | Prices are positive and stored exactly in cedis | Rounding errors in money (floating point) |
 | `ck_member_email_required_unless_anonymised`, `ck_member_anonymised_has_no_contact` | An active member is contactable, and an anonymised one holds no contact details | Personal data left behind after an erasure request |
-| `ck_member_full_name_length`, `ck_staff_full_name_length` | Names are at most 200 characters (owner decision E-06) | A 10,000-character "name" accepted |
+| `ck_member_full_name_length`, `ck_staff_full_name_length` | Names are at most 200 characters (my decision E-06) | A 10,000-character "name" accepted |
 | `uq_staff_single_system_row` (partial unique index) | Exactly one "Legacy import" identity | Two system identities, and an ambiguous "who" |
 | `ck_audit_log_exactly_one_actor` | Every audited change has exactly one actor, staff or member | An audit row that names nobody |
 | `ck_member_note_category` | Every note is classed as health, preference or goal | Health notes that can't be told apart from preferences when access is restricted |
@@ -355,7 +404,7 @@ charged per class?"
 - **Migrated bookings were not timestamped in the spreadsheet**, so their `booked_at` is the class start time (AMB-06). For bookings
   made in the new system, the time is exact.
 - **The audit records the staff member named on the row.** It does not record who was logged in. A row naming another *active* staff
-  member is accepted, by design (owner decision on OBS-15). The system identity and former staff are refused (DEF-02).
+  member is accepted, by design (my decision on OBS-15). The system identity and former staff are refused (DEF-02).
 - **Charges and the dispute itself are not recorded** (AMB-16, AMB-34). The database proves the booking, the plan and the price in
   force, but not the amount that was actually charged.
 - **A rescheduled class is visible only in the audit log**, which keeps the old time and capacity (AMB-40).
@@ -409,6 +458,14 @@ The owner asked to know who changed a price or a booking, and when. `audit_log` 
 
 **Evidence.** HIS-07–10, plus the Phase 9 retests of DEF-02 for every actor column (`VERIFICATION_REPORT.md` §6.4 and §11).
 
+**Trust boundary (D-03).** The actor comes from `akoma.set_actor_staff(id)`, which the application calls. It accepts any *active*
+staff member. Two things follow. First, the application must not be able to create its own "owner" to act as, so `akoma_app_role`
+can only read `staff` and `trainer`; adding or promoting staff is an admin task (HIS-10t–v). Second, the application is still
+**trusted** to name the real person at the desk. A dishonest application could name a real manager, and the audit would record that
+manager. The change itself is still recorded, with its old values, so no history is lost; only the *who* depends on the application.
+To remove that trust, each staff member would get their own database login and the actor would be taken from `session_user`. I left
+that out deliberately: it is a deployment change (one login per person), not a schema change.
+
 ### 6.6 Why overwriting history would damage the business
 
 | If this were overwritten | What the business would lose | Akoma example |
@@ -417,7 +474,7 @@ The owner asked to know who changed a price or a booking, and when. `audit_log` 
 | The price (updated in place) | Nobody can say what a plan cost when a member was charged, and every past revenue figure changes silently | A price rise to MONTHLY would rewrite the price behind every earlier MONTHLY month |
 | A cancelled booking (deleted) | "I cancelled in time" can no longer be checked, and cancelled-class figures disappear from reports | The member's word against the studio's, with no record |
 | A booking's time or author (edited) | A booking or cancellation time can be moved to suit one side of a dispute | Before DEF-05 was fixed, a back-dated cancellation could cancel a class that had already started |
-| A session (deleted) | Its bookings, trainer and occupancy disappear from BQ1 and BQ2 | A cancelled Pilates class would vanish from February's occupancy report |
+| A session (deleted) | Its bookings, trainer and occupancy disappear from BQ1 and BQ2 | A cancelled Pilates class would vanish from February's occupancy report. Hence only a session that was never booked and has not started may be deleted (D-01) |
 
 ## 7. The rule that must never break: capacity
 
@@ -612,6 +669,9 @@ Keep notes in PostgreSQL, in their own table `akoma_private.member_note`, kept a
    data does not spread to a less protected table.
 5. **Retention is the one exception to "never delete".** A member's notes may be removed a set time after they leave, or when they are
    anonymised. Nothing else depends on a note.
+6. **No copies elsewhere.** The import needs the raw CSV copy in `legacy.class_bookings`. Once the seed checks have passed, its
+   notes and phone numbers are blanked (`db/seed/99b_redact_legacy_personal_data.sql`, D-04), so the private schema is the only
+   place a health note exists.
 
 ### 9.3 The alternative considered: a document store
 

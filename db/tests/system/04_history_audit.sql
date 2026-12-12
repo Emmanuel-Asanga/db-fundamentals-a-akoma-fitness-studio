@@ -354,6 +354,14 @@ DO $$ BEGIN
         $q$SET LOCAL ROLE akoma_app_role; INSERT INTO akoma.audit_log (entity_name, record_id, action, changed_by_staff_id, new_values) VALUES ('staff', 1, 'insert', 1, '{}')$q$, '42501');
     PERFORM pg_temp.t_err('HIS-10j', 'VR-26', 'App role editing a price', 'SET LOCAL ROLE akoma_app_role; UPDATE akoma.plan_price SET amount_ghs = 1 WHERE false', '42501');
     PERFORM pg_temp.t_err('HIS-10k', 'VR-24', 'App role deleting a booking', 'SET LOCAL ROLE akoma_app_role; DELETE FROM akoma.booking WHERE false', '42501');
+    -- D-03: the app cannot create or change staff, so it cannot invent an
+    -- "owner" to act as. Staff administration is an admin task.
+    PERFORM pg_temp.t_err('HIS-10t', 'VR-30, D-03', 'App role creating a staff member (e.g. a fake owner)',
+        $q$SET LOCAL ROLE akoma_app_role; INSERT INTO akoma.staff (full_name, role) VALUES ('Fake Owner', 'owner')$q$, '42501');
+    PERFORM pg_temp.t_err('HIS-10u', 'VR-30, D-03', 'App role promoting a staff member',
+        $q$SET LOCAL ROLE akoma_app_role; UPDATE akoma.staff SET role = 'owner' WHERE false$q$, '42501');
+    PERFORM pg_temp.t_err('HIS-10v', 'VR-30, D-03', 'App role re-activating a trainer',
+        $q$SET LOCAL ROLE akoma_app_role; UPDATE akoma.trainer SET is_active = true WHERE false$q$, '42501');
     PERFORM pg_temp.t_err('HIS-10l', 'VR-30, IMP §5.1', 'App role acting as the system "Legacy import" identity',
         format('SET LOCAL ROLE akoma_app_role; SELECT akoma.set_actor_staff(%s)', (SELECT staff_id FROM akoma.staff WHERE role = 'system')), 'AK008');
     PERFORM pg_temp.t_err('HIS-10m', 'VR-30, NFR-11, IMP §4.3', 'App role attributing a NEW future booking to the system "Legacy import" identity (only the migration role may write as it)',

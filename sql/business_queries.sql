@@ -133,7 +133,7 @@ ORDER BY booking_rank, trainer;
 --     "Members with no booking in the last 30 days, including members
 --      who have never booked."
 -- =====================================================================
--- Q3: Members (not anonymised) with no active booking for a class in the 30 days to 2025-02-28 and none already made for a later class, including members who never booked.
+-- Q3: Members (not anonymised) with no active booking for a class that went ahead in the 30 days to 2025-02-28 and none already made for a later class, including members who never booked.
 SELECT
     m.member_id,
     m.full_name,
@@ -161,6 +161,7 @@ LEFT JOIN LATERAL (
         JOIN akoma.class_session AS cs ON cs.session_id = b.session_id
         WHERE b.member_id = m.member_id
           AND b.status    = 'booked'
+          AND cs.status   = 'scheduled'   -- a class the studio cancelled did not happen (D-05)
           AND cs.starts_at < TIMESTAMP '2025-03-01 00:00' AT TIME ZONE 'Africa/Accra'
      ) AS last_class ON true
 WHERE m.status = 'active'
@@ -170,8 +171,9 @@ WHERE m.status = 'active'
         JOIN akoma.class_session AS recent_cs ON recent_cs.session_id = recent_b.session_id
         WHERE recent_b.member_id  = m.member_id
           AND recent_b.status     = 'booked'
+          AND recent_cs.status    = 'scheduled'   -- a studio-cancelled class is not "coming" (D-05, D-11)
           AND recent_cs.starts_at >= TIMESTAMP '2025-01-29 00:00' AT TIME ZONE 'Africa/Accra'
-          -- Phase 9 DEF-03 (owner decision 2026-12-11): no upper bound on the
+          -- DEF-03 (my decision, found in verification): no upper bound on the
           -- class date. A member who, by the reference date, has already booked
           -- a LATER class has not stopped coming, so is not listed (before the
           -- fix they were listed as "only cancelled bookings").
@@ -191,11 +193,25 @@ ORDER BY last_class.last_class_at NULLS FIRST, m.full_name;
 --   b.booking_id IS NULL anti-join gives the same 3 members (checked).
 -- * Window (AMB-06): sessions starting in [2025-01-29 00:00, 2025-03-01
 --   00:00) Accra time = 30 days back from the reference date 2025-02-28,
---   including all of the reference day. Measured on the CLASS date
+--   including all of the reference day. That is 31 calendar dates
+--   (29 Jan .. 28 Feb) on purpose: "the last 30 days" counted back from
+--   the END of the reference day, so a class early on 29 Jan still counts.
+--   Measured on the CLASS date
 --   (class_session.starts_at), because "stopped coming" is about classes,
 --   not about when a booking was typed in.
 -- * Only 'booked' places count as coming (CAP-02): a member whose only
 --   recent bookings were cancelled is listed.
+-- * Only classes that went ahead count (cs.status = 'scheduled', D-05/D-11).
+--   When the studio cancels a session its bookings keep status 'booked'
+--   (the session status says the class did not happen; nothing is
+--   rewritten). Q1/Q2 still count them as demand for that session, but a
+--   member whose only recent class was cancelled BY THE STUDIO has not
+--   come, so Q3 ignores those bookings - including for last_booked_class.
+-- * Members are "as of" the reference date through their BOOKINGS
+--   (booked_at < 2025-03-01, DEF-03), not their sign-up date: in this data
+--   member.created_at is the load date, not the real join date. A member
+--   who joined after 28 Feb would therefore appear as "never booked";
+--   with real sign-up dates, add  AND m.created_at < <reference date + 1>.
 -- * A booked place for a class AFTER the window also counts as coming
 --   (Phase 9, DEF-03): such a member is excluded, provided the booking was
 --   made by the reference date (booked_at < 2025-03-01), so the answer is

@@ -56,6 +56,11 @@ public final class JdbcClassSessionDao implements ClassSessionDao {
             + "SET status = 'cancelled', cancelled_at = now(), cancelled_by_staff_id = ? "
             + "WHERE session_id = ?";
 
+    // Real DELETE. trg_class_session_delete_rules refuses it (AK009) unless the
+    // session is scheduled, not started and never booked; the audit trigger records it.
+    private static final String DELETE =
+            "DELETE FROM akoma.class_session WHERE session_id = ?";
+
     private final JdbcSupport jdbc;
 
     public JdbcClassSessionDao(Connection connection) {
@@ -123,6 +128,13 @@ public final class JdbcClassSessionDao implements ClassSessionDao {
                     statement.setLong(1, cancelledByStaffId);
                     statement.setLong(2, sessionId);
                 });
+        return changed == 1;
+    }
+
+    @Override
+    public boolean delete(long sessionId) {
+        int changed = jdbc.update("delete session " + sessionId, DELETE,
+                statement -> statement.setLong(1, sessionId));
         return changed == 1;
     }
 

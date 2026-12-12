@@ -39,6 +39,7 @@ BEGIN;
 \ir 90_test_fixtures.sql
 \endif
 \ir 99_seed_checks.sql
+\ir 99b_redact_legacy_personal_data.sql
 
 \if :commit
 COMMIT;
