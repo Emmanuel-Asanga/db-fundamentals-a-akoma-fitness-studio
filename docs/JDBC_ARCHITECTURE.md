@@ -312,7 +312,7 @@ run, including the real DELETE of a session created by mistake (S9–S12).
 |---|---|---|
 | L1 | Only two entities: `Member` and `ClassSession` | Bookings, plan changes, prices and attendance are used through SQL. A `BookingDao` would be the natural next DAO |
 | L2 | **The acting staff member can be given twice.** `ClassSessionDao.cancel(sessionId, cancelledByStaffId)` takes a canceller separately from the transaction actor, and nothing requires them to match | The database refuses the system identity and inactive staff (DEF-02). Naming another **active** staff member is allowed by design (OBS-15). Taking the canceller from the transaction actor would remove the duplication |
-| L3 | No retry after a SERIALIZABLE `40001`. No statement or lock timeout | Not needed at READ COMMITTED, which the layer uses. A held session lock blocks bookings for that class until the transaction ends |
+| L3 | No retry after a SERIALIZABLE `40001` (the caller contract is in the `TransactionRunner` Javadoc) | Not needed at READ COMMITTED, which the layer uses. Since 2026-12-12 `ConnectionFactory` sets `lock_timeout` 5 s and `statement_timeout` 30 s, so a held session lock blocks a Java caller for at most 5 s (55P03) |
 | L4 | One new connection per transaction (no pool) | Fine for a demo. `ConnectionFactory` is the single place to add a pool |
 | L5 | `findAll()` has no paging | Fine at studio size. Add `LIMIT`/`OFFSET` if the number of members grows |
 | L6 | `Member.toString()` prints the e-mail and phone | Acceptable for fake demo data. A real application should mask them. The audit log already leaves them out |

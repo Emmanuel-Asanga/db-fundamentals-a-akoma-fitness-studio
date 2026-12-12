@@ -579,7 +579,8 @@ Totals: Part A 32 PASS; Part B 29 PASS, 2 INFO, 0 FAIL (`db/tests/results/system
 - **2–6 connections on one machine.** It proves the locking logic, not behaviour with hundreds of connections.
 - **CC-5 observed only one ordering**: lowering first. The opposite ordering, booking first so the lowering gets AK004, is proven only
   sequentially (CAP-05).
-- **No lock or statement timeout is set.** A transaction that holds a session lock blocks bookings for that one class until it ends.
+- **Timeouts are set for the Java layer only.** Its connections give up a lock wait after 5 s and cancel a statement after 30 s
+  (`ConnectionFactory`, 2026-12-12). A session lock held by another client, such as `psql`, still blocks bookings for that one class until it ends.
 - **Retrying after a SERIALIZABLE `40001`** is left to the caller.
 
 ## 8. Virtual classes without a rebuild

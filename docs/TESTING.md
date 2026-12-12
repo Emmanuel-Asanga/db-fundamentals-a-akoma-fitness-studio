@@ -205,7 +205,7 @@ failing test pass. Each change is commented in its file (`process/VERIFICATION_R
 | ID | Observation | Impact |
 |---|---|---|
 | OBS-20 | **Fixed before submission.** Check A1 compared total row counts with the Phase 6 seed, so it failed once the Java demo had added rows | A1 now counts only the rows the seed loaded (audited as the Legacy import) and reports the rows added since |
-| OBS-17 | No statement or lock timeout is set. A blocked call waits until the lock is released | A long-held lock blocks bookings for that one class |
+| OBS-17 | **Fixed for the Java layer (2026-12-12).** `ConnectionFactory` sets `lock_timeout` 5 s and `statement_timeout` 30 s; R-D04 shows a blocked call ending with 55P03 after about 5 s. Clients other than the Java layer still set none | A lock held by such a client still blocks bookings for that one class |
 | OBS-14 | No automatic retry after a SERIALIZABLE `40001` | Only matters if a caller chooses SERIALIZABLE. The Java layer uses READ COMMITTED |
 | OBS-22 | Deactivating a trainer and creating a session for them at the same instant was tested one after the other, not raced | A theoretical race, unlikely at this studio's scale |
 
