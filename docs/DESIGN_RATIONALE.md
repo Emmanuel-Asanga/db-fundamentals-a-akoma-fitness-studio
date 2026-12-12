@@ -8,8 +8,9 @@ The owner needs four things:
 3. **History that is never lost.**
 4. **To know who changed a price or a booking, and when.**
 
-Every decision below is judged against those four. Detail and evidence: [`MODEL.md`](../MODEL.md) (model and ambiguity log),
-[`IMPLEMENTATION_NOTES.md`](../IMPLEMENTATION_NOTES.md) (schema), [`VERIFICATION_REPORT.md`](../VERIFICATION_REPORT.md) (tests). All
+Every decision below is judged against those four. Internal codes such as AMB-01 or D-01 are explained in
+[`GLOSSARY.md`](GLOSSARY.md). Detail and evidence: [`MODEL.md`](../MODEL.md) (model and ambiguity log),
+[`IMPLEMENTATION_NOTES.md`](process/IMPLEMENTATION_NOTES.md) (schema), [`VERIFICATION_REPORT.md`](process/VERIFICATION_REPORT.md) (tests). All
 table and constraint names below are the real names in `db/schema/`.
 
 ## Summary (one page)
@@ -22,6 +23,8 @@ My decisions, what I rejected, and what each gives the owner. Sections 1–11 ho
 | **Plan history as periods** `[start, end)`, which can't overlap (EXCLUDE) | A "current plan" column; a log of changes | "Which plan on date X" is one lookup (Q5). An old plan never disappears |
 | **Prices as dated rows**: append-only, never back-dated | Updating the price in place | The price on any past date stays answerable |
 | **Trainer = a specialisation of staff** (PK = FK) | A free-text trainer name | "Led by a trainer" is a foreign key; a trainer can't be double-booked (EXCLUDE on time range) |
+| **Room as an optional table** with the same no-overlap rule as trainers | No rooms (the CSVs have none); a required room | A room can't be booked twice. Old sessions keep no room, because no room data was invented |
+| **Booking rules in the database**: a plan is needed on the booking day; a member can't hold two overlapping classes | Leaving both to the application | No client can book a member who has no plan, or put one person in two classes at once |
 | **Capacity per session, enforced by a trigger** that locks the session row and then counts the bookings | A stored counter; relying on SERIALIZABLE; one row per place | A class can't be overbooked, even by simultaneous bookings (race tests: 6 connections for 2 places → exactly 2; 8 Java threads → exactly 2, §7.5) |
 | **Rules in the database** (CHECK, UNIQUE, EXCLUDE, triggers). Every FK is **RESTRICT**, plus one NO ACTION for the note correction chain | Validation in Java only; CASCADE | No client can bypass a rule. A parent that is in use is history, so deleting it is refused rather than cascaded |
 | **Audit written by a trigger**; every change needs an actor | Logging in the application | Who changed what and when, for every insert, update and delete |
@@ -32,10 +35,11 @@ My decisions, what I rejected, and what each gives the owner. Sections 1–11 ho
 column now depends on its own key only. The plan a booking was made under is **derived** from the date, not copied. The one
 deliberate redundancy is `status` stored next to `cancelled_at`, which a CHECK keeps consistent (§5.6).
 
-**What "delete" means here.** Nothing that is history is deleted: members are anonymised, and sessions that were booked, have started
-or were cancelled are cancelled. One case is a real DELETE (D-01): a session **created by mistake** (still scheduled, in the future,
-never booked) is not history yet, so it is removed, and the removal is audited. The database decides which case applies
-(`trg_class_session_delete_rules`). The Java layer offers both `delete()` and `cancel()`.
+**What "delete" means here.** Nothing that is history is deleted: members with history are anonymised, and sessions that were
+booked, have started or were cancelled are cancelled. A row **created by mistake** is not history yet, so it is really deleted, and
+the delete is audited: a session that is still scheduled, in the future and never booked (D-01), or a member with no booking, plan,
+note or recorded action (AMB-47). The database decides which case applies (`trg_class_session_delete_rules`,
+`trg_member_delete_rules`). The Java layer offers `delete()` and `cancel()` for sessions, and `delete()` and `anonymise()` for members.
 
 **Virtual classes without a rebuild (§8).** `class_session.delivery_mode` (required, no default) and `join_details`, tied together by one
 CHECK. No new table, no changed query. Capacity, history and the trainer no-overlap rule apply to both modes, including a trainer moving
@@ -53,11 +57,14 @@ media or needed full-text search at scale.
 so it cannot invent an owner to act as. It is still trusted to name the real person behind each change. The next step, if the studio
 needs proof against a dishonest application, is one database login per staff member, with the actor taken from `session_user`.
 
-**Rooms (AMB-01).** The brief names trainers, not rooms, so double-booking is prevented for trainers. Adding rooms needs one table, a
-nullable `room_id` on in-person sessions and a second EXCLUDE (room, time). Nothing else changes.
+**Rooms (AMB-01).** The rubric says a room must never be booked twice, but the CSVs have no rooms. So `room` is its own table and
+`class_session.room_id` is optional and allowed only for in-person classes. A second EXCLUDE (room, time) stops a double-booked room,
+exactly as for trainers. The 21 migrated sessions keep no room rather than an invented one. A room in use is deactivated, never
+deleted.
 
-**Studio-cancelled classes (D-11).** Their bookings keep status `booked`; the session status records that the class did not happen.
-Q1 and Q2 count them as demand for that session. Q3 ("stopped coming") ignores them, because the member did not come.
+**Studio-cancelled classes (D-11, AMB-48).** Their bookings keep status `booked`; the session status records that the class did not
+happen. Q1 still lists the class, labelled cancelled, with how full it was. Q2 and Q3 ignore those bookings: the trainer did not teach
+the class, and the member did not come. Both queries now use the same rule.
 
 **Improvement beyond the brief (§10):** attendance tracking, so "stopped coming" can mean *stopped attending*, not just stopped booking.
 
@@ -367,7 +374,7 @@ provisional). Any answer for a date before that is "no plan".
 
 **Evidence.** HIS-01–03 passed 23 of 23. Across the seed, **0 of 480 member-days** have zero or several plans, and all 3 rows of
 `plan_changes.csv` are reproduced. Every attempt to rewrite the past was refused. BQ5 matched an independent oracle built directly from
-the CSV (`VERIFICATION_REPORT.md` §6.4, §7.4).
+the CSV (`process/VERIFICATION_REPORT.md` §6.4, §7.4).
 
 ### 6.3 Booking history
 
@@ -459,7 +466,7 @@ The owner asked to know who changed a price or a booking, and when. `audit_log` 
   the audit log never keeps a member's details after anonymisation (IMP-02). Two copies are outside that guarantee today: the
   member's notes and the admin-only raw CSV copy (§9.4).
 
-**Evidence.** HIS-07–10, plus the Phase 9 retests of DEF-02 for every actor column (`VERIFICATION_REPORT.md` §6.4 and §11).
+**Evidence.** HIS-07–10, plus the Phase 9 retests of DEF-02 for every actor column (`process/VERIFICATION_REPORT.md` §6.4 and §11).
 
 **Trust boundary (D-03).** The actor comes from `akoma.set_actor_staff(id)`, which the application calls. It accepts any *active*
 staff member. Two things follow. First, the application must not be able to create its own "owner" to act as, so `akoma_app_role`
@@ -566,7 +573,7 @@ owner's priority: "never past capacity" comes before "never refuse".
 | CC-G | Whole database | **0 sessions over capacity** (outside the deliberate CC-3 session) |
 
 Totals: Part A 32 PASS; Part B 29 PASS, 2 INFO, 0 FAIL (`db/tests/results/system_activity3_2026-12-11_1953.txt`). Details are in
-`VERIFICATION_REPORT.md` §5 and §9.
+`process/VERIFICATION_REPORT.md` §5 and §9.
 
 **What this evidence does not cover**
 - **2–6 connections on one machine.** It proves the locking logic, not behaviour with hundreds of connections.
@@ -628,14 +635,14 @@ A virtual class is still a class session. Members book it, it has a trainer and 
   role. That's acceptable for a class link, but not for a secret such as a host password.
 - **Hybrid classes** (some members in the room, some online, AMB-21) are not supported. They would need a third mode and probably separate
   capacities, which is a real model change.
-- **Rooms are not modelled** (AMB-01). The path is the same pattern: a `room` table, an optional `room_id` required when in person, and a
-  second exclusion constraint for "no room booked twice".
+- **Rooms are optional** (AMB-01, added 2026-12-12). `room` is its own table; `room_id` is allowed only for in-person sessions, and a
+  second exclusion constraint stops a room being booked twice. A virtual class never has a room. Migrated sessions have none.
 - **Time zones** matter more for online members elsewhere. Times are stored as absolute instants (`timestamptz`) and reported in studio
   time (Africa/Accra). Whether members should see their own local time is still an open question (AMB-08).
 - **No real virtual class exists yet.** Every seeded session is `in_person`: the 21 from the CSV, which has no virtual classes, and the test fixture. Virtual support is
   proven by tests (DB-13, I-03) and by the demo, not by real data.
 
-**Evidence.** DB-13 (the CHECK, valid and invalid cases) and I-03 (the Java virtual-session lifecycle) both PASS (`VERIFICATION_REPORT.md`
+**Evidence.** DB-13 (the CHECK, valid and invalid cases) and I-03 (the Java virtual-session lifecycle) both PASS (`process/VERIFICATION_REPORT.md`
 §3.4, VR-31).
 
 ## 9. Where the free-form notes live: in PostgreSQL, isolated
@@ -714,7 +721,7 @@ The last two rows are the most important open gaps for privacy. A small database
 anonymise a member and delete their notes in one transaction. That's the natural next step once the owner confirms the erasure rule
 (AMB-26).
 
-**Evidence.** N-01–N-10 and I-04 all PASS (`VERIFICATION_REPORT.md` §10, VR-32). VR-33 records the review of the recommendation itself.
+**Evidence.** N-01–N-10 and I-04 all PASS (`process/VERIFICATION_REPORT.md` §10, VR-32). VR-33 records the review of the recommendation itself.
 
 ## 10. Improvement beyond the brief
 
@@ -731,4 +738,4 @@ back-dated cancellation could cancel a booking after the class had started. The 
 - the stopped-coming report mislabelled members who had a future booking;
 - the setup template was missing three settings.
 
-The status of every requirement, with evidence, is in `VERIFICATION_REPORT.md`.
+The status of every requirement, with evidence, is in `process/VERIFICATION_REPORT.md`.

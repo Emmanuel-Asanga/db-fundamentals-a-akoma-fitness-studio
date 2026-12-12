@@ -3,11 +3,11 @@
 Phase 5: Database Solution Architecture and Modelling
 
 **Status: approved.** The reviewer approved this model, the ERDs, the ambiguity log and the §15 decisions on 2026-12-11 at 15:53
-(recorded in `IMPLEMENTATION_NOTES.md` §0). It is implemented in `db/schema/`. Labels below such as "provisional" mean a decision I
+(recorded in `docs/process/IMPLEMENTATION_NOTES.md` §0). It is implemented in `db/schema/`. Labels below such as "provisional" mean a decision I
 took where the brief was silent, which the real studio owner could still overturn. They do not mean the model is waiting for approval.
 
-Prepared: 2026-12-11 · Inputs: `REQUIREMENTS.md` (Phase 1), `RECONNAISSANCE.md`, `BASELINE_INVESTIGATION.md`,
-`ROOT_CAUSE_AND_BUSINESS_RULES.md`, `BUSINESS_QUESTIONS.md`, `README.md`, lab brief, `data/*.csv` (read only).
+Prepared: 2026-12-11 · Inputs: `docs/process/REQUIREMENTS.md` (Phase 1), `docs/process/RECONNAISSANCE.md`, `docs/process/BASELINE_INVESTIGATION.md`,
+`docs/process/ROOT_CAUSE_AND_BUSINESS_RULES.md`, `BUSINESS_QUESTIONS.md`, `README.md`, lab brief, `data/*.csv` (read only).
 
 Labels used throughout:
 
@@ -78,7 +78,7 @@ Reference date: **today = 2025-02-28**; "last month" = February 2025 (BUSINESS_Q
 
 ## 3. Confirmed requirements and assumptions
 
-### 3.1 Confirmed requirements (from `REQUIREMENTS.md`, status S)
+### 3.1 Confirmed requirements (from `docs/process/REQUIREMENTS.md`, status S)
 
 - Members uniquely identifiable (FR-01); plans and prices (FR-02); plan history never lost and plan on any past date (FR-03, FR-04).
 - Trainers (FR-06); class types (FR-07); sessions with time, capacity and trainer (FR-08); in-person and virtual (FR-09, NFR-16).
@@ -584,7 +584,7 @@ In priority order for the modelling check-in:
 | 13 | Booking/session status kept alongside cancelled_at (controlled redundancy) | §12.3 | Departs from strict 3NF |
 
 **Gate:** no production DDL and no Phase 6 work until the reviewer has checked this document, the conceptual and logical ERDs, and the ambiguity log.
-*Approval reported (verbally) on 2026-12-11 at 15:53. Phase 6 work began at 15:49, four minutes earlier (`IMPLEMENTATION_NOTES.md` §0);
+*Approval reported (verbally) on 2026-12-11 at 15:53. Phase 6 work began at 15:49, four minutes earlier (`docs/process/IMPLEMENTATION_NOTES.md` §0);
 the first schema commit is at 17:21. No written reviewer feedback is in the repository yet, and changes made after the approval
 (DEV-01, DEV-02, AMB-45, the attendance entities) are listed in `docs/ASSUMPTIONS_AND_DECISIONS.md` §5 for the reviewer.*
 
@@ -628,7 +628,7 @@ row has an active, accountable staff author and is audited (AMB-41 – AMB-44).
 
 **What did not change:** bookings, the capacity rule (a checked-in member still holds the place), BQ1–BQ5. Implementation:
 `db/schema/20_attendance.sql`; reports `attendance_by_member` / `attendance_by_class` (`sql/attendance_report.sql`); evidence in
-`VERIFICATION_REPORT.md` §11A.
+`docs/process/VERIFICATION_REPORT.md` §11A.
 
 ## 17. Changes after the grading review (2026-12-12)
 

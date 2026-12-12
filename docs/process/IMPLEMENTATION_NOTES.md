@@ -5,7 +5,7 @@ Phase 6: Physical Database Implementation · Started 2026-12-11 · Target: Postg
 > **Phase 10 note (2026-12-12).** This file records Phase 6 as built on 2026-12-11. Since then: the target was PostgreSQL 18.7 (not 17);
 > Phase 9 added rules for DEF-01, DEF-02 and DEF-05 (AK010, more triggers); the attendance improvement added 2 tables, 5 foreign keys and
 > AK011 (13 tables, 26 FKs: 25 RESTRICT + 1 NO ACTION); owner decisions added name-length limits. Current state:
-> [`docs/DESIGN_RATIONALE.md`](docs/DESIGN_RATIONALE.md), [`docs/TESTING.md`](docs/TESTING.md). The reviewer approval in §0 is still recorded
+> [`docs/DESIGN_RATIONALE.md`](../DESIGN_RATIONALE.md), [`docs/TESTING.md`](../TESTING.md). The reviewer approval in §0 is still recorded
 > as verbal only.
 
 ## Status summary (2026-12-11)

@@ -2,8 +2,8 @@
 
 This document explains how [`sql/business_queries.sql`](../sql/business_queries.sql) answers the five official questions in
 [`BUSINESS_QUESTIONS.md`](../BUSINESS_QUESTIONS.md). The SQL file itself holds the final queries, each with a one-line note and detailed
-comments. The Phase 7 report with the full result tables is [`BUSINESS_QUERIES.md`](../BUSINESS_QUERIES.md), and the Phase 9 verification
-is in [`VERIFICATION_REPORT.md`](../VERIFICATION_REPORT.md) §7.
+comments. The Phase 7 report with the full result tables is [`BUSINESS_QUERIES.md`](process/BUSINESS_QUERIES.md), and the Phase 9 verification
+is in [`VERIFICATION_REPORT.md`](process/VERIFICATION_REPORT.md) §7.
 
 ```powershell
 psql -U postgres -d akoma -f sql/business_queries.sql                                    # all five, with the official examples
@@ -160,7 +160,7 @@ Each query below says how it avoids these traps, and which wrong version was run
 |---|---|---|
 | 7 | Each query compared with hand-worked expected answers (`MODEL.md` §14). Wrong versions run to show what each design choice prevents | All match. Output: `sql/results/business_queries_akoma_2026-12-11.txt` |
 | 7 | Edge cases S1–S4 (`sql/tests/business_queries_edge_cases.sql`): cancellations, zero activity and privacy, date boundaries, one plan per date. Each scenario runs inside a rolled-back transaction | Run on `akoma`: `sql/results/edge_cases_akoma_2026-12-11.txt`. Data identical before and after |
-| 9 | The delivered file run unchanged. Every base answer **re-derived independently from the CSV files** and compared exactly. Edge data passed through every real trigger and constraint. All five queries run with the client in UTC+14 and UTC−11 | 46 PASS, 1 FAIL (DEF-03), 1 REVIEW. DEF-03 was fixed and retested. Final: **all PASS** (`VERIFICATION_REPORT.md` §7.4, §11) |
+| 9 | The delivered file run unchanged. Every base answer **re-derived independently from the CSV files** and compared exactly. Edge data passed through every real trigger and constraint. All five queries run with the client in UTC+14 and UTC−11 | 46 PASS, 1 FAIL (DEF-03), 1 REVIEW. DEF-03 was fixed and retested. Final: **all PASS** (`process/VERIFICATION_REPORT.md` §7.4, §11) |
 
 ## Known limitations across all queries
 

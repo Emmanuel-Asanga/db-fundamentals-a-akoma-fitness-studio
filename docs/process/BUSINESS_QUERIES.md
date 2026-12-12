@@ -1,7 +1,7 @@
 # Akoma Fitness Studio – Phase 7: SQL Business Queries and Reporting
 
-Phase 7 · 2026-12-11 · Deliverables: [`sql/business_queries.sql`](sql/business_queries.sql),
-[`sql/tests/business_queries_edge_cases.sql`](sql/tests/business_queries_edge_cases.sql), evidence in [`sql/results/`](sql/results/)
+Phase 7 · 2026-12-11 · Deliverables: [`sql/business_queries.sql`](../../sql/business_queries.sql),
+[`sql/tests/business_queries_edge_cases.sql`](../../sql/tests/business_queries_edge_cases.sql), evidence in [`sql/results/`](../../sql/results)
 
 ## Status summary
 
@@ -15,7 +15,7 @@ Phase 7 · 2026-12-11 · Deliverables: [`sql/business_queries.sql`](sql/business
 Open items: owner confirmation of the provisional rules the queries apply (§8).
 
 > **Phase 10 note.** A per-query explanation (tables, techniques, joins and filters, zero-activity handling, historical dates,
-> limitations) is in [`docs/SQL_QUERIES.md`](docs/SQL_QUERIES.md). Phase 9 re-verified every query against the CSV files and fixed
+> limitations) is in [`docs/SQL_QUERIES.md`](../SQL_QUERIES.md). Phase 9 re-verified every query against the CSV files and fixed
 > one defect in Q3 (DEF-03, `VERIFICATION_REPORT.md` §7.4 and §11).
 
 ## 1. Database readiness
@@ -89,7 +89,7 @@ in the Java layer the same queries use `?` placeholders. Members are found by e-
 ## 4. Final SQL
 
 The final queries, each with its one-line annotation, concept notes and verification notes, are in
-[`sql/business_queries.sql`](sql/business_queries.sql) (kept in one place so the report cannot drift from the code). No query uses
+[`sql/business_queries.sql`](../../sql/business_queries.sql) (kept in one place so the report cannot drift from the code). No query uses
 `SELECT *`; all joins are explicit; all aliases are meaningful.
 
 ```
@@ -99,7 +99,7 @@ psql -U postgres -d akoma -v q5_member_email=kwame.o@example.com -v q5_on_date=2
 
 ## 5. Execution results on `akoma`
 
-Full output: [`sql/results/business_queries_akoma_2026-12-11.txt`](sql/results/business_queries_akoma_2026-12-11.txt) (saved before
+Full output: [`sql/results/business_queries_akoma_2026-12-11.txt`](../../sql/results/business_queries_akoma_2026-12-11.txt) (saved before
 the D-05 change to Q3's text; Q3's answer, 3 rows, is unchanged). All results equal
 the hand-checked answers in MODEL.md §14. Surrogate ids differ from the replica (identity values are used up by rolled-back dry runs),
 so no query or test relies on them.

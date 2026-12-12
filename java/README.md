@@ -8,14 +8,14 @@ CRUD per entity, and why a session has both `delete` and `cancel`: [`../README.m
 
 | Deliverable | Where |
 |---|---|
-| Java project source | [`src/main/java/com/akoma/fitness/`](src/main/java/com/akoma/fitness/) |
+| Java project source | [`src/main/java/com/akoma/fitness/`](src/main/java/com/akoma/fitness) |
 | Two model classes | [`model/Member.java`](src/main/java/com/akoma/fitness/model/Member.java), [`model/ClassSession.java`](src/main/java/com/akoma/fitness/model/ClassSession.java) (+ 3 enums) |
 | Two DAO interfaces | [`dao/MemberDao.java`](src/main/java/com/akoma/fitness/dao/MemberDao.java), [`dao/ClassSessionDao.java`](src/main/java/com/akoma/fitness/dao/ClassSessionDao.java) |
 | Two DAO implementations | [`dao/jdbc/JdbcMemberDao.java`](src/main/java/com/akoma/fitness/dao/jdbc/JdbcMemberDao.java), [`dao/jdbc/JdbcClassSessionDao.java`](src/main/java/com/akoma/fitness/dao/jdbc/JdbcClassSessionDao.java) |
-| Connection configuration | [`config/`](src/main/java/com/akoma/fitness/config/), [`.env.example`](.env.example) |
+| Connection configuration | [`config/`](src/main/java/com/akoma/fitness/config), [`.env.example`](.env.example) |
 | PostgreSQL JDBC dependency | [`pom.xml`](pom.xml) – `org.postgresql:postgresql:42.7.15` |
 | Runnable plain-Java demo | [`demo/DaoDemo.java`](src/main/java/com/akoma/fitness/demo/DaoDemo.java) |
-| Test evidence | [`evidence/`](evidence/) – section 6 |
+| Test evidence | [`evidence/`](evidence) – section 6 |
 | Setup and execution | sections 1–3 |
 | JDBC and DAO design explanation | [`../docs/JDBC_ARCHITECTURE.md`](../docs/JDBC_ARCHITECTURE.md) |
 
@@ -148,7 +148,7 @@ try-with-resources, and the layer's limitations.
 
 | # | Limitation | Decision |
 |---|---|---|
-| L1 | ~~An **inactive trainer can be scheduled**~~ – **fixed in Phase 9 (DEF-01)** | Fixed in the schema, not in Java: `trg_class_session_trainer_available` refuses it (AK010 → `BusinessRuleException`, tests R01-a…n in `db/tests/system/09_defect_retests.sql`), and a trainer with future scheduled sessions cannot be deactivated. See `VERIFICATION_REPORT.md` §11 |
+| L1 | ~~An **inactive trainer can be scheduled**~~ – **fixed in Phase 9 (DEF-01)** | Fixed in the schema, not in Java: `trg_class_session_trainer_available` refuses it (AK010 → `BusinessRuleException`, tests R01-a…n in `db/tests/system/09_defect_retests.sql`), and a trainer with future scheduled sessions cannot be deactivated. See `../docs/process/VERIFICATION_REPORT.md` §11 |
 | L2 | `ClassSession` copy methods repeat all 13 fields | Accepted for four methods; a builder if it grows |
 | L3 | `Member.toString()` prints email and phone | Fine for fake demo data; mask in a real application (the audit log already strips them) |
 | L4 | `MemberDao.findAll()` has no paging | Fine at studio size; add `LIMIT/OFFSET` if it grows |

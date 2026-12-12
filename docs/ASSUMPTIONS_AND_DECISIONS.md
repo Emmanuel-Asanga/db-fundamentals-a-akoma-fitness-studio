@@ -12,9 +12,9 @@ It does not repeat the full reasoning. Each row links to where the full entry li
 | Source | What it holds |
 |---|---|
 | [`MODEL.md`](../MODEL.md) §13 | **The full ambiguity log**: AMB-01 to AMB-44, each with interpretations, the decision, its impact and its status |
-| [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](../ROOT_CAUSE_AND_BUSINESS_RULES.md) §5, §7 | How the log stood in Phase 4, and the decisions referred to the reviewer |
-| [`IMPLEMENTATION_NOTES.md`](../IMPLEMENTATION_NOTES.md) §0, §2.4, §7.5, §10, §11 | Approval status, Phase 6 decisions Q1–Q4, seed decisions, implementation rules IMP-01–03, deviations DEV-01 and DEV-02 |
-| [`VERIFICATION_REPORT.md`](../VERIFICATION_REPORT.md) §11.0, §11A, §11B | Owner decisions taken during testing, the attendance decisions, and DB-10d and E-06 |
+| [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](process/ROOT_CAUSE_AND_BUSINESS_RULES.md) §5, §7 | How the log stood in Phase 4, and the decisions referred to the reviewer |
+| [`IMPLEMENTATION_NOTES.md`](process/IMPLEMENTATION_NOTES.md) §0, §2.4, §7.5, §10, §11 | Approval status, Phase 6 decisions Q1–Q4, seed decisions, implementation rules IMP-01–03, deviations DEV-01 and DEV-02 |
+| [`VERIFICATION_REPORT.md`](process/VERIFICATION_REPORT.md) §11.0, §11A, §11B | Owner decisions taken during testing, the attendance decisions, and DB-10d and E-06 |
 
 Status labels follow `MODEL.md`:
 - **Provisional:** decided and implemented, but the owner still has to confirm it.
@@ -30,7 +30,7 @@ These are the decisions that most shape the schema and the answers. Totals acros
 
 | ID | What was unclear | Decision taken | Status |
 |---|---|---|---|
-| AMB-01 | The rubric says "a tutor or room booked twice", but the brief has trainers and no rooms | "Tutor" means trainer. There is no trainer overlap, across in-person and virtual classes. Rooms are not modelled, and the way to add them is described | Provisional, **approved by the reviewer** (§3) |
+| AMB-01 | The rubric says "a tutor or room booked twice", but the brief has trainers and no rooms | "Tutor" means trainer. There is no trainer overlap, across in-person and virtual classes. Rooms were first left out (approved by the reviewer, §3); after the grading review they were added as an optional table with their own no-overlap rule (2026-12-12, `MODEL.md` §17) | Implemented |
 | AMB-03 | Which of bookings 86–94 overfilled Strength on 2025-02-07 | Bookings 86–93 were loaded. 94 was refused by the database and kept as evidence. So BQ1 shows 100 %, not 112.5 % | Provisional |
 | AMB-04 | Booking 95: a duplicate or a guest? | A duplicate. Refused, and kept in `legacy` | Provisional |
 | AMB-05 | Which plan applies on the day of a plan change | The new plan, from the start of that day (half-open periods) | Provisional |
@@ -63,7 +63,7 @@ These are the decisions that most shape the schema and the answers. Totals acros
 
 | Date | Event | Evidence |
 |---|---|---|
-| 2026-12-11 15:49 | Phase 6 started before the review, on the student's instruction | `IMPLEMENTATION_NOTES.md` §0 |
+| 2026-12-11 15:49 | Phase 6 started before the review, on the student's instruction | `process/IMPLEMENTATION_NOTES.md` §0 |
 | 2026-12-11 15:53 | The student reports the reviewer **approved `MODEL.md`**, including the ERDs, the ambiguity log and all 13 decisions in §15 (rooms not modelled among them) | **Reported verbally. No written feedback is in the repository** |
 | After approval | DEV-01 and DEV-02 (§5) are marked "reviewer to be informed" | Whether the reviewer was told is **not recorded** |
 
@@ -91,7 +91,7 @@ These are stated in `README.md` §11, `docs/DESIGN_RATIONALE.md` §4.2 and §9.4
 | DEV-02 | New staff role `general`, for trainers who only teach | Removing `trainer` as a role (§12.3, fix 1) left no valid role for them | Accepted. Applied with `db/dev_changes/001`. Reviewer to be informed |
 | Q1–Q4 (Phase 6) | E-mail stored in lower case. Past-dated rows allowed only for the legacy import. `delivery_mode` has no default | Implementation choices within the model | Decided by the student |
 | IMP-01–03 | A member books only their own place. The audit log never stores name, e-mail or phone. The database stamps the time of each event | Implementation rules that follow from the model | Implemented |
-| Phase 9 decisions | **OBS-15:** a row may name another *active* staff member. **DEF-01:** a trainer with future sessions cannot be deactivated. **DEF-03:** a later booking means the member has not stopped coming. **OBS-16:** the database stamps `cancelled_at` | Defects and observations found by testing | Implemented and retested (`VERIFICATION_REPORT.md` §11.0) |
+| Phase 9 decisions | **OBS-15:** a row may name another *active* staff member. **DEF-01:** a trainer with future sessions cannot be deactivated. **DEF-03:** a later booking means the member has not stopped coming. **OBS-16:** the database stamps `cancelled_at` | Defects and observations found by testing | Implemented and retested (`process/VERIFICATION_REPORT.md` §11.0) |
 | DB-10d, E-06 | A price with 3 decimals is rounded half-up. Names are at most 200 characters | My decisions ("owner decisions": the owner was not available, see `docs/TESTING.md` §2) | Implemented (`db/dev_changes/005`) |
 | D-01 (pre-submission) | A class session **created by mistake** (scheduled, not started, never booked) may be deleted, and the delete is audited. Every other session can only be cancelled (AK009). The app role gets DELETE on `class_session` only | The brief asks for a real delete in the Java layer. Such a session is not history yet, so deleting it loses nothing that Q1–Q4 or a dispute needs | Implemented (`db/schema/16`, `18`; `db/dev_changes/006`) |
 | D-03 (pre-submission) | The app role can only **read** `staff` and `trainer`. Staff administration is an admin task | Otherwise the application could create an "owner" and act as it in the audit. The remaining trust in the application is documented (`DESIGN_RATIONALE.md` §6.5) | Implemented (`db/schema/18`; `db/dev_changes/006`) |
