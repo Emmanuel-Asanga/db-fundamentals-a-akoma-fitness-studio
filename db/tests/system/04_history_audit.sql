@@ -365,13 +365,14 @@ DO $$ BEGIN
     PERFORM pg_temp.t_err('HIS-10l', 'VR-30, IMP §5.1', 'App role acting as the system "Legacy import" identity',
         format('SET LOCAL ROLE akoma_app_role; SELECT akoma.set_actor_staff(%s)', (SELECT staff_id FROM akoma.staff WHERE role = 'system')), 'AK008');
     PERFORM pg_temp.t_err('HIS-10m', 'VR-30, NFR-11, IMP §4.3', 'App role attributing a NEW future booking to the system "Legacy import" identity (only the migration role may write as it)',
-        format('SET LOCAL ROLE akoma_app_role; SELECT akoma.set_actor_staff(%s); INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (%s, %s, %s)',
-               pg_temp.id('desk'), pg_temp.id('m1'), pg_temp.id('s3'), (SELECT staff_id FROM akoma.staff WHERE role = 'system')), '*');
+        format('SET LOCAL ROLE akoma_app_role; SELECT akoma.set_actor_staff(%s); INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (%s, %s, current_date, %s); INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (%s, %s, %s)',
+               pg_temp.id('desk'), pg_temp.id('m3'), pg_temp.id('monthly'), pg_temp.id('desk'), pg_temp.id('m3'), pg_temp.id('s2'), (SELECT staff_id FROM akoma.staff WHERE role = 'system')), '*');
     -- control for HIS-10m: the SAME statement naming the front desk is accepted, so a refusal above is about the system identity.
-    -- m1 / s3: m1 has a plan today (PLN-09, AK012) and no booking on s3; m3 has left (no plan).
+    -- m3 has left, so both statements first record a new plan for m3 (PLN-09: a plan is needed to book,
+    -- AK012); the refusal in HIS-10m is then about the system identity only. Both are undone.
     PERFORM pg_temp.t_ok('HIS-10m2', 'VR-30', 'Control for HIS-10m: same booking by the app role, attributed to the real front-desk user',
-        format('SET LOCAL ROLE akoma_app_role; SELECT akoma.set_actor_staff(%s); INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (%s, %s, %s)',
-               pg_temp.id('desk'), pg_temp.id('m1'), pg_temp.id('s3'), pg_temp.id('desk')), false);
+        format('SET LOCAL ROLE akoma_app_role; SELECT akoma.set_actor_staff(%s); INSERT INTO akoma.membership_period (member_id, plan_id, start_date, recorded_by_staff_id) VALUES (%s, %s, current_date, %s); INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (%s, %s, %s)',
+               pg_temp.id('desk'), pg_temp.id('m3'), pg_temp.id('monthly'), pg_temp.id('desk'), pg_temp.id('m3'), pg_temp.id('s2'), pg_temp.id('desk')), false);
 END $$;
 
 -- ---- Whose name goes in the audit? The row's "by" column wins over the session actor ----

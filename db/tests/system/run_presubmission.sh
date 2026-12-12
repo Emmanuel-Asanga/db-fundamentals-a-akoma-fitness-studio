@@ -80,6 +80,8 @@ if [ -f db/dev_changes/007_consistency_fixes.sql ] && git cat-file -e "$REF:db/s
   step "5 Seed it (seed scripts of this checkout)" akoma_ps_head -q -v commit=true -v fixtures=true -f db/seed/run_seed.sql
   step "5 Apply db/dev_changes/007_consistency_fixes.sql" akoma_ps_head -q -f db/dev_changes/007_consistency_fixes.sql
   if $P -d akoma_ps_head -q -f db/dev_changes/007_consistency_fixes.sql >/dev/null 2>&1; then say "5 Second run of 007 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "5 Second run of 007 -> refused as designed (PASS)"; fi
+  # a database this old also needs every later change script before it can equal a fresh build
+  [ -f db/dev_changes/008_review_fixes.sql ] && step "5 Then apply db/dev_changes/008_review_fixes.sql" akoma_ps_head -q -f db/dev_changes/008_review_fixes.sql
   fresh
   d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')
   n=$(grep -c . <<<"$d"); say "5 Fingerprint migrated vs fresh build: $n difference(s) $([ "$n" -eq 0 ] && echo PASS || echo FAIL)"; [ -n "$d" ] && say "$d"
