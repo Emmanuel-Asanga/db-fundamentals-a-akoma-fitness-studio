@@ -152,7 +152,7 @@ without a particular booking, it does not belong on the booking.**
 **Deliberately absent relationships**
 - **Booking → Plan.** The plan is derived from the periods by date. A copy is exactly what went stale in the spreadsheet (DQ-04).
 - **Booking → Trainer.** The trainer is reached through the session. A copy could disagree with it.
-- **Audit log → the audited row.** The log covers 12 tables and must outlive the row it describes, so it has no FK. Its actor columns do
+- **Audit log → the audited row.** The log covers 13 tables and must outlive the row it describes, so it has no FK. Its actor columns do
   have FKs.
 
 **Why every foreign key refuses deletes.** There are 26 foreign keys. 25 are `ON DELETE RESTRICT` and one is `NO ACTION`; none
@@ -210,7 +210,7 @@ CHECK can only see the row being written. These rules depend on other rows or ta
 - history cannot be edited or deleted (AK006, AK009);
 - prices cannot be back-dated (AK007).
 
-The triggers raise named error codes (`AK001`–`AK011`, listed in `db/README.md`), so the Java layer can tell the user exactly which rule
+The triggers raise named error codes (`AK001`–`AK014`, listed in `db/README.md`), so the Java layer can tell the user exactly which rule
 refused the change.
 
 **Rules that are *not* enforced by the database** (stated honestly):
@@ -459,7 +459,7 @@ PAY_AS_YOU_GO at GHS 25.00.
 
 The owner asked to know who changed a price or a booking, and when. `audit_log` provides this:
 
-- **Coverage.** A trigger writes one row for every insert, update or delete on 12 tables. Each row records which table and record, the
+- **Coverage.** A trigger writes one row for every insert, update or delete on 13 tables. Each row records which table and record, the
   action, the time, the actor, and the old and new values.
 - **An actor is always required.** A change with no identifiable actor is refused (AK008). The actor is the staff member or member named
   on the row, or otherwise the actor the application sets for the transaction (`akoma.set_actor_staff` or `akoma.set_actor_member`).
