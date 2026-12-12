@@ -53,7 +53,7 @@ public interface ClassSessionDao {
 
     /**
      * Updates the schedulable details of a session: trainer, start, end,
-     * capacity, delivery mode and join details. Class type, status,
+     * capacity, delivery mode, join details and room. Class type, status,
      * cancellation and creation columns are never changed here.
      *
      * @return true if updated, false if no session has that id

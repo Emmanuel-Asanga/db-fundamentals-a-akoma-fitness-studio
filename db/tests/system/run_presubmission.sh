@@ -47,7 +47,7 @@ for f in db/tests/verify/01_catalogue.sql db/tests/verify/02_constraints_and_key
          db/tests/18_history_audit_privileges_checks.sql \
          db/tests/system/02_schema_integrity.sql db/tests/system/03_capacity_sequential.sql db/tests/system/04_history_audit.sql \
          db/tests/system/08_notes_and_edges.sql db/tests/system/09_defect_retests.sql db/tests/system/10_attendance_tests.sql \
-         db/tests/system/11_consistency_retests.sql; do
+         db/tests/system/11_consistency_retests.sql db/tests/system/12_review_fixes_tests.sql; do
   fresh; step "2 $f" akoma_verify -f "$f"
 done
 fresh; step "3 Official sql/business_queries.sql" akoma_verify -f sql/business_queries.sql

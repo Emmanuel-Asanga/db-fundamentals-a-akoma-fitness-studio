@@ -16,7 +16,7 @@ GRANT USAGE ON SCHEMA akoma TO akoma_app_role;
 -- deleted (members anonymised, bookings/sessions cancelled).
 GRANT SELECT, INSERT, UPDATE ON
     akoma.member, akoma.membership_plan,
-    akoma.membership_period, akoma.class_type, akoma.class_session, akoma.booking
+    akoma.membership_period, akoma.class_type, akoma.room, akoma.class_session, akoma.booking
 TO akoma_app_role;
 
 -- The one DELETE: a session created by mistake (scheduled, not started, never

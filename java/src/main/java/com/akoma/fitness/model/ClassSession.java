@@ -9,7 +9,7 @@ import java.util.Objects;
  * <p>Foreign keys are kept as ids, exactly like the row: the DAO maps one
  * table and never loads related objects. Business rules (ends after starts,
  * capacity >= 1, join details only for virtual, no overlapping sessions per
- * trainer, capacity not below active bookings) are enforced by the database.
+ * trainer or room, capacity not below active bookings) are enforced by the database.
  *
  * @param id                  session_id; null until generated
  * @param classTypeId         class_type_id (FK, NOT NULL)
@@ -24,6 +24,9 @@ import java.util.Objects;
  * @param cancelledByStaffId  set when cancelled, otherwise null
  * @param createdByStaffId    who scheduled it (FK, NOT NULL)
  * @param createdAt           set by the database, null before insert
+ * @param roomId              room_id (FK, optional): in person only; null = no room recorded.
+ *                            The database refuses a room that is already booked for an
+ *                            overlapping session (ex_class_session_room_no_overlap)
  */
 public record ClassSession(
         Long id,
@@ -38,7 +41,8 @@ public record ClassSession(
         OffsetDateTime cancelledAt,
         Long cancelledByStaffId,
         long createdByStaffId,
-        OffsetDateTime createdAt) {
+        OffsetDateTime createdAt,
+        Long roomId) {
 
     public ClassSession {
         Objects.requireNonNull(startsAt, "startsAt is required");
@@ -52,7 +56,7 @@ public record ClassSession(
                                            OffsetDateTime startsAt, OffsetDateTime endsAt,
                                            int capacity, long createdByStaffId) {
         return new ClassSession(null, classTypeId, trainerId, startsAt, endsAt, capacity,
-                DeliveryMode.IN_PERSON, null, SessionStatus.SCHEDULED, null, null, createdByStaffId, null);
+                DeliveryMode.IN_PERSON, null, SessionStatus.SCHEDULED, null, null, createdByStaffId, null, null);
     }
 
     /** A new virtual session (the brief's coming change), not yet saved. */
@@ -60,30 +64,36 @@ public record ClassSession(
                                           OffsetDateTime startsAt, OffsetDateTime endsAt,
                                           int capacity, String joinDetails, long createdByStaffId) {
         return new ClassSession(null, classTypeId, trainerId, startsAt, endsAt, capacity,
-                DeliveryMode.VIRTUAL, joinDetails, SessionStatus.SCHEDULED, null, null, createdByStaffId, null);
+                DeliveryMode.VIRTUAL, joinDetails, SessionStatus.SCHEDULED, null, null, createdByStaffId, null, null);
     }
 
     /** Same session moved to a new time slot. */
     public ClassSession withSchedule(OffsetDateTime newStartsAt, OffsetDateTime newEndsAt) {
         return new ClassSession(id, classTypeId, trainerId, newStartsAt, newEndsAt, capacity,
-                deliveryMode, joinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt);
+                deliveryMode, joinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt, roomId);
     }
 
     /** Same session with a different number of places. */
     public ClassSession withCapacity(int newCapacity) {
         return new ClassSession(id, classTypeId, trainerId, startsAt, endsAt, newCapacity,
-                deliveryMode, joinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt);
+                deliveryMode, joinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt, roomId);
     }
 
     /** Same session switched between in person and virtual (joinDetails null for in person). */
     public ClassSession withDelivery(DeliveryMode newMode, String newJoinDetails) {
         return new ClassSession(id, classTypeId, trainerId, startsAt, endsAt, capacity,
-                newMode, newJoinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt);
+                newMode, newJoinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt, roomId);
+    }
+
+    /** Same session held in a different room (null = no room; a virtual session must have none). */
+    public ClassSession withRoom(Long newRoomId) {
+        return new ClassSession(id, classTypeId, trainerId, startsAt, endsAt, capacity,
+                deliveryMode, joinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt, newRoomId);
     }
 
     /** Same session led by a different trainer. */
     public ClassSession withTrainer(long newTrainerId) {
         return new ClassSession(id, classTypeId, newTrainerId, startsAt, endsAt, capacity,
-                deliveryMode, joinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt);
+                deliveryMode, joinDetails, status, cancelledAt, cancelledByStaffId, createdByStaffId, createdAt, roomId);
     }
 }

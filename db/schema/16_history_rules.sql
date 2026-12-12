@@ -22,6 +22,9 @@
 --   trainer / staff    (Phase 9, DEF-01) a scheduled session is led by an
 --                      active trainer; a trainer with future scheduled
 --                      sessions cannot be deactivated (owner decision)
+--   room               (AMB-01) the same two rules for rooms: a scheduled
+--                      session is never given an inactive room; a room with
+--                      future scheduled sessions cannot be deactivated
 -- SQLSTATE: AK006 history change refused, AK007 price change refused,
 --           AK009 delete refused, AK003 cancelled session change refused,
 --           AK010 trainer not available.
@@ -189,11 +192,11 @@ BEGIN
             USING ERRCODE = 'AK003';
     END IF;
     IF NOT v_legacy
-       AND (NEW.class_type_id, NEW.trainer_id, NEW.starts_at, NEW.ends_at, NEW.capacity, NEW.delivery_mode, NEW.join_details)
+       AND (NEW.class_type_id, NEW.trainer_id, NEW.starts_at, NEW.ends_at, NEW.capacity, NEW.delivery_mode, NEW.join_details, NEW.room_id)
            IS DISTINCT FROM
-           (OLD.class_type_id, OLD.trainer_id, OLD.starts_at, OLD.ends_at, OLD.capacity, OLD.delivery_mode, OLD.join_details) THEN
+           (OLD.class_type_id, OLD.trainer_id, OLD.starts_at, OLD.ends_at, OLD.capacity, OLD.delivery_mode, OLD.join_details, OLD.room_id) THEN
         IF OLD.starts_at <= now() THEN
-            RAISE EXCEPTION 'Session % started at % and is history: its class, trainer, times, capacity and delivery cannot change', OLD.session_id, OLD.starts_at
+            RAISE EXCEPTION 'Session % started at % and is history: its class, trainer, times, capacity, delivery and room cannot change', OLD.session_id, OLD.starts_at
                 USING ERRCODE = 'AK003',
                       HINT    = 'Only cancelling is still possible for a class that has started.';
         END IF;
@@ -336,5 +339,74 @@ CREATE TRIGGER trg_staff_deactivation_guard
 
 COMMENT ON FUNCTION akoma.trg_class_session_trainer_available() IS 'DEF-01: a scheduled session is led by an active trainer (AK010); legacy import exempt.';
 COMMENT ON FUNCTION akoma.trg_trainer_deactivation_guard() IS 'DEF-01: no deactivation of a trainer (or their staff row) while they lead future scheduled sessions (AK010).';
+
+-- ---------------- room availability (AMB-01, 2026-12-12) ----------------
+-- Same two rules as for trainers. (1) A session that is (or stays) scheduled
+-- is never given an INACTIVE room. Checked when a session is created and
+-- when its room changes. No room (NULL) is always allowed. Legacy import
+-- exempt, as for trainers.
+CREATE FUNCTION akoma.trg_class_session_room_available()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_legacy boolean;
+BEGIN
+    IF NEW.status <> 'scheduled' OR NEW.room_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'UPDATE' AND NEW.room_id IS NOT DISTINCT FROM OLD.room_id THEN
+        RETURN NEW;
+    END IF;
+    v_legacy := akoma.is_legacy_import_staff(
+                    CASE WHEN TG_OP = 'INSERT' THEN NEW.created_by_staff_id
+                         ELSE akoma.current_actor_staff_id() END);
+    IF NOT coalesce(v_legacy, false)
+       AND EXISTS (SELECT 1 FROM akoma.room WHERE room_id = NEW.room_id AND NOT is_active) THEN
+        RAISE EXCEPTION 'Room % is not active and cannot be used for a scheduled session', NEW.room_id
+            USING ERRCODE = 'AK010',
+                  HINT    = 'Choose an active room.';
+    END IF;
+    RETURN NEW;   -- a missing room is reported by fk_class_session_room
+END;
+$$;
+
+CREATE TRIGGER trg_class_session_room_available
+    BEFORE INSERT OR UPDATE OF room_id ON akoma.class_session
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_class_session_room_available();
+
+-- (2) A room that still has FUTURE scheduled sessions cannot be deactivated
+--     until they are moved to another room or cancelled.
+CREATE FUNCTION akoma.trg_room_deactivation_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_sessions text;
+BEGIN
+    IF NOT (OLD.is_active AND NOT NEW.is_active) THEN
+        RETURN NEW;
+    END IF;
+    SELECT string_agg(session_id::text, ', ' ORDER BY starts_at)
+    INTO   v_sessions
+    FROM   akoma.class_session
+    WHERE  room_id   = NEW.room_id
+      AND  status    = 'scheduled'
+      AND  starts_at > now();
+    IF v_sessions IS NOT NULL THEN
+        RAISE EXCEPTION 'Room % still has future scheduled sessions (%) and cannot be deactivated', NEW.room_id, v_sessions
+            USING ERRCODE = 'AK010',
+                  HINT    = 'Move those sessions to another room or cancel them first.';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_room_deactivation_guard
+    BEFORE UPDATE OF is_active ON akoma.room
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_room_deactivation_guard();
+
+COMMENT ON FUNCTION akoma.trg_class_session_room_available() IS 'AMB-01: a scheduled session is never given an inactive room (AK010); legacy import exempt.';
+COMMENT ON FUNCTION akoma.trg_room_deactivation_guard() IS 'AMB-01: no deactivation of a room while it has future scheduled sessions (AK010).';
 
 COMMIT;

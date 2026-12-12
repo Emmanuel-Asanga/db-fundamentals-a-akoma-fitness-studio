@@ -209,6 +209,8 @@ CREATE TRIGGER trg_audit_membership_period AFTER INSERT OR UPDATE OR DELETE ON a
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('period_id');
 CREATE TRIGGER trg_audit_class_type        AFTER INSERT OR UPDATE OR DELETE ON akoma.class_type
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('class_type_id');
+CREATE TRIGGER trg_audit_room              AFTER INSERT OR UPDATE OR DELETE ON akoma.room
+    FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('room_id');
 CREATE TRIGGER trg_audit_class_session     AFTER INSERT OR UPDATE OR DELETE ON akoma.class_session
     FOR EACH ROW EXECUTE FUNCTION akoma.trg_audit('session_id');
 CREATE TRIGGER trg_audit_booking           AFTER INSERT OR UPDATE OR DELETE ON akoma.booking

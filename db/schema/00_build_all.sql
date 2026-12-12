@@ -14,6 +14,7 @@
 \ir 06_plan_price.sql
 \ir 07_membership_period.sql
 \ir 08_class_type.sql
+\ir 08a_room.sql
 \ir 09_class_session.sql
 \ir 10_booking.sql
 \ir 11_audit_log.sql
