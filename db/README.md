@@ -2,7 +2,8 @@
 
 PostgreSQL implementation of the data model in [`../MODEL.md`](../MODEL.md).
 Design decisions, evidence and deviations: [`../IMPLEMENTATION_NOTES.md`](../IMPLEMENTATION_NOTES.md).
-Latest verification result: [`tests/results/verification_2026-12-11_1713.txt`](tests/results/verification_2026-12-11_1713.txt) (15/15 PASS).
+Phase 6 verification result: [`tests/results/verification_2026-12-11_1713.txt`](tests/results/verification_2026-12-11_1713.txt) (15/15 PASS).
+Later verification (Phase 9 and the attendance improvement): [`../docs/TESTING.md`](../docs/TESTING.md) and [`../VERIFICATION_REPORT.md`](../VERIFICATION_REPORT.md).
 
 ## 1. Requirements
 
@@ -25,7 +26,7 @@ $env:PGPASSWORD = Read-Host "postgres password" -MaskInput      # PowerShell 7
 # 1. Create the database
 psql -U postgres -c "CREATE DATABASE akoma;"
 
-# 2. Build the schema (19 scripts, each in its own transaction)
+# 2. Build the schema (20 scripts, each in its own transaction)
 psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/schema/00_build_all.sql
 
 # 3. Seed - DRY RUN first: loads, runs checks C1-C11, then rolls everything back
@@ -66,6 +67,8 @@ powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1 -SkipInde
 Builds a **throw-away** database `akoma_verify` from these scripts, seeds it, runs the full suite (structure, valid/invalid
 rows, referential actions, capacity, a real two-connection race for the last place, history, audit, privileges, index plans),
 drops it, then runs **read-only** checks on `akoma`. Output: `db/tests/results/verification_<timestamp>.txt`.
+**Known:** check A1 on `akoma` expects the Phase 6 row counts (12 members, 21 sessions); after the Java demo has run, `akoma` has more,
+so A1 fails and A2–A4 are skipped (OBS-20, tooling only). The full current suite is `db/tests/system/run_attendance.ps1` (see `../docs/TESTING.md`).
 `akoma_verify` is the only database the script drops.
 
 ## 4. Using the database from an application
@@ -106,9 +109,9 @@ Standard codes you will also see: `23505` unique, `23514` check, `23503` foreign
 ```
 db/
   schema/                     run in this order (00_build_all.sql does it)
-    00_build_all.sql          runs 01-19
+    00_build_all.sql          runs 01-20
     01_extensions_and_schemas btree_gist; schemas akoma, akoma_private; database time zone Africa/Accra
-    02_staff .. 12_member_note  the 11 tables of the model: keys, FKs (RESTRICT), CHECK/UNIQUE/EXCLUDE rules
+    02_staff .. 12_member_note  the 11 core tables of the model: keys, FKs (RESTRICT), CHECK/UNIQUE/EXCLUDE rules
     13_booking_rules          triggers: capacity (lock session + count), booking/cancellation window, one-way status
     14_roles                  akoma_admin, akoma_app_role, akoma_notes_role (server-wide, created if missing)
     15_actor_context          set_actor_staff / set_actor_member; legacy-import check
@@ -116,6 +119,7 @@ db/
     17_audit                  audit trigger on 10 tables; audit log append-only; bootstraps the "Legacy import" row
     18_privileges             least privilege for the roles
     19_indexes                4 indexes justified by queries (Activity 6)
+    20_attendance             improvement: attendance + session_register tables, rules (AK011), view, two report functions
   seed/
     run_seed.sql              one transaction; dry run by default; -v commit=true / -v fixtures=true
     01..06                    staging (raw CSV as text), reference data, members + plan history, sessions,
@@ -131,7 +135,7 @@ db/
                               the finished schema by design (see notes sec. 5.4); the race now runs inside
                               run_verification.ps1
     results/                  saved verification output
-  dev_changes/                one-off fixes for databases built BEFORE the fix; NOT needed for a fresh build
+  dev_changes/                one-off changes for databases built BEFORE them (001-005, run in order); NOT needed for a fresh build
 ```
 
 ## 6. Troubleshooting

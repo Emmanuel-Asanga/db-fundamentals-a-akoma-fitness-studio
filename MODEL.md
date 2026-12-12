@@ -432,7 +432,8 @@ Derived, therefore not stored: current plan, plan at booking, price at booking, 
 3. `MEMBER.status = left` derivable from having no open period → status is active / anonymised only.
 4. `BOOKING.status` vs `cancelled_at`: "cancelled" ⇔ cancelled_at present → **kept as controlled redundancy** with a rule tying them, because
    status is the extension point for attendance states (no rebuild). Same for `CLASS_SESSION`.
-   **Superseded 2026-12-12 (§16):** attendance was *not* added as a booking status. The capacity rule counts `status = booked`; an
+   **Superseded 2026-12-12 (§16):** attendance was *not* added as a booking status, so "extension point" no longer justifies keeping
+   `status`; the current justification (the indexes and rules filter on it) is in `docs/DESIGN_RATIONALE.md` §5.6. The capacity rule counts `status = booked`; an
    "attended" status would free the place and let a full class be overbooked. Status stays booked / cancelled; attendance is its own entity.
 
 ### 12.4 Deliberate exceptions
@@ -496,7 +497,13 @@ requirement unless marked Resolved.
 | AMB-43 | When may a member be checked in? | Late check-ins weaken dispute evidence | Any time; class day; window | 30 minutes before the start until the end of the class | Rule (AK011) | Owner | Resolved 2026-12-11 |
 | AMB-44 | How is a mistaken check-in corrected? | History is never lost | Delete; edit; void | Owner/manager voids it with a reason; the row stays | Void attributes on `ATTENDANCE` | Owner | Resolved 2026-12-11 |
 
-**Totals: 40 entries – 34 provisional, 4 open (AMB-08, 24, 25, 27), 1 resolved, 1 closed.**
+**Totals: 44 entries – 34 provisional, 4 open (AMB-08, 24, 25, 27), 5 resolved (AMB-11, AMB-41–44), 1 closed.**
+*(Phase 10 review, 2026-12-12: the line previously read "40 entries … 1 resolved", written before AMB-41–44 were added.)*
+
+> **Phase 10 note – decisions recorded here that are not implemented.** AMB-15 (a plan is required to book, PLN-09) was assigned to
+> the application, but the Java layer does not make bookings and no exception report exists, so the rule is **not enforced**. The same
+> applies to "every member has at least one period" (§7) and to category-based access to notes (AMB-25). Full list:
+> [`docs/ASSUMPTIONS_AND_DECISIONS.md`](docs/ASSUMPTIONS_AND_DECISIONS.md) §4.
 (Correction: Phase 4's summary said "22 provisional, 5 open"; its table actually held 23 provisional and 4 open.)
 
 ## 14. Traceability matrix

@@ -17,6 +17,10 @@ Phase 9 · started 2026-12-11 · Branch inspected: `java/data-access` @ `315818a
 | 9 Defects and retests | **Done**: DEF-01…DEF-05 fixed and retested (§11.0.5). Change script applied to `akoma` and verified, E-D01 0 differences (§11.0.9) |
 | 10 Final report | **Done – awaiting your review** (§12, §13) |
 
+> **Current status (Phase 10 review, 2026-12-12):** 52 requirements · **51 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 1 NEEDS REVIEW**
+> (VR-52: merge the work into `main`). The "awaiting your review" labels above record the state when each activity finished. Summary:
+> [`docs/TESTING.md`](docs/TESTING.md).
+
 ### Status rule used in this report
 
 Phases 6–8 left execution logs in the repository. They were **read, not re-executed**, in Activity 1. A log produced while the
@@ -186,7 +190,7 @@ Test-case prefixes: **DB** Activity 2 · **CAP** Activity 3 · **HIS** Activity 
 | VR-44 | Errors translated by SQLSTATE; nothing swallowed | `SqlErrorTranslator` | JDBC-05 23505/23514/23503/23P01/AKxxx | Act. 6: J-E01 (23505 → Constraint, AK004 → BusinessRule, 08006 → DataAccess; state and cause kept); J-C02 (23514, nothing committed); J-D02 (42501 → DataAccess). J-E02 [REVIEW]: 40001 has no retry signal (OBS-14, only matters under SERIALIZABLE) | PASS |
 | VR-45 | No credentials exposed | `.env` git-ignored, masked `toString` | JDBC-06 | Act. 6: J-S01 (toString masked, missing-key message names key only), J-S02 (failed login 28P01: tried password in no message), J-S04 `.env` git-ignored, J-S05 never committed on any branch, J-S06 no password value in tracked files | PASS |
 | VR-46 | Setup reproducible from a clean clone | `.env.example`, README §2 | JDBC-07 clean-clone setup | Act. 6: J-S03 FAIL → DEF-04 (kept). **Act. 9 run 1: J-S03 PASS** (`.env.example` complete, placeholder password); J-S06 no password value in tracked files PASS | PASS |
-| VR-47 (NFR-19, TC-09) | Connections, statements and result sets always closed; ownership clear | `TransactionRunner`, `JdbcSupport` | RES-01–RES-04 (success, SQL error, exception in work, repeated runs: no lingering sessions in `pg_stat_activity`) | Act. 7: 18/18 PASS – counting proxies: every DAO method balanced on success, SQL-error and mapper-error paths, 0 calls closing/committing the borrowed connection; 1,000 calls → 2,500/2,500 statements, server prepared statements 2 → 2; 150 transactions (6 outcomes) → no extra session; locks released after failure; nothing left after JVM exit; leaks proven detectable by mutation | PASS |
+| VR-47 (NFR-19, TC-09) | Connections, statements and result sets always closed; ownership clear | `TransactionRunner`, `JdbcSupport` | RES-01–RES-04 (success, SQL error, exception in work, repeated runs: no lingering sessions in `pg_stat_activity`) | Act. 7: 18/18 PASS – counting proxies: every DAO method balanced on success, SQL-error and mapper-error paths, 0 calls closing/committing the borrowed connection; 1,000 calls → 2,500/2,500 statements, server prepared statements 2 → 2; 150 transactions (6 outcomes) → no extra session; locks released after failure; nothing left after JVM exit; leaks proven detectable by mutation (scratch run only, §8A.3) | PASS |
 | VR-48 (TC-03) | Runnable plain-Java demo | `DaoDemo` | INT-01 | Act. 6: `DaoDemo` against `akoma_verify`: M1–M8, S1–S8 all CHECK OK, audit trail by staff 2, "RESULT: DEMO COMPLETED"; `ConnectionCheck` "RESULT: CONNECTION OK" (pgJDBC 42.7.15, PG 18.7, no DELETE privilege) | PASS |
 | VR-49 (NFR-01) | Database rules still protect the app (capacity, actor, privileges) when called from Java | triggers + `akoma_app_role` | INT-02, INT-03 | Act. 8 run 1: I-01 AK001 → `BusinessRuleException`, I-02 8 Java threads → 2 booked / 6 AK001 / 3 of 3, I-05 AK008 nothing saved – all PASS | PASS |
 
@@ -194,8 +198,8 @@ Test-case prefixes: **DB** Activity 2 · **CAP** Activity 3 · **HIS** Activity 
 
 | Req ID | Requirement | Implementation | Test case | Evidence | Status |
 |---|---|---|---|---|---|
-| VR-50 (DL-08) | One improvement beyond the brief, implemented and justified | Not declared | DEL-01 | Attendance tracking (§11A, §11B): implemented, 49 tests + mutation check, `004` rehearsed (0 differences, run `…_0002`), live in `akoma` (E-D01 0 differences, runs `…_0011` and `…_0026`); README section, MODEL.md §16, both ERDs | PASS |
-| VR-51 (DL-07) | Short written design rationale | `MODEL.md` §9–§12 only | DEL-02 | 2026-12-12: `DESIGN_RATIONALE.md` (key modelling decisions with rejected alternatives, capacity, 3NF and deliberate exceptions, virtual classes without a rebuild, notes recommendation, improvement, what testing changed), linked from README item 5. Drafted at the owner's request from MODEL.md; the owner edits the wording and defends it live | PASS |
+| VR-50 (DL-08) | One improvement beyond the brief, implemented and justified | Not declared | DEL-01 | Attendance tracking (§11A, §11B): implemented, 49 tests (+ mutation check on the PG16 scratch database only, not repeated on PG 18), `004` rehearsed (0 differences, run `…_0002`), live in `akoma` (E-D01 0 differences, runs `…_0011` and `…_0026`); README section, MODEL.md §16, both ERDs | PASS |
+| VR-51 (DL-07) | Short written design rationale | `MODEL.md` §9–§12 only | DEL-02 | 2026-12-12: `docs/DESIGN_RATIONALE.md` (moved from the root in Phase 10) (key modelling decisions with rejected alternatives, capacity, 3NF and deliberate exceptions, virtual classes without a rebuild, notes recommendation, improvement, what testing changed), linked from README item 5. Drafted at the owner's request from MODEL.md; the owner edits the wording and defends it live | PASS |
 | VR-52 (DL-09, PC-03) | Everything reachable from one repository link | Stacked unmerged branches; uncommitted files | DEL-03 | All work committed on `java/data-access` and pushed (2026-12-12). Open: the commits after PR #3 are **not yet in `main`** (the default branch a repository link opens) – merge via a PR (#4) | **NEEDS REVIEW** |
 **Totals (after Activity 7):** 52 requirements · 39 PASS · 4 FAIL · 0 BLOCKED · 5 NOT TESTED · 4 NEEDS REVIEW.
 
@@ -1167,19 +1171,21 @@ Log: `system_attendance_2026-12-12_0021.txt` (+ own logs `…_0022`–`…_0026`
 
 ## 12. Remaining limitations
 
-**Final requirement totals (after Activity 10):** 52 requirements · **48 PASS · 0 FAIL · 0 BLOCKED · 0 NOT TESTED · 4 NEEDS REVIEW**
-(VR-10, VR-50, VR-51, VR-52). All four need a decision or document from you, not a code fix.
+**Final requirement totals (updated in the Phase 10 review, 2026-12-12):** 52 requirements · **51 PASS · 0 FAIL · 0 BLOCKED ·
+0 NOT TESTED · 1 NEEDS REVIEW** (VR-52). VR-10 was closed by the DB-10d decision (§11B), VR-50 by declaring the attendance improvement
+(§11A, §11B, README) and VR-51 by the design rationale (`docs/DESIGN_RATIONALE.md`). *Superseded line, kept for the record: "after
+Activity 10: 48 PASS · 4 NEEDS REVIEW (VR-10, VR-50, VR-51, VR-52)".*
 
 ### 12.1 Open actions (owner)
 
 | # | Item | Why it matters | Effort |
 |---|---|---|---|
 | A-1 | **Apply `db/dev_changes/003_verification_defect_fixes.sql` to `akoma`** (backup first, full-path commands in the conversation), then re-run Activity 8. E-D01 must show 0 differences. ✅ **Status 23:38: APPLIED AND VERIFIED** – E-D01 0 differences (§11.0.9). Before that – **Status 23:35: NOT applied.** The owner reported it applied at 21:14, but the Activity 8 re-run at 23:34 (`system_activity8_2026-12-11_2334.txt`, commit `063f42b`) still shows the same 13 differences, read directly from `akoma`. The script is all-or-nothing, so it did not run against `akoma` or it rolled back. Needs the psql output of the apply step | Until then the live database still has DEF-01, DEF-02 and DEF-05 (§11.0.6). A live-review demo on `akoma` would show the old behaviour | 2 min |
-| A-2 | **Commit** the Phase 8/9 work (OBS-02 / VR-52): verification report, `db/tests/system/`, fixes, change script, logs. **Never** `java/.env` or the backup dump | The submission is a repository link: uncommitted work does not exist for the reviewer | 5 min |
-| A-3 | **Declare the one improvement beyond the brief** (OBS-05 / VR-50, 10 % of the grade) in the README, with its business value. Candidates already built and tested: (a) indexes with measured plans (`19_indexes.sql`, Phase 6 index test); (b) audit log with privacy rules; (c) the Phase 9 accountability rules (DEF-02) + trainer-deactivation guard. Your choice: you will defend it | Not declarable on your behalf: it is graded judgement | 15 min |
-| A-4 | **Short design rationale** (OBS-13 / VR-51): one page linking MODEL.md §10–§12, and README item 5 pointing to it | Rubric 17 %. The reviewer should not have to find it in a 560-line model | 30 min |
+| A-2 | ✅ **Committed and pushed** on `java/data-access` (2026-12-12). **Still open: merge into `main`** (VR-52). – **Commit** the Phase 8/9 work (OBS-02 / VR-52): verification report, `db/tests/system/`, fixes, change script, logs. **Never** `java/.env` or the backup dump | The submission is a repository link: uncommitted work does not exist for the reviewer | 5 min |
+| A-3 | ✅ **Done 2026-12-12** – attendance tracking (§11A, §11B; README §10; `MODEL.md` §16). – **Declare the one improvement beyond the brief** (OBS-05 / VR-50, 10 % of the grade) in the README, with its business value. Candidates already built and tested: (a) indexes with measured plans (`19_indexes.sql`, Phase 6 index test); (b) audit log with privacy rules; (c) the Phase 9 accountability rules (DEF-02) + trainer-deactivation guard. Your choice: you will defend it | Not declarable on your behalf: it is graded judgement | 15 min |
+| A-4 | ✅ **Done 2026-12-12** – `docs/DESIGN_RATIONALE.md` (VR-51 PASS). – **Short design rationale** (OBS-13 / VR-51): one page linking MODEL.md §10–§12, and README item 5 pointing to it | Rubric 17 %. The reviewer should not have to find it in a 560-line model | 30 min |
 | A-5 | ✅ **Done 21:12** (factual lines only, your wording kept) – **Bring docs up to date with Phase 9** (OBS-21, new): `java/README.md` L1 (now fixed → AK010), `IMPLEMENTATION_NOTES.md` and `db/README.md` §4 (AK001–AK010; `cancelled_at` is stamped by the database; only administrators may name the system identity; trainer-deactivation rule), `BUSINESS_QUERIES.md` Q3 (later bookings exclude; "never booked" is as of the reference date) | A document that contradicts the code is the first thing a reviewer notices | 30 min |
-| A-6 | Decide **DB-10d** (3-decimal price silently rounded: reject or keep) and **E-06** (name length limit) | Money accuracy; robustness. Both are one CHECK constraint once decided | 10 min |
+| A-6 | ✅ **Done 2026-12-12** – DB-10d keep rounding; E-06 at most 200 characters (§11B). – Decide **DB-10d** (3-decimal price silently rounded: reject or keep) and **E-06** (name length limit) | Money accuracy; robustness. Both are one CHECK constraint once decided | 10 min |
 | A-7 | Optional: make Phase 6 check **A1** count-tolerant (OBS-20) so A2–A4 run on the real database again | A2–A4 (capacity, audit completeness, privacy) on `akoma` were not re-executed in Activity 9 | 10 min |
 
 ### 12.2 What was not tested, or only partly
@@ -1211,12 +1217,14 @@ Log: `system_attendance_2026-12-12_0021.txt` (+ own logs `…_0022`–`…_0026`
 | Audit ("who changed it and when") | **Ready – also live in `akoma` (A-1 verified 23:38)** | Every change has an accountable actor. DEF-02 closed every route to "Legacy import" or a former employee. Cancellation times can no longer be faked (DEF-05) |
 | Business questions BQ1–BQ5 | **Ready** | 49 / 49 incl. CSV-oracle equality, time-zone invariance, edge cases, DEF-03 fixed |
 | Schema integrity / 3NF / FK actions | **Ready** | 167 PASS. DB-10d awaits a decision |
-| Java JDBC layer | **Ready** | 89 / 89 tests, parameterised-only scan with negative control, no leaked connections or locks (R-X01/02), mutation check |
+| Java JDBC layer | **Ready** | 89 / 89 tests, parameterised-only scan with negative control, no leaked connections or locks (R-X01/02); mutation check on scratch only (§8A.3) |
 | Notes placement | **Ready** | Decision documented (VR-33), privacy enforced (N-01…N-10) |
 | Virtual classes | **Ready** | Same entity, no rebuild (I-03, DB-13) |
-| **Submission as a whole** | **Not yet – 2 items** | A-1 done (verified 23:38), A-2 done (commits `063f42b`, `7ab734f` + this one; push pending), A-5 done. **Left: A-3 declare the improvement, A-4 short rationale** (plus the A-6 decisions). None needs new code |
+| **Submission as a whole** | **Ready except one step** | Updated in the Phase 10 review: A-1, A-2 (pushed), A-3, A-4, A-5 and A-6 done. **Left: merge `java/data-access` into `main` (VR-52)** so a repository link shows the final work. A-7 (OBS-20) is optional tooling |
 
 **Bottom line.** The database and Java layer do what the brief demands, and Phase 9 found and fixed five real defects. The most serious,
-DEF-05, allowed cancelling after a class had started. A reviewer would most likely have probed DEF-01 and DEF-02 in the live review. What
-remains is your judgement and paperwork, not engineering: apply the change to `akoma`, commit, name the improvement, and write the short
-rationale in your own words so you can defend it.
+DEF-05, allowed cancelling after a class had started. The fixes are live in `akoma` (E-D01, 0 differences), the improvement is implemented
+and declared, and the design rationale is written. One step remains: merge the work into `main`.
+
+*Superseded text (kept for the record): "What remains is your judgement and paperwork, not engineering: apply the change to `akoma`,
+commit, name the improvement, and write the short rationale in your own words so you can defend it."*
