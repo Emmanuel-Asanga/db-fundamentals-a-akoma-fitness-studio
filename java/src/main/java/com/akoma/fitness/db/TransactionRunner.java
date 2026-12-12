@@ -64,7 +64,8 @@ public final class TransactionRunner {
                 throw e;                                              // same exception the caller can catch
             }
         } catch (SQLException e) {
-            // opening, setAutoCommit or close failed: nothing was committed
+            // opening or setAutoCommit failed (nothing was committed), or close failed
+            // (after a commit or a rollback has already completed)
             throw SqlErrorTranslator.translate("database connection", e);
         }
     }

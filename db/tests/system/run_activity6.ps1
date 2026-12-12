@@ -5,7 +5,8 @@
 #   3. points the Java code at akoma_verify through ENVIRONMENT VARIABLES ONLY
 #      (they win over java/.env, which is read but never changed): AKOMA_DB_URL
 #      is derived from your own .env URL; demo ids are looked up in akoma_verify
-#   4. mvn test: the 48 Phase 8 tests + the Phase 9 tests
+#   4. mvn -Pverification test: the Phase 8 tests + the Phase 9 tests
+#      (plain mvn test leaves the committing Phase 9 tests out on purpose)
 #      (src/test/java/com/akoma/fitness/verification/JdbcVerificationTest.java)
 #      per-test results are read from target/surefire-reports
 #   5. ConnectionCheck and DaoDemo, both against akoma_verify (the demo commits
@@ -129,7 +130,7 @@ if ($ready) {
             try {
                 # ---------- 4. all tests ----------
                 if (Test-Path 'target\surefire-reports') { Remove-Item 'target\surefire-reports' -Recurse -Force }
-                Invoke-Native 'mvn test (48 Phase 8 tests + Phase 9 tests)' $mvn @('-B', 'test') $null | Out-Null
+                Invoke-Native 'mvn -Pverification test (Phase 8 tests + Phase 9 tests)' $mvn @('-B', '-Pverification', 'test') $null | Out-Null
                 $rows = @()
                 foreach ($f in Get-ChildItem 'target\surefire-reports\TEST-*.xml' -ErrorAction SilentlyContinue) {
                     [xml]$x = Get-Content $f.FullName -Raw
