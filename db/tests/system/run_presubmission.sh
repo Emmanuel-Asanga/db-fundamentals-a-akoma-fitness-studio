@@ -5,12 +5,14 @@
 # runners (run_attendance.ps1 etc.) remain the main evidence on PG 18.
 #   1. fresh build + seed (C1-C12) in a throw-away database akoma_verify
 #   2. every SQL suite: Phase 6 (verify/01, 02, 13_, 18_), Phase 9
-#      (02, 03, 04, 08, 09, 10), each on a fresh copy of the seeded build
+#      (02, 03, 04, 08, 09, 10, 11, 12), each on a fresh copy of the seeded build
 #   3. the official business queries
 #   4. db/dev_changes/006 rehearsed on a build of the PREVIOUS schema
 #      (git HEAD) -> fingerprint must equal the fresh build; 2nd run refused
 #   5. db/dev_changes/007 rehearsed on a build of the schema at a git ref
 #      (REHEARSE_007_FROM, default 1501acd) -> fingerprint equal; 2nd run refused
+#   6. db/dev_changes/008 (grading-review fixes) rehearsed the same way on the
+#      schema at REHEARSE_008_FROM (default 35cf794), then 12_ on the result
 # Only akoma_verify, akoma_ps_tpl and akoma_ps_head are created and dropped.
 # Usage (repository root):  PGUSER=postgres bash db/tests/system/run_presubmission.sh
 # Output: db/tests/results/presubmission_<timestamp>.txt
@@ -88,6 +90,26 @@ if [ -f db/dev_changes/007_consistency_fixes.sql ] && git cat-file -e "$REF:db/s
   $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_ps_head" >/dev/null 2>&1; rm -rf "$tmp"
 else
   say "5 Rehearsal of 007 SKIPPED: $REF already contains it, or 007 is missing"
+fi
+# 6. rehearsal of 008 on the schema as it was before the grading-review fixes
+REF8=${REHEARSE_008_FROM:-35cf794}
+if [ -f db/dev_changes/008_review_fixes.sql ] && git cat-file -e "$REF8:db/schema/00_build_all.sql" 2>/dev/null \
+   && ! git cat-file -e "$REF8:db/schema/08a_room.sql" 2>/dev/null; then
+  tmp=$(mktemp -d); for f in $(git ls-tree --name-only "$REF8" db/schema/); do git show "$REF8:$f" > "$tmp/$(basename "$f")"; done
+  $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_ps_head" -c "CREATE DATABASE akoma_ps_head" >/dev/null 2>&1
+  step "6 Build schema at $REF8 (before 008)" akoma_ps_head -q -f "$tmp/00_build_all.sql"
+  step "6 Seed it (seed scripts of this checkout)" akoma_ps_head -q -v commit=true -v fixtures=true -f db/seed/run_seed.sql
+  step "6 Apply db/dev_changes/008_review_fixes.sql" akoma_ps_head -q -f db/dev_changes/008_review_fixes.sql
+  if $P -d akoma_ps_head -q -f db/dev_changes/008_review_fixes.sql >/dev/null 2>&1; then say "6 Second run of 008 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 Second run of 008 -> refused as designed (PASS)"; fi
+  fresh
+  d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')
+  n=$(grep -c . <<<"$d"); say "6 Fingerprint migrated vs fresh build: $n difference(s) $([ "$n" -eq 0 ] && echo PASS || echo FAIL)"; [ -n "$d" ] && say "$d"
+  [ "$n" -ne 0 ] && FAILS=$((FAILS+1))
+  $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_verify" -c "ALTER DATABASE akoma_ps_head RENAME TO akoma_verify" >/dev/null 2>&1
+  step "6 12_review_fixes_tests.sql on the MIGRATED database" akoma_verify -f db/tests/system/12_review_fixes_tests.sql
+  $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_ps_head" >/dev/null 2>&1; rm -rf "$tmp"
+else
+  say "6 Rehearsal of 008 SKIPPED: $REF8 already contains it, or 008 is missing"
 fi
 $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_verify" -c "DROP DATABASE IF EXISTS akoma_ps_tpl" >/dev/null 2>&1
 say ""; say "================ SUMMARY ================"; cat "$LOG.summary" >> "$LOG"; cat "$LOG.summary"; rm -f "$LOG.summary"
