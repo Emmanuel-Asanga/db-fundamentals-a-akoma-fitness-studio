@@ -186,7 +186,7 @@ moment once virtual classes run; a member can cancel and rebook the same session
 | `MEMBERSHIP_PERIOD` | Historical record (associative Member ↔ Plan over time) | A member was on plan X from A until B | FR-03/04, PLN-01–03, BQ4, BQ5 | start, optional exclusive end, recorded by / at |
 | `CLASS_TYPE` | Thing | Yoga, Spin, Strength, … | FR-07 | name (unique), description, default capacity and duration |
 | `ROOM` *(added 2026-12-12, §17)* | Thing | A physical space where in-person classes are held | Rubric: a room must never be booked twice (AMB-01) | name (unique ignoring case), active flag |
-| `CLASS_SESSION` | Event | One scheduled occurrence | FR-08/09; must exist without bookings (BQ1) | type, trainer, start, end, capacity, mode, join details, optional room (in person only), status, cancellation, created by / at |
+| `CLASS_SESSION` | Event | One scheduled occurrence | FR-08/09; must exist without bookings (BQ1) | type, trainer, start, end, capacity, mode, join details, room (in person only; required for a new in-person session, AK014; none on migrated sessions), status, cancellation, created by / at |
 | `BOOKING` | Event (associative Member ↔ Session) | A member holds a place | FR-10–14, CAP-01–03, BKG-01–05 | booked at / by, status, cancelled at / by, legacy CSV id |
 | `AUDIT_LOG` | Historical record (technical) | Who changed which row, when, from what to what | FR-15/16, AUD-01–08 | entity, record id, action, when, actor, old / new values |
 | `MEMBER_NOTE` | Thing owned by a member | One note about a member | FR-18, NOTE-01–05 | category, content, written by / at, optional link to the note it supersedes |

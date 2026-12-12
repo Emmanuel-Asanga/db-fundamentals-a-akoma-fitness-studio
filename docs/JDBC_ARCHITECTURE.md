@@ -239,7 +239,7 @@ private static ClassSession mapRow(ResultSet row) throws SQLException {
 | SQLSTATE | Java exception | Meaning for the caller |
 |---|---|---|
 | `23xxx`: `23505` unique, `23514` check, `23503` foreign key, `23P01` overlap | `ConstraintViolationException` | The data is invalid, so retrying will fail again |
-| `AKxxx`: the studio's rules, from the triggers (`AK001`–`AK011`, see `db/README.md` §4) | `BusinessRuleException` | A business rule refused the change, e.g. `AK001` class full, `AK006` member already anonymised |
+| `AKxxx`: the studio's rules, from the triggers (`AK001`–`AK014`, see `db/README.md` §4; any `AK` code is mapped, so new codes need no Java change) | `BusinessRuleException` | A business rule refused the change, e.g. `AK001` class full, `AK006` member already anonymised |
 | anything else, e.g. `42501` permission denied, `08xxx` connection | `DataAccessException` | A database or configuration failure |
 
 All three exceptions are unchecked. Each keeps the SQLSTATE (`sqlState()`) and the original `SQLException` as its cause, so nothing is

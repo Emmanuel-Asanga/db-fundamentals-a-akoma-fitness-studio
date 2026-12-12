@@ -1193,8 +1193,15 @@ Activity 10: 48 PASS · 4 NEEDS REVIEW (VR-10, VR-50, VR-51, VR-52)".*
 ### 12.2 What was not tested, or only partly
 
 - **Clean-clone setup end to end** (VR-46 covers the template file, not a fresh machine following the README).
+  *Update 2026-12-12 (after this report):* now covered. README sections 6–9 were followed from a fresh clone
+  (`db/tests/results/fresh_clone_2026-12-12_1518.txt`), and the CI job `clean-machine` follows them on a fresh Windows runner with
+  PostgreSQL 17 (`docs/TESTING.md` §7 and §11). Installing Maven and PostgreSQL themselves is still not tested.
 - **Volume and performance:** all data is the seed plus fixtures (~100 bookings). Index benefit was shown by plans, not timings at scale.
+  *Update 2026-12-12 (after this report):* `db/tests/20_business_query_plans.sql` runs the five business queries with EXPLAIN ANALYZE
+  on about 175,000 synthetic bookings, with and without the indexes (`docs/TESTING.md` §11). Still single runs, not a load test.
 - **Timeouts:** the application sets no statement or lock timeout. A held lock blocks other bookings for as long as it is held (OBS-17, R-D03 REVIEW).
+  *Update 2026-12-12 (after this report):* fixed for the Java layer. `ConnectionFactory` sets `lock_timeout` 5 s and
+  `statement_timeout` 30 s; R-D04 shows a blocked call ending with 55P03 after about 5 s (`docs/TESTING.md` OBS-17).
 - **SERIALIZABLE retry:** the 40001 outcome is safe (no overbooking) but the Java layer does not retry; callers see an error (OBS-14).
 - **JVM time zone:** queries are time-zone invariant (OBS-09 closed for queries). The Java side was only run in UTC±0.
 - **Activity 3 Part B on PG16 scratch:** not run (PowerShell racers). Covered on PostgreSQL 18 by your runs.
@@ -1231,6 +1238,7 @@ Activity 10: 48 PASS · 4 NEEDS REVIEW (VR-10, VR-50, VR-51, VR-52)".*
 **Bottom line.** The database and Java layer do what the brief demands, and Phase 9 found and fixed five real defects. The most serious,
 DEF-05, allowed cancelling after a class had started. The fixes are live in `akoma` (E-D01, 0 differences), the improvement is implemented
 and declared, and the design rationale is written. One step remains: merge the work into `main`.
+*Update (after this report):* that merge is done (VR-52, "Submission as a whole" above).
 
 *Superseded text (kept for the record): "What remains is your judgement and paperwork, not engineering: apply the change to `akoma`,
 commit, name the improvement, and write the short rationale in your own words so you can defend it."*

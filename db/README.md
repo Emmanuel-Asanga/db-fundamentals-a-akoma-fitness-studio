@@ -118,12 +118,12 @@ db/
   schema/                     run in this order (00_build_all.sql does it)
     00_build_all.sql          runs 01-20
     01_extensions_and_schemas btree_gist; schemas akoma, akoma_private; database time zone Africa/Accra
-    02_staff .. 12_member_note  the 11 core tables of the model: keys, FKs (RESTRICT), CHECK/UNIQUE/EXCLUDE rules
+    02_staff .. 12_member_note  the 12 core tables of the model (08a_room included): keys, FKs (RESTRICT), CHECK/UNIQUE/EXCLUDE rules
     13_booking_rules          triggers: capacity (lock session + count), booking/cancellation window, one-way status
     14_roles                  akoma_admin, akoma_app_role, akoma_notes_role (server-wide, created if missing)
     15_actor_context          set_actor_staff / set_actor_member; legacy-import check
     16_history_rules          never delete history; period end set once; no back-dated prices; final states
-    17_audit                  audit trigger on the 10 core tables (+2 in 20_attendance = 12); audit log append-only; bootstraps the "Legacy import" row
+    17_audit                  audit trigger on 11 tables (the 10 core ones + room; +2 in 20_attendance = 13); audit log append-only; bootstraps the "Legacy import" row
     18_privileges             least privilege for the roles
     19_indexes                4 indexes justified by queries (Activity 6)
     20_attendance             improvement: attendance + session_register tables, rules (AK011), view, two report functions

@@ -52,7 +52,7 @@ These are the decisions that most shape the schema and the answers. Totals acros
 | ID | Open question | What is implemented meanwhile | Who decides |
 |---|---|---|---|
 | AMB-08 | Which time zone class times are in, especially for members joining virtual classes from elsewhere | Times stored as `timestamptz`, reported in Africa/Accra (UTC+0) | Owner |
-| AMB-24 | How wide the audit should be | 12 tables are audited. Note content is never audited | Owner |
+| AMB-24 | How wide the audit should be | 13 tables are audited. Note content is never audited | Owner |
 | AMB-25 | Who may read member notes, and for how long they are kept | One notes role reads all categories. **No retention period and no retention job** | Owner, with legal advice |
 | AMB-27 | Is a phone number required? | Optional | Owner |
 | IMP-01 | Can a member book for family or guests? | No. A member can only book or cancel their own place | Owner |
