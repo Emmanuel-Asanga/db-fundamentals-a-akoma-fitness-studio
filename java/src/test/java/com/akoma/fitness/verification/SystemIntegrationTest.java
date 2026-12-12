@@ -1,6 +1,7 @@
 package com.akoma.fitness.verification;
 
 import com.akoma.fitness.testsupport.TestPlans;
+import com.akoma.fitness.testsupport.TestRooms;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -66,6 +67,7 @@ class SystemIntegrationTest {
     private long actor;
     private long trainer;
     private long classType;
+    private long room;           // a room of this test's own (in-person sessions need one, AK014)
 
     @BeforeAll
     static void throwawayDatabaseOnly() throws SQLException {
@@ -77,6 +79,7 @@ class SystemIntegrationTest {
         actor = Long.parseLong(SETTINGS.require("AKOMA_DEMO_ACTOR_STAFF_ID"));
         trainer = Long.parseLong(SETTINGS.require("AKOMA_DEMO_TRAINER_ID"));
         classType = Long.parseLong(SETTINGS.require("AKOMA_DEMO_CLASS_TYPE_ID"));
+        room = TX.inTransaction(actor, TestRooms::create);
     }
 
     private static int uniqueDay() {
@@ -116,7 +119,7 @@ class SystemIntegrationTest {
     @DisplayName("I-01 full flow: Java creates member + session, books to capacity; the database refuses the next booking as BusinessRuleException AK001")
     void capacityProtectsTheApplication() throws SQLException {
         ClassSession s = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).create(
-                ClassSession.newInPerson(classType, trainer, at(uniqueDay()), at(uniqueDay()).plusHours(1), 2, actor)));
+                ClassSession.newInPerson(classType, trainer, at(uniqueDay()), at(uniqueDay()).plusHours(1), 2, room, actor)));
         Member a = newMember("i01a"), b = newMember("i01b"), late = newMember("i01c");
         TX.inTransaction(actor, c -> { book(c, a.id(), s.id()); return null; });
         TX.inTransaction(actor, c -> { book(c, b.id(), s.id()); return null; });
@@ -134,7 +137,7 @@ class SystemIntegrationTest {
     void javaThreadsCannotOverbook() throws Exception {
         int day = uniqueDay();
         ClassSession s = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).create(
-                ClassSession.newInPerson(classType, trainer, at(day), at(day).plusHours(1), 3, actor)));
+                ClassSession.newInPerson(classType, trainer, at(day), at(day).plusHours(1), 3, room, actor)));
         Member first = newMember("i02-first");
         TX.inTransaction(actor, c -> { book(c, first.id(), s.id()); return null; });          // 1 of 3 taken
         List<Member> racers = new ArrayList<>();
@@ -180,24 +183,28 @@ class SystemIntegrationTest {
     }
 
     @Test
-    @DisplayName("I-03 virtual class end to end: created, read back, refused when made inconsistent, converted correctly (VR-31)")
+    @DisplayName("I-03 virtual class end to end: created, read back, refused when made inconsistent or left without a room, converted correctly (VR-31, AK014)")
     void virtualClassLifecycle() {
         int day = uniqueDay();
         ClassSession v = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).create(ClassSession.newVirtual(
                 classType, trainer, at(day), at(day).plusHours(1), 40, "https://meet.example/p9i", actor)));
         ClassSession back = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).findById(v.id())).orElseThrow();
         ConstraintViolationException inconsistent = assertThrows(ConstraintViolationException.class,
-                () -> TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).update(back.withDelivery(DeliveryMode.IN_PERSON, back.joinDetails()))));
-        boolean converted = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).update(back.withDelivery(DeliveryMode.IN_PERSON, null)));
+                () -> TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).update(back.withDelivery(DeliveryMode.IN_PERSON, back.joinDetails()).withRoom(room))));
+        BusinessRuleException noRoom = assertThrows(BusinessRuleException.class,
+                () -> TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).update(back.withDelivery(DeliveryMode.IN_PERSON, null))));
+        boolean converted = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).update(back.withDelivery(DeliveryMode.IN_PERSON, null).withRoom(room)));
         ClassSession after = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).findById(v.id())).orElseThrow();
         assertAll(
                 () -> assertEquals(DeliveryMode.VIRTUAL, back.deliveryMode()),
                 () -> assertEquals("https://meet.example/p9i", back.joinDetails()),
                 () -> assertEquals(40, back.capacity(), "virtual capacity is per session, not per class type"),
                 () -> assertEquals("23514", inconsistent.sqlState(), "in person with join details refused"),
+                () -> assertEquals("AK014", noRoom.sqlState(), "in person without a room refused (AMB-01)"),
                 () -> assertTrue(converted),
                 () -> assertEquals(DeliveryMode.IN_PERSON, after.deliveryMode()),
-                () -> assertNull(after.joinDetails()));
+                () -> assertNull(after.joinDetails()),
+                () -> assertEquals(room, after.roomId()));
     }
 
     @Test

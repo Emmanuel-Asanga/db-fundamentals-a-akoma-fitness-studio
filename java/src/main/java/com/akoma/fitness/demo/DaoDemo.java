@@ -47,6 +47,10 @@ public final class DaoDemo {
             DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
 
     private final TransactionRunner tx;
+    private static final String DEMO_ROOM = "TEST FIXTURE - room";
+    private static final String FIND_ROOM = "SELECT room_id FROM akoma.room WHERE name = ? AND is_active";
+    private static final String CREATE_ROOM = "INSERT INTO akoma.room (name) VALUES (?) RETURNING room_id";
+
     private final long actorStaffId;
     private final long trainerId;
     private final long classTypeId;
@@ -251,20 +255,47 @@ public final class DaoDemo {
      * so with 23P01 and we try the next hour: a constraint used as information.
      */
     private ClassSession createInFreeSlot() {
+        long roomId = demoRoom();
         OffsetDateTime first = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.HOURS).plusYears(1);
         for (int attempt = 0; attempt < 24; attempt++) {
             OffsetDateTime start = first.plusHours(attempt * 3L);
             try {
                 return tx.inTransaction(actorStaffId, c -> new JdbcClassSessionDao(c).create(
-                        ClassSession.newInPerson(classTypeId, trainerId, start, start.plusHours(1), 10, actorStaffId)));
+                        ClassSession.newInPerson(classTypeId, trainerId, start, start.plusHours(1), 10, roomId, actorStaffId)));
             } catch (ConstraintViolationException e) {
                 if (!"23P01".equals(e.sqlState())) {
                     throw e;
                 }
-                step("   slot " + show(start), "trainer already booked (23P01) - trying a later slot");
+                step("   slot " + show(start), "trainer or room already booked (23P01) - trying a later slot");
             }
         }
         throw new IllegalStateException("no free slot found for trainer " + trainerId);
+    }
+
+    /**
+     * An in-person session must name an active room (AK014, AMB-01). The demo uses the
+     * clearly labelled TEST FIXTURE room (db/seed/90_test_fixtures.sql) and creates it,
+     * with the same name, in a database seeded without the fixtures.
+     */
+    private long demoRoom() {
+        return tx.inTransaction(actorStaffId, c -> {
+            try (PreparedStatement find = c.prepareStatement(FIND_ROOM)) {
+                find.setString(1, DEMO_ROOM);
+                try (ResultSet row = find.executeQuery()) {
+                    if (row.next()) {
+                        return row.getLong(1);
+                    }
+                }
+            }
+            try (PreparedStatement add = c.prepareStatement(CREATE_ROOM)) {
+                add.setString(1, DEMO_ROOM);
+                try (ResultSet row = add.executeQuery()) {
+                    row.next();
+                    step("S0 room", "'" + DEMO_ROOM + "' was missing - created it");
+                    return row.getLong(1);
+                }
+            }
+        });
     }
 
     private Optional<ClassSession> findSession(long id) {

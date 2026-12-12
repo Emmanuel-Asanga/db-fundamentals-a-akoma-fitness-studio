@@ -15,6 +15,7 @@ import com.akoma.fitness.db.TransactionRunner;
 import com.akoma.fitness.exception.DataAccessException;
 import com.akoma.fitness.model.ClassSession;
 import com.akoma.fitness.model.Member;
+import com.akoma.fitness.testsupport.TestRooms;
 import com.akoma.fitness.testsupport.ThrowawayDatabase;
 import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
@@ -73,6 +74,7 @@ class ResourceManagementTest {
     private long actor;
     private long trainer;
     private long classType;
+    private long room;           // a room of this test's own (in-person sessions need one, AK014)
     private Connection raw;            // real connection, rolled back after each test
     private Counters n;
     private Connection tracked;        // counting proxy around raw - this is what the DAOs get
@@ -87,6 +89,7 @@ class ResourceManagementTest {
         actor = Long.parseLong(SETTINGS.require("AKOMA_DEMO_ACTOR_STAFF_ID"));
         trainer = Long.parseLong(SETTINGS.require("AKOMA_DEMO_TRAINER_ID"));
         classType = Long.parseLong(SETTINGS.require("AKOMA_DEMO_CLASS_TYPE_ID"));
+        room = TX.inTransaction(actor, TestRooms::create);   // committed and closed before the counters start
         raw = CONNECTIONS.open();
         raw.setAutoCommit(false);
         try (PreparedStatement s = raw.prepareStatement("SELECT akoma.set_actor_staff(?)")) {
@@ -252,8 +255,8 @@ class ResourceManagementTest {
     @Test
     @DisplayName("R-J02 class-session DAO, every method, success path: statements and result sets all closed; connection untouched")
     void sessionDaoSuccessPaths() {
-        ClassSession s = new JdbcClassSessionDao(raw).create(ClassSession.newInPerson(classType, trainer, slot(501), slot(501).plusHours(1), 5, actor));
-        balanced("session.create", c -> new JdbcClassSessionDao(c).create(ClassSession.newInPerson(classType, trainer, slot(502), slot(502).plusHours(1), 5, actor)));
+        ClassSession s = new JdbcClassSessionDao(raw).create(ClassSession.newInPerson(classType, trainer, slot(501), slot(501).plusHours(1), 5, room, actor));
+        balanced("session.create", c -> new JdbcClassSessionDao(c).create(ClassSession.newInPerson(classType, trainer, slot(502), slot(502).plusHours(1), 5, room, actor)));
         balanced("session.findById", c -> new JdbcClassSessionDao(c).findById(s.id()));
         balanced("session.findStartingBetween", c -> new JdbcClassSessionDao(c).findStartingBetween(slot(500), slot(503)));
         balanced("session.update", c -> new JdbcClassSessionDao(c).update(s.withCapacity(6)));
@@ -264,12 +267,12 @@ class ResourceManagementTest {
     @DisplayName("R-J03 failure DURING execution (23505, 23503, 23514, AK003): statement still closed, nothing leaked")
     void failingStatementsStillClosed() throws SQLException {
         Member m = new JdbcMemberDao(raw).create(Member.newMember("P9R Dup", email("j03"), null));
-        ClassSession s = new JdbcClassSessionDao(raw).create(ClassSession.newInPerson(classType, trainer, slot(504), slot(504).plusHours(1), 5, actor));
+        ClassSession s = new JdbcClassSessionDao(raw).create(ClassSession.newInPerson(classType, trainer, slot(504), slot(504).plusHours(1), 5, room, actor));
         new JdbcClassSessionDao(raw).cancel(s.id(), actor);
         balancedFailure("member.create duplicate e-mail (23505)", DataAccessException.class,
                 c -> new JdbcMemberDao(c).create(Member.newMember("P9R Dup 2", m.email(), null)));
         balancedFailure("session.create unknown class type (23503)", DataAccessException.class,
-                c -> new JdbcClassSessionDao(c).create(ClassSession.newInPerson(-1, trainer, slot(505), slot(505).plusHours(1), 5, actor)));
+                c -> new JdbcClassSessionDao(c).create(ClassSession.newInPerson(-1, trainer, slot(505), slot(505).plusHours(1), 5, room, actor)));
         balancedFailure("member.update blank name (23514)", DataAccessException.class,
                 c -> new JdbcMemberDao(c).update(m.withContactDetails("   ", m.email(), null)));
         balancedFailure("session.update of a cancelled session (AK003)", DataAccessException.class,
@@ -411,7 +414,7 @@ class ResourceManagementTest {
     void failedTransactionReleasesLocks() throws Exception {
         ClassSession s = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).create(
                 ClassSession.newInPerson(classType, trainer, slot(600 + (int) (System.currentTimeMillis() / 1000 % 5000)),
-                        slot(600 + (int) (System.currentTimeMillis() / 1000 % 5000)).plusHours(1), 5, actor)));
+                        slot(600 + (int) (System.currentTimeMillis() / 1000 % 5000)).plusHours(1), 5, room, actor)));
         // the update takes the session's row lock, then the work fails
         assertThrows(IllegalStateException.class, () -> TX.inTransaction(actor, c -> {
             new JdbcClassSessionDao(c).update(s.withCapacity(7));
@@ -441,7 +444,7 @@ class ResourceManagementTest {
     void blockedCallHasNoTimeout() throws Exception {
         int day = 700 + (int) (System.currentTimeMillis() / 1000 % 5000);
         ClassSession s = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).create(
-                ClassSession.newInPerson(classType, trainer, slot(day), slot(day).plusHours(1), 5, actor)));
+                ClassSession.newInPerson(classType, trainer, slot(day), slot(day).plusHours(1), 5, room, actor)));
         try (Connection holder = observer("p9-holder"); Connection obs = observer("p9-observer")) {
             holder.setAutoCommit(false);
             try (PreparedStatement lock = holder.prepareStatement("SELECT 1 FROM akoma.class_session WHERE session_id = ? FOR UPDATE")) {
@@ -472,7 +475,7 @@ class ResourceManagementTest {
     void blockedCallTimesOut() throws Exception {
         int day = 5800 + (int) (System.currentTimeMillis() / 1000 % 1000);   // apart from R-D02/R-D03's days
         ClassSession s = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).create(
-                ClassSession.newInPerson(classType, trainer, slot(day), slot(day).plusHours(1), 5, actor)));
+                ClassSession.newInPerson(classType, trainer, slot(day), slot(day).plusHours(1), 5, room, actor)));
         try (Connection holder = observer("p9-holder"); Connection obs = observer("p9-observer")) {
             holder.setAutoCommit(false);
             try (PreparedStatement lock = holder.prepareStatement("SELECT 1 FROM akoma.class_session WHERE session_id = ? FOR UPDATE")) {

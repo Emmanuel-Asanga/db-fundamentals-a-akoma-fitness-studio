@@ -1,6 +1,7 @@
 package com.akoma.fitness.verification;
 
 import com.akoma.fitness.testsupport.TestPlans;
+import com.akoma.fitness.testsupport.TestRooms;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -80,6 +81,7 @@ class JdbcVerificationTest {
     private long actor;          // active front-desk staff member (AKOMA_DEMO_ACTOR_STAFF_ID)
     private long trainer;        // active trainer (AKOMA_DEMO_TRAINER_ID)
     private long classType;      // TEST FIXTURE class type (AKOMA_DEMO_CLASS_TYPE_ID)
+    private long room;           // a room of this test's own (in-person sessions need one, AK014)
     private Connection rollbackConnection;
 
     @BeforeAll
@@ -92,6 +94,7 @@ class JdbcVerificationTest {
         actor = Long.parseLong(SETTINGS.require("AKOMA_DEMO_ACTOR_STAFF_ID"));
         trainer = Long.parseLong(SETTINGS.require("AKOMA_DEMO_TRAINER_ID"));
         classType = Long.parseLong(SETTINGS.require("AKOMA_DEMO_CLASS_TYPE_ID"));
+        room = TX.inTransaction(actor, TestRooms::create);
         rollbackConnection = CONNECTIONS.open();
         rollbackConnection.setAutoCommit(false);
         setActor(rollbackConnection, actor);
@@ -178,7 +181,7 @@ class JdbcVerificationTest {
     void createSessionUnknownClassType() {
         ConstraintViolationException e = assertThrows(ConstraintViolationException.class,
                 () -> new JdbcClassSessionDao(rollbackConnection).create(ClassSession.newInPerson(
-                        -1, trainer, slot(400, 600), slot(400, 660), 5, actor)));
+                        -1, trainer, slot(400, 600), slot(400, 660), 5, room, actor)));
         assertEquals("23503", e.sqlState());
     }
 
@@ -276,7 +279,7 @@ class JdbcVerificationTest {
         String mail = email("d01");
         Member m = members.create(Member.newMember("P9J To Forget", mail, "+233200000003"));
         ClassSession s = new JdbcClassSessionDao(rollbackConnection).create(
-                ClassSession.newInPerson(classType, trainer, slot(401, 600), slot(401, 660), 5, actor));
+                ClassSession.newInPerson(classType, trainer, slot(401, 600), slot(401, 660), 5, room, actor));
         try (PreparedStatement b = rollbackConnection.prepareStatement(
                 "INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (?, ?, ?)")) {
             TestPlans.ensurePlanToday(rollbackConnection, m.id(), actor);   // PLN-09 (AK012)
@@ -312,7 +315,7 @@ class JdbcVerificationTest {
     @DisplayName("J-D03 cancel (the delete of a booked session): session kept as cancelled, its bookings unchanged (no cascade)")
     void cancelKeepsBookings() throws SQLException {
         JdbcClassSessionDao sessions = new JdbcClassSessionDao(rollbackConnection);
-        ClassSession s = sessions.create(ClassSession.newInPerson(classType, trainer, slot(402, 600), slot(402, 660), 5, actor));
+        ClassSession s = sessions.create(ClassSession.newInPerson(classType, trainer, slot(402, 600), slot(402, 660), 5, room, actor));
         Member m = new JdbcMemberDao(rollbackConnection).create(Member.newMember("P9J Booker", email("d03"), null));
         try (PreparedStatement b = rollbackConnection.prepareStatement(
                 "INSERT INTO akoma.booking (member_id, session_id, booked_by_staff_id) VALUES (?, ?, ?)")) {
@@ -365,7 +368,7 @@ class JdbcVerificationTest {
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati"));
             ClassSession created = TX.inTransaction(actor, c -> new JdbcClassSessionDao(c).create(
-                    ClassSession.newInPerson(classType, trainer, start, start.plusHours(1), 5, actor)));
+                    ClassSession.newInPerson(classType, trainer, start, start.plusHours(1), 5, room, actor)));
             TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"));
             List<ClassSession> found = onNewConnection(c -> new JdbcClassSessionDao(c)
                     .findStartingBetween(start.minusMinutes(1), start.plusMinutes(1)));
@@ -516,7 +519,7 @@ class JdbcVerificationTest {
     void cancelAsSystemIdentityRefused() throws SQLException {
         long system = scalarLong(rollbackConnection, "SELECT staff_id FROM akoma.staff WHERE role = 'system'");
         JdbcClassSessionDao sessions = new JdbcClassSessionDao(rollbackConnection);
-        ClassSession s = sessions.create(ClassSession.newInPerson(classType, trainer, slot(404, 600), slot(404, 660), 5, actor));
+        ClassSession s = sessions.create(ClassSession.newInPerson(classType, trainer, slot(404, 600), slot(404, 660), 5, room, actor));
         try {
             sessions.cancel(s.id(), system);
         } catch (DataAccessException refused) {
@@ -535,7 +538,7 @@ class JdbcVerificationTest {
         long other = scalarLong(rollbackConnection,
                 "SELECT staff_id FROM akoma.staff WHERE is_active AND role IN ('owner', 'manager') AND staff_id <> ? ORDER BY staff_id LIMIT 1", actor);
         ClassSession s = new JdbcClassSessionDao(rollbackConnection).create(
-                ClassSession.newInPerson(classType, trainer, slot(405, 600), slot(405, 660), 5, other));
+                ClassSession.newInPerson(classType, trainer, slot(405, 600), slot(405, 660), 5, room, other));
         String audit = auditActorOf("class_session", s.id(), "insert");
         System.out.println("[REVIEW J-A02] transaction actor " + actor + ", createdByStaffId " + other + " -> accepted; audit names staff " + audit);
         assertNotNull(audit);
