@@ -41,7 +41,7 @@ These are the decisions that most shape the schema and the answers. Totals acros
 | AMB-16 | Are charges and payments in scope? | No. A dispute is investigated from bookings, the plan on the date and the price on the date | Provisional |
 | AMB-18, AMB-19 | Class length; capacity per class type or per session | The end time is stored per session (the seed assumes 60 minutes). Capacity is stored per session, and the class type holds only a default | Provisional |
 | AMB-21 | What virtual classes involve | One session table with a mode. Join details are required for virtual classes. No hybrid classes | Provisional |
-| AMB-26 | Erasure versus history | Anonymise the member and remove their notes, but keep bookings and periods. Notes are deleted in the same transaction since 2026-12-12 (`DESIGN_RATIONALE.md` §9.5). **The admin-only legacy CSV copy keeps names and e-mails** (§4) | Provisional |
+| AMB-26 | Erasure versus history | Anonymise the member and remove their notes, but keep bookings and periods. Notes are deleted in the same transaction, and the admin-only legacy CSV copy holds no member details after the import, since 2026-12-12 (`DESIGN_RATIONALE.md` §9.5). The input files in `data/` still hold them | Provisional |
 | AMB-45 | May a session ever be deleted? | Only one created by mistake (scheduled, not started, never booked), audited. Everything else is cancelled (D-01) | Provisional |
 | AMB-28 | Are studio-cancelled sessions included in BQ1? | Included, and labelled | Provisional |
 | AMB-29, AMB-30 | Can a change have no identifiable author? Who books? | Refused. Migrated rows use the "Legacy import" identity. Staff or the member themselves can book | Provisional |
@@ -78,7 +78,6 @@ whether DEV-01 and DEV-02 were shown to the reviewer. Without it, the approval c
 | **Every member has at least one membership period** | `MODEL.md` §7 | Not enforced. The application was meant to create the member and their first period together, but `MemberDao.create` doesn't | A procedure that creates both in one transaction |
 | **Health notes more restricted than preferences and goals** | `MODEL.md` §11 | One notes role sees all categories | Row-level security, or a second role |
 | **A retention period for notes** | NOTE-05, AMB-25 | No retention period is decided and there is no job. (Removing notes on anonymisation, AMB-26, is implemented since 2026-12-12: `DESIGN_RATIONALE.md` §9.5) | A scheduled job once the period is decided |
-| **The legacy CSV copy forgets an anonymised member** | AMB-26, D-04 | Names and e-mails stay in `legacy.class_bookings` (admin-only); the independent query tests read them | Blank that member's rows as part of an erasure procedure |
 | **Attendance used from Java** | Comment in `20_attendance.sql` | No Java code calls the attendance tables or reports | An `AttendanceDao` |
 
 These are stated in `README.md` §11, `docs/DESIGN_RATIONALE.md` §4.2 and §9.4, and `docs/IMPROVEMENT.md` §8.

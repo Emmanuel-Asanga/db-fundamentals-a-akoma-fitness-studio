@@ -49,8 +49,8 @@ between in-person and virtual classes.
 required category, append-only corrections, and no note text in the audit. Deletion is allowed only for retention. I rejected a
 document store: the notes are few and short and always belong to one member. They need the same backups and access control as the member row,
 and erasure in the same transaction when a member is anonymised (automated since 2026-12-12: §9.4). A second store would duplicate member identity and double the places where health data can leak.
-After the import, the raw CSV copy no longer holds notes or phone numbers (D-04); it still holds names and e-mail addresses,
-admin-only, because the independent query tests read them (§9.4). I would revisit the choice if notes grew into large
+After the import, the raw CSV copy no longer holds notes or phone numbers (D-04), and since 2026-12-12 no member names or e-mail
+addresses either; the independent query tests read `data/*.csv` instead (§9.5). I would revisit the choice if notes grew into large
 media or needed full-text search at scale.
 
 **Trust boundary (D-03).** The audit records *who* from `akoma.set_actor_staff(id)`. The application cannot create or change staff,
@@ -466,7 +466,8 @@ The owner asked to know who changed a price or a booking, and when. `audit_log` 
   all; only the trigger can.
 - **Privacy.** The log never stores a note's text, or a member's name, e-mail or phone. It records only *that* they changed, so
   the audit log never keeps a member's details after anonymisation (IMP-02). Since 2026-12-12 anonymising also deletes the
-  member's notes (§9.4). One copy is still outside that guarantee: the admin-only raw CSV copy (§9.4).
+  member's notes, and the admin-only raw CSV copy holds no member details after the import (§9.4). Outside the database, the lab's
+  input files in `data/` still hold them.
 
 **Evidence.** HIS-07–10, plus the Phase 9 retests of DEF-02 for every actor column (`process/VERIFICATION_REPORT.md` §6.4 and §11).
 
@@ -684,8 +685,8 @@ Keep notes in PostgreSQL, in their own table `akoma_private.member_note`, kept a
 5. **Retention is the one exception to "never delete".** A member's notes may be removed a set time after they leave, or when they are
    anonymised. Nothing else depends on a note.
 6. **No copies elsewhere.** The import needs the raw CSV copy in `legacy.class_bookings`. Once the seed checks have passed, its
-   notes and phone numbers are blanked (`db/seed/99b_redact_legacy_personal_data.sql`, D-04), so the private schema is the only
-   place a health note exists.
+   notes and phone numbers are blanked (`db/seed/99b_redact_legacy_personal_data.sql`, D-04), and since 2026-12-12 its member names
+   and e-mail addresses too, so the private schema is the only place a health note exists.
 
 ### 9.3 The alternative considered: a document store
 
@@ -719,10 +720,10 @@ store becomes worth its cost.
 | **Different access by category** (health more restricted than preferences and goals) | **Not implemented** | One notes role sees **all** categories. Needs row-level security or a second role, after the owner decides who may read what (AMB-25, open) |
 | **A retention period and a job that applies it** | **Not implemented** | No retention period has been decided (AMB-25, open), and there is no scheduled job. Today notes stay until someone with the notes role deletes them |
 | **Anonymising a member also removes their notes** | **Implemented** (2026-12-12) | `MemberDao.anonymise()` blanks the member's name, e-mail and phone; the trigger `trg_member_anonymise_erases_notes` (`SECURITY DEFINER`, because the application role cannot touch notes) then deletes all of that member's notes in the same transaction, whole correction chains included. Each deletion is audited with the actor and no content; with no actor the whole anonymisation is refused (AK008). Tests ER-a…ER-i in `15_privacy_fixes_tests.sql`. Members anonymised **before** the change keep their notes until a notes-role user deletes them (`db/dev_changes/011` lists them) |
-| **The raw CSV copy forgets the member too** | **Not implemented** | `legacy.class_bookings` (admin-only) keeps every original member's name and e-mail. Phones and notes are blanked after the import (D-04), but names and e-mails are kept because the independent query oracle (`05_queries_verdicts.sql`) reads the e-mails. An erasure request must also blank that member's rows there |
+| **The raw CSV copy forgets the member too** | **Implemented** (2026-12-12) | After the seed checks, `99b_redact_legacy_personal_data.sql` blanks names, e-mails, phones and notes in `legacy.class_bookings` and e-mails in `legacy.plan_changes`; check C12 stops the seed otherwise. The independent query oracle (`05_queries_verdicts.sql`) and HIS-02i read `data/*.csv` instead. Tests LG-a…LG-d in `15_privacy_fixes_tests.sql`. The input files in `data/` still hold the data |
 
-The raw CSV copy is the most important open gap for privacy (§9.5). Note erasure on anonymisation was built on 2026-12-12 with the
-owner's approval; the retention period and category access still wait for AMB-25.
+Note erasure on anonymisation and the redaction of the raw CSV copy were built on 2026-12-12 with the owner's approval (§9.5); the
+retention period and category access still wait for AMB-25.
 
 **Evidence.** N-01–N-10 and I-04 all PASS (`process/VERIFICATION_REPORT.md` §10, VR-32). VR-33 records the review of the recommendation itself.
 
@@ -733,7 +734,7 @@ for each. The last column says what was built and how it is tested.
 
 | Gap | Options evaluated | Decision and status |
 |---|---|---|
-| **Raw CSV copy keeps names and e-mails** (`legacy.class_bookings`, admin-only) | (a) The independent query oracle (`05_queries_verdicts.sql`) reads `data/*.csv` into a temporary table at test time, so the names and e-mails in `legacy` can be blanked after the import like phones and notes (D-04). (b) Do the import in a separate staging database, so the studio's database never holds a raw copy. (c) Keep the copy and blank one member's rows as part of each erasure (the current written rule, done by hand) | (a) and (b) change the seed pipeline and the independent query tests. Neither removes the data from the repository, because the lab's input files in `data/` hold the same names and e-mails. The owner has not confirmed the erasure rule (AMB-26) |
+| **Raw CSV copy keeps names and e-mails** (`legacy.class_bookings`, admin-only) | (a) The independent query oracle (`05_queries_verdicts.sql`) reads `data/*.csv` into a temporary table at test time, so the names and e-mails in `legacy` can be blanked after the import like phones and notes (D-04). (b) Do the import in a separate staging database, so the studio's database never holds a raw copy. (c) Keep the copy and blank one member's rows as part of each erasure (the current written rule, done by hand) | **Built: (a).** `99b_redact_legacy_personal_data.sql` blanks `member_name` and `member_email` (and, as before, phones and notes) in `legacy.class_bookings`, and `member_email` in `legacy.plan_changes`, after the seed checks; booking ids, classes, trainers, times, plans and the import log are kept. `05_queries_verdicts.sql` and HIS-02i read `data/*.csv` into temporary tables. Tests LG-a…LG-d in `15_privacy_fixes_tests.sql`; `db/dev_changes/013_redact_legacy_names_emails.sql` for older databases (a second run changes 0 rows). **Limit:** the lab's input files in `data/` keep the same names and e-mails in the repository |
 | **The application can name any active staff member as the actor** (`set_actor_staff`) | (a) Add a column to `audit_log` that records the database login (`session_user`) next to the named staff member. (b) One database login per staff member, with the actor taken from that login. (c) Make `set_actor_staff` check a secret per staff member | (a) changes the audit schema, and with one shared application login it would show only "the application" or "an admin in psql", not the person. (b) is a deployment change (a login per person). (c) is a new authentication mechanism, out of scope. **Built: (a).** `audit_log.session_login`, default `session_user`: the login that connected, not changed by `SET ROLE` or by the `SECURITY DEFINER` audit trigger. The application cannot write or change it (no INSERT or UPDATE on `audit_log`). Tests AL-a…AL-f in `15_privacy_fixes_tests.sql`; `db/dev_changes/012_audit_session_login.sql` for older databases, where rows written before it stay NULL (unknown). **Limit:** with the one shared application login it shows "the application" or "an admin session", not the person; that still needs (b) |
 | **Notes stay after a member is anonymised** | (a) `anonymise()` also deletes or tombstones the member's notes in the same transaction, through a `SECURITY DEFINER` function owned by the notes role (the application role cannot touch `akoma_private`); a correction chain is deleted whole. (b) A notes-role procedure run after anonymising, plus a read-only check that lists anonymised members who still have notes. (c) A retention job | **Built: (a), deleting.** Trigger `trg_member_anonymise_erases_notes` (`SECURITY DEFINER`, pinned `search_path`; owned, like `trg_member_delete_rules`, by the role that builds the schema, not by the notes role). When a member becomes anonymised it deletes all their notes in the same statement; each deletion is audited without content, and with no actor the whole anonymisation is refused. Tests ER-a…ER-i in `15_privacy_fixes_tests.sql`; `db/dev_changes/011_anonymise_erases_notes.sql` for older databases. Notes of members anonymised before 011 are only listed, not deleted. A retention job (c) still waits for AMB-25 |
 

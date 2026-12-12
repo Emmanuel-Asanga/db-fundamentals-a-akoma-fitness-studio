@@ -24,6 +24,9 @@
 #   15_privacy_fixes_tests.sql runs on the fresh build and the migrated one
 #   012 (audit_log.session_login) follows 011 in the same way; on the
 #   migrated database the audit rows written before 012 must keep NULL
+#   013 (legacy names/e-mails blanked) follows 012; in step 6 the legacy copy
+#   is first reloaded from data/*.csv (as a database seeded before 013 holds
+#   it), then 013 must blank it and a second run must change nothing
 # Only akoma_verify, akoma_ps_tpl and akoma_ps_head are created and dropped.
 # Usage (repository root):  PGUSER=postgres bash db/tests/system/run_presubmission.sh
 # Output: db/tests/results/presubmission_<timestamp>.txt
@@ -104,6 +107,7 @@ if [ -f db/dev_changes/007_consistency_fixes.sql ] && git cat-file -e "$REF:db/s
   [ -f db/dev_changes/010_room_race_lock.sql ] && step "5 Then apply db/dev_changes/010_room_race_lock.sql" akoma_ps_head -q -f db/dev_changes/010_room_race_lock.sql
   [ -f db/dev_changes/011_anonymise_erases_notes.sql ] && step "5 Then apply db/dev_changes/011_anonymise_erases_notes.sql" akoma_ps_head -q -f db/dev_changes/011_anonymise_erases_notes.sql
   [ -f db/dev_changes/012_audit_session_login.sql ] && step "5 Then apply db/dev_changes/012_audit_session_login.sql" akoma_ps_head -q -f db/dev_changes/012_audit_session_login.sql
+  [ -f db/dev_changes/013_redact_legacy_names_emails.sql ] && step "5 Then apply db/dev_changes/013_redact_legacy_names_emails.sql" akoma_ps_head -q -f db/dev_changes/013_redact_legacy_names_emails.sql
   fresh
   d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')
   n=$(grep -c . <<<"$d"); say "5 Fingerprint migrated vs fresh build: $n difference(s) $([ "$n" -eq 0 ] && echo PASS || echo FAIL)"; [ -n "$d" ] && say "$d"
@@ -141,6 +145,9 @@ if [ -f db/dev_changes/008_review_fixes.sql ] && git cat-file -e "$REF8:db/schem
   if [ -f db/dev_changes/012_audit_session_login.sql ]; then
     if $P -d akoma_ps_head -q -f db/dev_changes/012_audit_session_login.sql >/dev/null 2>&1; then say "6 012 before 011 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 012 before 011 -> refused as designed (PASS)"; fi
   fi
+  if [ -f db/dev_changes/013_redact_legacy_names_emails.sql ]; then
+    if $P -d akoma_ps_head -q -f db/dev_changes/013_redact_legacy_names_emails.sql >/dev/null 2>&1; then say "6 013 before 012 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 013 before 012 -> refused as designed (PASS)"; fi
+  fi
   if [ -f db/dev_changes/010_room_race_lock.sql ]; then
     step "6 Then apply db/dev_changes/010_room_race_lock.sql" akoma_ps_head -q -f db/dev_changes/010_room_race_lock.sql
     if $P -d akoma_ps_head -q -f db/dev_changes/010_room_race_lock.sql >/dev/null 2>&1; then say "6 Second run of 010 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "6 Second run of 010 -> refused as designed (PASS)"; fi
@@ -155,6 +162,20 @@ if [ -f db/dev_changes/008_review_fixes.sql ] && git cat-file -e "$REF8:db/schem
     # rows written before 012 must stay NULL (unknown), not take the login that ran the migration
     r=$($P -d akoma_ps_head -At -c "SELECT count(*) FILTER (WHERE session_login IS NULL) || ' ' || count(*) FILTER (WHERE session_login IS NOT NULL) FROM akoma.audit_log" 2>&1)
     if [ "${r%% *}" -gt 0 ] 2>/dev/null && [ "${r##* }" = "0" ]; then say "6 Audit rows written before 012: ${r%% *} NULL, 0 stamped (PASS)"; else say "6 Audit rows written before 012: '$r' (expected >0 NULL, 0 stamped) FAIL"; FAILS=$((FAILS+1)); fi
+  fi
+  if [ -f db/dev_changes/013_redact_legacy_names_emails.sql ]; then
+    # put back the legacy copy as a database seeded before 013 holds it: raw CSV rows, notes and phones blanked (D-04)
+    lg="SELECT (SELECT count(*) FROM legacy.class_bookings WHERE member_name IS NOT NULL OR member_email IS NOT NULL) || ' ' || (SELECT count(member_email) FROM legacy.plan_changes) || ' ' || (SELECT count(*) FROM legacy.class_bookings) || ' ' || (SELECT count(*) FROM legacy.plan_changes)"
+    $P -d akoma_ps_head -q -c "TRUNCATE legacy.class_bookings, legacy.plan_changes" \
+       -c "\copy legacy.class_bookings FROM 'data/class_bookings.csv' WITH (FORMAT csv, HEADER true)" \
+       -c "\copy legacy.plan_changes FROM 'data/plan_changes.csv' WITH (FORMAT csv, HEADER true)" \
+       -c "UPDATE legacy.class_bookings SET member_notes = NULL, member_phone = NULL" >/dev/null 2>&1
+    say "6 Legacy copy before 013 (rows with name/e-mail, plan-change e-mails, rows, plan-change rows): $($P -d akoma_ps_head -At -c "$lg" 2>&1)"
+    step "6 Then apply db/dev_changes/013_redact_legacy_names_emails.sql" akoma_ps_head -q -f db/dev_changes/013_redact_legacy_names_emails.sql
+    r=$($P -d akoma_ps_head -At -c "$lg" 2>&1)
+    if [ "$r" = "0 0 95 3" ]; then say "6 Legacy copy after 013: $r -> no names or e-mails, rows kept (PASS)"; else say "6 Legacy copy after 013: '$r' (expected '0 0 95 3') FAIL"; FAILS=$((FAILS+1)); fi
+    o=$($P -d akoma_ps_head -v ON_ERROR_STOP=1 -f db/dev_changes/013_redact_legacy_names_emails.sql 2>&1)
+    if [ $? -eq 0 ] && [ "$(grep -c '^UPDATE 0$' <<<"$o")" -eq 2 ]; then say "6 Second run of 013 -> 0 rows changed, as designed (PASS)"; else say "6 Second run of 013 -> FAIL: $o"; FAILS=$((FAILS+1)); fi
   fi
   fresh
   d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')

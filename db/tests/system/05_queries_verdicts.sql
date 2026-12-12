@@ -11,12 +11,23 @@
 --   edge edgeE edgeW   after 05_queries_edge_setup.sql, in the three zones
 --
 -- ORACLE: base results are compared with answers derived independently from
--- the raw CSV files in the legacy staging tables (text, never touched by the
--- model) - not with the queries' own tables. Edge expectations are worked
+-- the raw CSV files (text, never touched by the model) - not with the
+-- queries' own tables. Since evaluation issue 9 (2026-12-12) the CSV files
+-- are read here, from data/, into temporary tables, because the legacy copy
+-- in the database no longer holds member e-mails. Run from the repository
+-- root (as every runner does): \copy paths are relative to it. Edge expectations are worked
 -- out by hand from the edge data listed in 05_queries_edge_setup.sql.
 -- =====================================================================
 \set ON_ERROR_STOP 1
 \ir _harness.sql
+
+-- The raw CSV files, as loaded by db/seed/01_legacy_staging.sql (all text)
+CREATE TEMP TABLE csv_class_bookings (
+    booking_id text, member_name text, member_email text, member_phone text, current_plan text,
+    class_name text, trainer text, class_capacity text, class_datetime text, member_notes text);
+CREATE TEMP TABLE csv_plan_changes (member_email text, old_plan text, new_plan text, changed_on text, changed_by text);
+\copy csv_class_bookings FROM 'data/class_bookings.csv' WITH (FORMAT csv, HEADER true)
+\copy csv_plan_changes   FROM 'data/plan_changes.csv'   WITH (FORMAT csv, HEADER true)
 
 -- Helper: rows in a but not in b, and in b but not in a (columns given as SQL text)
 CREATE OR REPLACE FUNCTION pg_temp.diff(p_a text, p_b text, p_cols text) RETURNS text LANGUAGE plpgsql AS $$
@@ -30,12 +41,12 @@ CREATE OR REPLACE FUNCTION pg_temp.n(p_table text) RETURNS text LANGUAGE plpgsql
 DECLARE v int; BEGIN EXECUTE 'SELECT count(*) FROM ' || p_table INTO v; RETURN v::text; END $$;
 
 -- ---------------------------------------------------------------------
--- Independent oracle from the raw CSV staging (legacy.*)
+-- Independent oracle from the raw CSV files (data/*.csv, loaded above)
 -- ---------------------------------------------------------------------
 CREATE TEMP VIEW o_csv AS             -- CSV bookings that the business accepted (94 over capacity, 95 duplicate: AMB-03, AMB-04)
     SELECT booking_id::int AS id, lower(btrim(member_email)) AS email, btrim(class_name) AS class_name, btrim(trainer) AS trainer,
            class_capacity::int AS capacity, class_datetime AS starts
-      FROM legacy.class_bookings WHERE booking_id::int NOT IN (94, 95);
+      FROM csv_class_bookings WHERE booking_id::int NOT IN (94, 95);
 CREATE TEMP VIEW o_q1 AS
     SELECT class_name, starts AS starts_at_accra, count(*)::bigint AS booked, max(capacity) AS capacity FROM o_csv
      WHERE starts >= '2025-02-01' AND starts < '2025-03-01' GROUP BY class_name, starts
@@ -50,7 +61,7 @@ CREATE TEMP VIEW o_q3 AS               -- members (by e-mail) with no accepted C
      WHERE m.status = 'active' AND m.email NOT LIKE 'p9q.%' AND m.email NOT IN (SELECT email FROM o_csv);
 CREATE TEMP VIEW o_plan AS             -- plan on a date from plan_changes.csv: before changed_on -> old plan, from it -> new plan
     SELECT lower(btrim(member_email)) AS email, btrim(old_plan) AS old_plan, btrim(new_plan) AS new_plan, changed_on::date AS changed_on
-      FROM legacy.plan_changes;
+      FROM csv_plan_changes;
 CREATE TEMP VIEW o_q4 AS               -- Kwame's accepted CSV bookings with the plan from the change log (migrated booked_at = class time, AMB-06)
     SELECT c.id AS csv_booking_id, CASE WHEN c.starts::date < p.changed_on THEN p.old_plan ELSE p.new_plan END AS plan_when_booked
       FROM o_csv c JOIN o_plan p ON p.email = c.email WHERE c.email = 'kwame.o@example.com';

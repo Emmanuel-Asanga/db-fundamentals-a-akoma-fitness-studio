@@ -14,6 +14,9 @@
 -- =====================================================================
 \set ON_ERROR_STOP 1
 \ir _harness.sql
+-- data/plan_changes.csv for HIS-02i (the legacy copy no longer holds e-mails, issue 9); run from the repository root
+CREATE TEMP TABLE csv_plan_changes (member_email text, old_plan text, new_plan text, changed_on text, changed_by text);
+\copy csv_plan_changes FROM 'data/plan_changes.csv' WITH (FORMAT csv, HEADER true)
 
 -- ---------------------------------------------------------------------
 -- Fixtures
@@ -113,13 +116,13 @@ DO $$ BEGIN
             AND (SELECT count(*) FROM akoma.membership_period mp
                   WHERE mp.member_id = m.member_id AND daterange(mp.start_date, mp.end_date, '[)') @> g.day::date) <> 1), '0');
     PERFORM pg_temp.t_eq('HIS-02i', 'VR-22, DC-04', 'Seed history matches every row of plan_changes.csv (old plan ends and new plan starts on changed_on)',
-        (SELECT count(*)::text FROM legacy.plan_changes c
+        (SELECT count(*)::text FROM csv_plan_changes c   -- data/plan_changes.csv: legacy no longer holds e-mails (issue 9)
            JOIN akoma.member m ON m.email = lower(btrim(c.member_email))
           WHERE EXISTS (SELECT 1 FROM akoma.membership_period o JOIN akoma.membership_plan op USING (plan_id)
                          WHERE o.member_id = m.member_id AND op.plan_code = btrim(c.old_plan) AND o.end_date = c.changed_on::date)
             AND EXISTS (SELECT 1 FROM akoma.membership_period n JOIN akoma.membership_plan np USING (plan_id)
                          WHERE n.member_id = m.member_id AND np.plan_code = btrim(c.new_plan) AND n.start_date = c.changed_on::date))
-        || ' of ' || (SELECT count(*) FROM legacy.plan_changes), '3 of 3');
+        || ' of ' || (SELECT count(*) FROM csv_plan_changes), '3 of 3');
 END $$;
 
 DO $$ BEGIN

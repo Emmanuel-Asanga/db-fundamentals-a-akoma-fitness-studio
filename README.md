@@ -339,9 +339,10 @@ the rules, the files changed, the tests, the business value and the trade-offs.
   the actor to a per-person database login is the next step if the studio needs proof against a dishonest application. Since
   2026-12-12 each audit row also records the database login (`audit_log.session_login`); with one shared application login that
   tells the application from an admin session, not one person from another. See `docs/DESIGN_RATIONALE.md`, "Trust boundary", and §9.5.
-- **Erasure is not complete.** `anonymise()` removes a member's name, e-mail and phone from `akoma.member`, the audit log never
-  held them, and since 2026-12-12 the database deletes the member's notes in the same transaction. But the admin-only raw CSV copy
-  (`legacy.class_bookings`) keeps every original member's name and e-mail, because the independent query tests read it. See
+- **Erasure reaches everything in the database, but not the input files.** `anonymise()` removes a member's name, e-mail and phone
+  from `akoma.member`, the audit log never held them, and since 2026-12-12 the database deletes the member's notes in the same
+  transaction and the admin-only raw CSV copy (`legacy`) holds no names, e-mails, phones or notes after the import. The lab's input
+  files in `data/` are kept unchanged in the repository and still hold them, and so would any backup. See
   `docs/DESIGN_RATIONALE.md` §9.4 and §9.5.
 - **Charges and payments are out of scope** (AMB-16). A disputed charge is investigated from the booking history and the plan and price
   on that date.

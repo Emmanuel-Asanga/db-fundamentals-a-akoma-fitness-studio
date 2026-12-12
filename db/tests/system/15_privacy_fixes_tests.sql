@@ -7,6 +7,8 @@
 --          same transaction, audited without content (AMB-26, issue 11)
 --   AL-*   audit login: every audit_log row records the database login
 --          (session_user) next to the named actor (issue 10)
+--   LG-*   legacy copy: after the import the raw CSV copy holds no member
+--          names, e-mails, phones or notes; the rest is kept (issue 9)
 --
 -- Needs the seeded build (run_seed.sql). Probes through the application
 -- role run in a savepoint and are undone unless kept on purpose; fixture
@@ -134,6 +136,24 @@ BEGIN
             || 'VALUES (''staff'', 1, ''insert'', ' || pg_temp.id('desk') || ', ''{}'', ''someone_else'')', '42501');
     PERFORM pg_temp.t_err('AL-f', 'AUD-03', 'The application cannot change the recorded login',
         app || 'UPDATE akoma.audit_log SET session_login = ''someone_else''', '42501');
+END $$;
+
+-- ================================================================ legacy copy
+DO $$
+BEGIN
+    PERFORM pg_temp.t_eq('LG-a', 'AMB-26, D-04', 'legacy.class_bookings: rows kept, no name, e-mail, phone or note left',
+        (SELECT count(*) || ' rows, ' || count(*) FILTER (WHERE member_name IS NOT NULL OR member_email IS NOT NULL
+                                                          OR member_phone IS NOT NULL OR member_notes IS NOT NULL) || ' with personal data'
+           FROM legacy.class_bookings), '95 rows, 0 with personal data');
+    PERFORM pg_temp.t_eq('LG-b', 'AMB-26', 'legacy.plan_changes: rows kept, no e-mail left',
+        (SELECT count(*) || ' rows, ' || count(member_email) || ' e-mails' FROM legacy.plan_changes), '3 rows, 0 e-mails');
+    PERFORM pg_temp.t_eq('LG-c', 'DC-01', 'The evidence that is not personal is kept: booking ids, class, trainer, time; the import log',
+        (SELECT count(DISTINCT booking_id) || ' ids, ' || count(class_name) || ' classes, ' || count(trainer) || ' trainers, '
+                || count(class_datetime) || ' times, ' || (SELECT count(*) FROM legacy.booking_import_result) || ' import results'
+           FROM legacy.class_bookings),
+        '95 ids, 95 classes, 95 trainers, 95 times, 95 import results');
+    PERFORM pg_temp.t_err('LG-d', 'NFR-05', 'The application still cannot read the legacy schema',
+        'SET LOCAL ROLE akoma_app_role; SELECT count(*) FROM legacy.class_bookings', '42501');
 END $$;
 
 \ir ../system/_report.sql

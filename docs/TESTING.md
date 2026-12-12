@@ -336,6 +336,7 @@ What changed, in plain words, and the test that covers each change. The decision
 | Room race (OBS-22) | Deactivating a room and creating a session in it can no longer both commit: whichever comes second waits, then gets AK010. Advisory locks in key space 2202; sessions with no room take no room lock | `14_room_deactivation_race.sh` (two connections, both orders) in `run_presubmission.sh` steps 2 and 6; `db/dev_changes/010_room_race_lock.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 009 and on a second run) |
 | Erasure (AMB-26, issue 11) | Anonymising a member deletes all their notes in the same transaction, whole correction chains included; each deletion is audited without content; with no actor the anonymisation is refused (AK008) and nothing is deleted | `15_privacy_fixes_tests.sql` ER-a…ER-i in `run_presubmission.sh` steps 2 and 6 and `run_attendance.ps1` part A; `db/dev_changes/011_anonymise_erases_notes.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 010 and on a second run) |
 | Audit login (issue 10) | Every audit row records the database login (`session_login`, default `session_user`) next to the named actor; the application cannot write or change it | `15_privacy_fixes_tests.sql` AL-a…AL-f, same runs; `db/dev_changes/012_audit_session_login.sql` rehearsed in steps 5 and 6 (fingerprint, refused before 011 and on a second run; rows written before it stay NULL) |
+| Legacy copy (issue 9) | After the seed checks the admin-only raw CSV copy holds no member names, e-mails, phones or notes; ids, classes, trainers, times, plans and the import log stay. The independent query tests read `data/*.csv` | `15_privacy_fixes_tests.sql` LG-a…LG-d and seed check C12, same runs; `05_queries_verdicts.sql` (`run_activity5.ps1`) and HIS-02i on the CSV files; `db/dev_changes/013_redact_legacy_names_emails.sql` rehearsed in step 6 on a legacy copy reloaded from `data/` (refused before 012; afterwards no names or e-mails, rows kept; a second run changes 0 rows) |
 | PostgreSQL 17 | Build, seed, every SQL suite and all Java tests | `.github/workflows/ci.yml` |
 
 Existing suites were updated where the new rules changed what is valid: members who book in a test now get a plan first, and the
@@ -345,7 +346,7 @@ catalogue counts include the new table, foreign key, constraint, index and trigg
 and Java M18–M21 PASS (§8 explains its one step not passed); CI runs them on PostgreSQL 17. To run them locally:
 `PGUSER=postgres bash db/tests/system/run_presubmission.sh`, then `run_attendance.ps1` for the Java tests. To update the real
 `akoma`: `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/dev_changes/008_review_fixes.sql`, then the same with
-`009_trainer_race_lock.sql`, `010_room_race_lock.sql`, `011_anonymise_erases_notes.sql` and `012_audit_session_login.sql`, in that order.
+`009_trainer_race_lock.sql`, `010_room_race_lock.sql`, `011_anonymise_erases_notes.sql`, `012_audit_session_login.sql` and `013_redact_legacy_names_emails.sql`, in that order.
 
 The trainer-race fix (row above) was run locally on 2026-12-12 on PostgreSQL 18.7: `run_presubmission.sh` with 0 steps not passed;
 the race test 10 times on a fresh build and 3 times on a database migrated with 009 (every run: both orders refused with AK010,
@@ -365,6 +366,14 @@ run; on the migrated database 170 audit rows written before 012 kept `session_lo
 (`run_activity6.ps1`, 13 steps, 0 not passed). Once, by hand, a second connection under a temporary login
 (granted `akoma_app_role`, dropped afterwards) added a member: its audit row recorded that login. Those runs' logs were not saved in
 `db/tests/results/`. It is CI-verified on PostgreSQL 17 only once pushed.
+
+The legacy-copy fix (issue 9) was run locally on 2026-12-12 on PostgreSQL 18.7: `run_presubmission.sh` with 0 steps not passed
+(seed check C12 PASS; `15_privacy_fixes_tests.sql` 19/19 on the fresh and the migrated build; `04_history_audit.sql` 77/77 with
+HIS-02i on `data/plan_changes.csv`; in step 6 a legacy copy reloaded from `data/` had 95 rows with a name or e-mail and 3
+plan-change e-mails before 013, and 0 and 0 after it, with 95 and 3 rows kept; 013 refused before 012; a second run changed 0
+rows; fingerprint 0 differences); `run_activity5.ps1` 24 steps, 0 not passed, `05_queries_verdicts.sql` 49/49 on the CSV files.
+Those runs' logs were not saved in `db/tests/results/`. It is CI-verified on PostgreSQL 17 only once pushed (CI does not run
+`run_activity5.ps1`).
 
 **Business query plans at volume (2026-12-12).** `db/tests/20_business_query_plans.sql` loads two years of synthetic history (14,641
 sessions, 3,012 members, 175,533 bookings, about 100 times the studio) inside a transaction it rolls back, then runs the committed
