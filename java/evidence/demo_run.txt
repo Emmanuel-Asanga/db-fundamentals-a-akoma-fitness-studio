@@ -1,45 +1,61 @@
-=== Akoma Fitness Studio - Phase 8 DAO demo, run 20261211-191847 ===
-Database: DatabaseConfig[url=jdbc:postgresql://localhost:5432/akoma, user=akoma_java, password=****]
-Acting staff id 65, trainer id 67, class type id 24
+# Extract of the DaoDemo run (S9-S12 = real DELETE of a session created by mistake): lines 575-631 of db/tests/results/system_activity6_2026-12-12_0712.txt
+# (run_activity6.ps1, 2026-12-12 07:12 UTC, PostgreSQL 18.7, throw-away database akoma_verify, after D-01 and D-03).
+# Copied unchanged; the full log is the evidence of record.
+
+================ DaoDemo against akoma_verify (commits only there) ================
+=== Akoma Fitness Studio - Phase 8 DAO demo, run 20261212-071326 ===
+Database: DatabaseConfig[url=jdbc:postgresql://localhost:5432/akoma_verify, user=akoma_java, password=****]
+Acting staff id 2, trainer id 4, class type id 6
 
 --- MEMBER  (delete = anonymise) ---
-M1 CREATE                                        id=633 name='DEMO Phase 8 run 20261211-191847' email=demo.20261211-191847@akoma.test phone=0244000000 status=ACTIVE created=2026-12-11 19:18 GMT
-                                                 CHECK OK: database generated id and created_at
-M2 READ by id                                    id=633 name='DEMO Phase 8 run 20261211-191847' email=demo.20261211-191847@akoma.test phone=0244000000 status=ACTIVE created=2026-12-11 19:18 GMT
-                                                 CHECK OK: row read back equals row created
-M3 UPDATE name and phone                         returned true
-                                                 CHECK OK: update found the row
-M4 READ after update                             id=633 name='DEMO Phase 8 run 20261211-191847 (updated)' email=demo.20261211-191847@akoma.test phone=+233244111222 status=ACTIVE created=2026-12-11 19:18 GMT
-                                                 CHECK OK: stored values equal the update
-M5 DELETE (anonymise)                            returned true
-M6 READ after anonymise                          id=633 name='Anonymised member' email=null phone=null status=ANONYMISED created=2026-12-11 19:18 GMT
-                                                 CHECK OK: personal details removed, row kept
-M7 READ unknown id                               Optional.empty
-                                                 CHECK OK: missing record gives Optional.empty
-M8 CREATE invalid email                          refused, SQLSTATE 23514 - rolled back, nothing saved
+M1 CREATE                                            id=86 name='DEMO Phase 8 run 20261212-071326' email=demo.20261212-071326@akoma.test phone=0244000000 status=ACTIVE created=2026-12-12 07:13 GMT
+                                                     CHECK OK: database generated id and created_at
+M2 READ by id                                        id=86 name='DEMO Phase 8 run 20261212-071326' email=demo.20261212-071326@akoma.test phone=0244000000 status=ACTIVE created=2026-12-12 07:13 GMT
+                                                     CHECK OK: row read back equals row created
+M3 UPDATE name and phone                             returned true
+                                                     CHECK OK: update found the row
+M4 READ after update                                 id=86 name='DEMO Phase 8 run 20261212-071326 (updated)' email=demo.20261212-071326@akoma.test phone=+233244111222 status=ACTIVE created=2026-12-12 07:13 GMT
+                                                     CHECK OK: stored values equal the update
+M5 DELETE (anonymise)                                returned true
+M6 READ after anonymise                              id=86 name='Anonymised member' email=null phone=null status=ANONYMISED created=2026-12-12 07:13 GMT
+                                                     CHECK OK: personal details removed, row kept
+M7 READ unknown id                                   Optional.empty
+                                                     CHECK OK: missing record gives Optional.empty
+M8 CREATE invalid email                              refused, SQLSTATE 23514 - rolled back, nothing saved
 
---- CLASS SESSION  (delete = cancel) ---
-S1 CREATE in person                              id=2141 2027-12-11 19:00 GMT -> 20:00 GMT cap=10 IN_PERSON status=SCHEDULED
-S2 READ by id                                    id=2141 2027-12-11 19:00 GMT -> 20:00 GMT cap=10 IN_PERSON status=SCHEDULED
-                                                 CHECK OK: row read back equals row created
-S3 UPDATE: +1 hour, capacity 12, now virtual     returned true
-                                                 CHECK OK: update found the row
-S4 READ after update                             id=2141 2027-12-11 20:00 GMT -> 21:00 GMT cap=12 VIRTUAL join=https://meet.example/akoma-demo-20261211-191847 status=SCHEDULED
-                                                 CHECK OK: stored values equal the update
-S5 READ many: sessions starting in a 2-hour window 1 found
-                                                 CHECK OK: window contains the demo session
-S6 DELETE (cancel)                               returned true
-S7 READ after cancel                             id=2141 2027-12-11 20:00 GMT -> 21:00 GMT cap=12 VIRTUAL join=https://meet.example/akoma-demo-20261211-191847 status=CANCELLED cancelled 2026-12-11 19:18 GMT by staff 65
-                                                 CHECK OK: who and when recorded, row kept
-S8 READ unknown id                               Optional.empty
-                                                 CHECK OK: missing record gives Optional.empty
+--- CLASS SESSION  (cancel = delete of a session that is history) ---
+S1 CREATE in person                                  id=63 2027-12-12 07:00 GMT -> 08:00 GMT cap=10 IN_PERSON status=SCHEDULED
+S2 READ by id                                        id=63 2027-12-12 07:00 GMT -> 08:00 GMT cap=10 IN_PERSON status=SCHEDULED
+                                                     CHECK OK: row read back equals row created
+S3 UPDATE: +1 hour, capacity 12, now virtual         returned true
+                                                     CHECK OK: update found the row
+S4 READ after update                                 id=63 2027-12-12 08:00 GMT -> 09:00 GMT cap=12 VIRTUAL join=https://meet.example/akoma-demo-20261212-071326 status=SCHEDULED
+                                                     CHECK OK: stored values equal the update
+S5 READ many: sessions starting in a 2-hour window   1 found
+                                                     CHECK OK: window contains the demo session
+S6 DELETE (cancel)                                   returned true
+S7 READ after cancel                                 id=63 2027-12-12 08:00 GMT -> 09:00 GMT cap=12 VIRTUAL join=https://meet.example/akoma-demo-20261212-071326 status=CANCELLED cancelled 2026-12-12 07:13 GMT by staff 2
+                                                     CHECK OK: who and when recorded, row kept
+S8 READ unknown id                                   Optional.empty
+                                                     CHECK OK: missing record gives Optional.empty
 
---- AUDIT TRAIL written by the database for these two rows ---
-  member        633    insert by staff 65 at 2026-12-11 19:18 GMT
-  member        633    update by staff 65 at 2026-12-11 19:18 GMT
-  member        633    update by staff 65 at 2026-12-11 19:18 GMT
-  class_session 2141   insert by staff 65 at 2026-12-11 19:18 GMT
-  class_session 2141   update by staff 65 at 2026-12-11 19:18 GMT
-  class_session 2141   update by staff 65 at 2026-12-11 19:18 GMT
+--- CLASS SESSION  (real DELETE of a session created by mistake) ---
+S9 CREATE a session by mistake                       id=64 2027-12-12 07:00 GMT -> 08:00 GMT cap=10 IN_PERSON status=SCHEDULED
+S10 DELETE (real SQL DELETE)                         returned true
+                                                     CHECK OK: delete found the row
+S11 READ after delete                                Optional.empty
+                                                     CHECK OK: row is gone
+S12 DELETE the cancelled session 63                  refused, SQLSTATE AK009 - it is history, rolled back
+                                                     CHECK OK: history is never deleted (AK009)
+
+--- AUDIT TRAIL written by the database for these rows (incl. the deleted session) ---
+  member        86     insert by staff 2 at 2026-12-12 07:13 GMT
+  member        86     update by staff 2 at 2026-12-12 07:13 GMT
+  member        86     update by staff 2 at 2026-12-12 07:13 GMT
+  class_session 63     insert by staff 2 at 2026-12-12 07:13 GMT
+  class_session 63     update by staff 2 at 2026-12-12 07:13 GMT
+  class_session 63     update by staff 2 at 2026-12-12 07:13 GMT
+  class_session 64     insert by staff 2 at 2026-12-12 07:13 GMT
+  class_session 64     delete by staff 2 at 2026-12-12 07:13 GMT
 
 RESULT: DEMO COMPLETED - all checks passed

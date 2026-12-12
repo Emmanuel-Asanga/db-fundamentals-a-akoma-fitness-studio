@@ -3,7 +3,7 @@
 #   1. (re)creates a THROW-AWAY database akoma_verify   <- only this one is
 #      dropped; the real database "akoma" is never modified
 #   2. builds the schema from db/schema/00_build_all.sql (proves the scripts
-#      alone are complete) and loads the seed (checks C1-C11)
+#      alone are complete) and loads the seed (checks C1-C12)
 #   3. runs the verification suite + the two-connection race
 #   4. drops akoma_verify
 #   5. read-only checks on the real database akoma
@@ -68,7 +68,7 @@ Invoke-Step 'Create verification DB'            'postgres' @('-c', "CREATE DATAB
 # ---- 2. build + seed ----
 $built = Invoke-Step 'Build schema (00_build_all.sql)' $VerifyDb @('-f', 'db/schema/00_build_all.sql')
 if ($built) {
-    Invoke-Step 'Seed + checks C1-C11 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql') | Out-Null
+    Invoke-Step 'Seed + checks C1-C12 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql') | Out-Null
 
     # ---- 3. suite ----
     Invoke-Step 'S1-S8 catalogue'                          $VerifyDb @('-f', 'db/tests/verify/01_catalogue.sql') | Out-Null

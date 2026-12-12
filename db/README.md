@@ -29,7 +29,7 @@ psql -U postgres -c "CREATE DATABASE akoma;"
 # 2. Build the schema (20 scripts, each in its own transaction)
 psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/schema/00_build_all.sql
 
-# 3. Seed - DRY RUN first: loads, runs checks C1-C11, then rolls everything back
+# 3. Seed - DRY RUN first: loads, runs checks C1-C12, then rolls everything back
 psql -U postgres -d akoma -v fixtures=true -f db/seed/run_seed.sql
 
 # 4. Seed - for real (only after the dry run shows all PASS)
@@ -116,7 +116,7 @@ db/
     14_roles                  akoma_admin, akoma_app_role, akoma_notes_role (server-wide, created if missing)
     15_actor_context          set_actor_staff / set_actor_member; legacy-import check
     16_history_rules          never delete history; period end set once; no back-dated prices; final states
-    17_audit                  audit trigger on 10 tables; audit log append-only; bootstraps the "Legacy import" row
+    17_audit                  audit trigger on the 10 core tables (+2 in 20_attendance = 12); audit log append-only; bootstraps the "Legacy import" row
     18_privileges             least privilege for the roles
     19_indexes                4 indexes justified by queries (Activity 6)
     20_attendance             improvement: attendance + session_register tables, rules (AK011), view, two report functions
@@ -125,7 +125,7 @@ db/
     01..06                    staging (raw CSV as text), reference data, members + plan history, sessions,
                               bookings (each offered to the DB, outcome logged), notes
     90_test_fixtures.sql      optional labelled TEST rows
-    99_seed_checks.sql        C1-C11 assertions; failure = nothing committed
+    99_seed_checks.sql        C1-C11 assertions; failure = nothing committed (C12 is in 99b_redact_legacy_personal_data.sql)
   tests/
     run_verification.ps1      final suite (section 3)
     verify/                   01 catalogue, 02 constraints and keys, 03 race result, 90 read-only checks on akoma
@@ -135,7 +135,7 @@ db/
                               the finished schema by design (see notes sec. 5.4); the race now runs inside
                               run_verification.ps1
     results/                  saved verification output
-  dev_changes/                one-off changes for databases built BEFORE them (001-006, run in order); NOT needed for a fresh build
+  dev_changes/                one-off changes for databases built BEFORE them (001-007, run in order); NOT needed for a fresh build
 ```
 
 ## 6. Troubleshooting

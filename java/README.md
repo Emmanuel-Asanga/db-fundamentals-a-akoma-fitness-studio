@@ -25,7 +25,7 @@ CRUD per entity, and why a session has both `delete` and `cancel`: [`../README.m
 
 - Java **21 or later** (built and run on OpenJDK 25; compiled with `--release 21`).
 - Maven 3.9+ (used: 3.10.1). Dependencies download from Maven Central on first build.
-- The `akoma` database built and seeded as in [`../db/README.md`](../db/README.md), PostgreSQL 13+ (used: 18.7).
+- The `akoma` database built and seeded as in [`../db/README.md`](../db/README.md), PostgreSQL 16 or later (used: 18.7; also 16.15).
 - **Run every command from this `java/` folder** – the settings file is read from the working directory.
 
 ## 2. One-time setup
@@ -105,7 +105,7 @@ src/main/java/com/akoma/fitness/
 │   └── jdbc/   JdbcMemberDao, JdbcClassSessionDao, JdbcSupport (statements/results), SqlErrorTranslator
 ├── exception/  DataAccessException ← ConstraintViolationException (23xxx), BusinessRuleException (AKxxx)
 └── demo/       DaoDemo (main), ConnectionCheck (main)
-src/test/java/  JdbcMemberDaoIntegrationTest (19), JdbcClassSessionDaoIntegrationTest (22),
+src/test/java/  JdbcMemberDaoIntegrationTest (19), JdbcClassSessionDaoIntegrationTest (27),
                 TransactionRunnerIntegrationTest (7), DatabaseTestSupport (rollback-only base);
                 verification/ (Phase 9): JdbcVerificationTest (24), ResourceManagementTest (11), SystemIntegrationTest (6)
 ```
@@ -119,18 +119,18 @@ Moved to [`../docs/JDBC_ARCHITECTURE.md`](../docs/JDBC_ARCHITECTURE.md). It cove
 of the model, DAO and transaction classes, connection configuration, parameterised SQL, row mapping, error handling, what "delete" means,
 try-with-resources, and the layer's limitations.
 
-## 6. Evidence (2026-12-11, PostgreSQL 18.7, OpenJDK 25, pgJDBC 42.7.15)
+## 6. Evidence (PostgreSQL 18.7, OpenJDK 25, pgJDBC 42.7.15)
 
-> These files were saved **before** the pre-submission changes D-01 (`delete`) and D-03 (staff read-only). The run after those
-> changes is `../db/tests/results/system_activity6_2026-12-12_0712.txt` (94 / 94 Java tests); the 53 DAO tests and the demo
-> (steps S9–S12) also passed on `akoma` on 2026-12-12 07:08 (`../docs/TESTING.md` §9). Re-create these three files with the
-> commands in section 3 to replace them.
+> `test_run.txt` and `demo_run.txt` are unchanged extracts of `../db/tests/results/system_activity6_2026-12-12_0712.txt`, the run
+> after D-01 (`delete`) and D-03 (staff read-only), on the throw-away `akoma_verify`. `db_state.txt` is an older read-only snapshot
+> of `akoma` (2026-12-11), taken before D-01, so it still shows `can_delete_session = f`. Re-create all three with the commands in
+> section 3 to have them from your own `akoma`.
 
 | File | Shows |
 |---|---|
-| [`evidence/test_run.txt`](evidence/test_run.txt) | **48 tests, 0 failures, 0 errors** (19 member, 22 session, 7 transaction runner) |
-| [`evidence/demo_run.txt`](evidence/demo_run.txt) | demo run `20261211-191847`: member 633 and session 2141 through create → read → update → read → delete, all checks OK, 6 audit rows by staff 65 |
-| [`evidence/db_state.txt`](evidence/db_state.txt) | afterwards, read-only as `akoma_java`: 13 members / 22 sessions / 93 bookings (seed + one demo row each); **0** leftover test rows; 21 seeded sessions unchanged; no DELETE privilege |
+| [`evidence/test_run.txt`](evidence/test_run.txt) | **94 tests, 0 failures, 0 errors** (19 member, 27 session, 7 transaction runner, 41 Phase 9), with the per-test table |
+| [`evidence/demo_run.txt`](evidence/demo_run.txt) | demo run `20261212-071326`: member, session (cancel) and a session created by mistake (real DELETE, S9–S12), all checks OK, audit trail incl. the delete |
+| [`evidence/db_state.txt`](evidence/db_state.txt) | 2026-12-11 snapshot of `akoma`, read-only as `akoma_java`: 13 members / 22 sessions / 93 bookings; **0** leftover test rows; 21 seeded sessions unchanged; no DELETE privilege at that time (D-01 later granted DELETE on `class_session` only) |
 
 | Required check | Proven by |
 |---|---|
@@ -148,7 +148,7 @@ try-with-resources, and the layer's limitations.
 
 | # | Limitation | Decision |
 |---|---|---|
-| L1 | ~~An **inactive trainer can be scheduled**~~ – **fixed in Phase 9 (DEF-01)** | Fixed in the schema, not in Java: `trg_class_session_trainer_available` refuses it (AK010 → `BusinessRuleException`, test J-A03), and a trainer with future scheduled sessions cannot be deactivated. See `VERIFICATION_REPORT.md` §11 |
+| L1 | ~~An **inactive trainer can be scheduled**~~ – **fixed in Phase 9 (DEF-01)** | Fixed in the schema, not in Java: `trg_class_session_trainer_available` refuses it (AK010 → `BusinessRuleException`, tests R01-a…n in `db/tests/system/09_defect_retests.sql`), and a trainer with future scheduled sessions cannot be deactivated. See `VERIFICATION_REPORT.md` §11 |
 | L2 | `ClassSession` copy methods repeat all 13 fields | Accepted for four methods; a builder if it grows |
 | L3 | `Member.toString()` prints email and phone | Fine for fake demo data; mask in a real application (the audit log already strips them) |
 | L4 | `MemberDao.findAll()` has no paging | Fine at studio size; add `LIMIT/OFFSET` if it grows |

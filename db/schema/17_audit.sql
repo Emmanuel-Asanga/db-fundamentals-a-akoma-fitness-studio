@@ -1,7 +1,8 @@
 -- =====================================================================
 -- 17_audit.sql   (Activity 5 - who changed what, and when)
 --
--- One AFTER trigger function, attached to all 10 audited tables. For every
+-- One AFTER trigger function, attached here to the 10 core tables (and to the
+-- 2 attendance tables in 20_attendance.sql, 12 in all). For every
 -- inserted, updated or deleted row it writes one audit_log row in the SAME
 -- transaction: if the change rolls back, so does its audit row; if the audit
 -- row cannot be written (no actor), the change itself is refused (AUD-08).

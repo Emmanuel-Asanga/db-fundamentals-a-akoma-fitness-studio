@@ -2,7 +2,7 @@
 # Phase 9 - Activity 2 - schema integrity
 #   1. (re)creates the THROW-AWAY database akoma_verify (the only database
 #      this script creates or drops; the real database "akoma" is not used)
-#   2. builds it with db/schema/00_build_all.sql and seeds it (checks C1-C11)
+#   2. builds it with db/schema/00_build_all.sql and seeds it (checks C1-C12)
 #   3. RE-EXECUTES the Phase 6 catalogue and constraint suites (S1-S8, V1,
 #      K01-K33, R1-R11) - prior evidence is re-verified, not trusted
 #   4. runs the new Phase 9 suite db/tests/system/02_schema_integrity.sql
@@ -78,7 +78,7 @@ Invoke-Step 'Drop old verification DB (if any)' 'postgres' @('-c', "DROP DATABAS
 Invoke-Step 'Create verification DB'            'postgres' @('-c', "CREATE DATABASE $VerifyDb") | Out-Null
 
 if (Invoke-Step 'DB-01 Build schema (00_build_all.sql)' $VerifyDb @('-f', 'db/schema/00_build_all.sql')) {
-    if (Invoke-Step 'DB-01 Seed + checks C1-C11 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql')) {
+    if (Invoke-Step 'DB-01 Seed + checks C1-C12 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql')) {
         Invoke-Step 'Re-run Phase 6 S1-S8 catalogue'                     $VerifyDb @('-f', 'db/tests/verify/01_catalogue.sql') | Out-Null
         Invoke-Step 'Re-run Phase 6 V1, K01-K33, R1-R11'                 $VerifyDb @('-f', 'db/tests/verify/02_constraints_and_keys.sql') | Out-Null
         Invoke-Step 'Phase 9 DB-02..DB-11 (02_schema_integrity.sql)'     $VerifyDb @('-P', 'pager=off', '-f', 'db/tests/system/02_schema_integrity.sql') | Out-Null

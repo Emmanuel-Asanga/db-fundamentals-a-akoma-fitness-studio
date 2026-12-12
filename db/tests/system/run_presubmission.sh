@@ -9,6 +9,8 @@
 #   3. the official business queries
 #   4. db/dev_changes/006 rehearsed on a build of the PREVIOUS schema
 #      (git HEAD) -> fingerprint must equal the fresh build; 2nd run refused
+#   5. db/dev_changes/007 rehearsed on a build of the schema at a git ref
+#      (REHEARSE_007_FROM, default 1501acd) -> fingerprint equal; 2nd run refused
 # Only akoma_verify, akoma_ps_tpl and akoma_ps_head are created and dropped.
 # Usage (repository root):  PGUSER=postgres bash db/tests/system/run_presubmission.sh
 # Output: db/tests/results/presubmission_<timestamp>.txt
@@ -44,7 +46,8 @@ step "1 Seed + checks C1-C12 (run_seed.sql, fixtures)" akoma_ps_tpl -v commit=tr
 for f in db/tests/verify/01_catalogue.sql db/tests/verify/02_constraints_and_keys.sql db/tests/13_booking_rules_checks.sql \
          db/tests/18_history_audit_privileges_checks.sql \
          db/tests/system/02_schema_integrity.sql db/tests/system/03_capacity_sequential.sql db/tests/system/04_history_audit.sql \
-         db/tests/system/08_notes_and_edges.sql db/tests/system/09_defect_retests.sql db/tests/system/10_attendance_tests.sql; do
+         db/tests/system/08_notes_and_edges.sql db/tests/system/09_defect_retests.sql db/tests/system/10_attendance_tests.sql \
+         db/tests/system/11_consistency_retests.sql; do
   fresh; step "2 $f" akoma_verify -f "$f"
 done
 fresh; step "3 Official sql/business_queries.sql" akoma_verify -f sql/business_queries.sql
@@ -64,6 +67,27 @@ if git cat-file -e HEAD:db/schema/00_build_all.sql 2>/dev/null && ! git show HEA
   $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_ps_head" >/dev/null 2>&1; rm -rf "$tmp"
 else
   say "4 Rehearsal of 006 SKIPPED: git HEAD already contains it (nothing to rehearse)"
+fi
+# 5. rehearsal of 007 on the schema as it was before it (consistency audit)
+REF=${REHEARSE_007_FROM:-1501acd}
+if [ -f db/dev_changes/007_consistency_fixes.sql ] && git cat-file -e "$REF:db/schema/00_build_all.sql" 2>/dev/null \
+   && ! git show "$REF:db/schema/16_history_rules.sql" | grep -q 'rescheduled into the future'; then
+  tmp=$(mktemp -d); for f in $(git ls-tree --name-only "$REF" db/schema/); do git show "$REF:$f" > "$tmp/$(basename "$f")"; done
+  $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_ps_head" -c "CREATE DATABASE akoma_ps_head" >/dev/null 2>&1
+  step "5 Build schema at $REF (before 007)" akoma_ps_head -q -f "$tmp/00_build_all.sql"
+  step "5 Seed it (seed scripts of this checkout)" akoma_ps_head -q -v commit=true -v fixtures=true -f db/seed/run_seed.sql
+  step "5 Apply db/dev_changes/007_consistency_fixes.sql" akoma_ps_head -q -f db/dev_changes/007_consistency_fixes.sql
+  if $P -d akoma_ps_head -q -f db/dev_changes/007_consistency_fixes.sql >/dev/null 2>&1; then say "5 Second run of 007 -> FAIL (accepted)"; FAILS=$((FAILS+1)); else say "5 Second run of 007 -> refused as designed (PASS)"; fi
+  fresh
+  d=$(diff <($P -d akoma_ps_head -At -f db/tests/system/08_fingerprint.sql) <($P -d akoma_verify -At -f db/tests/system/08_fingerprint.sql) | grep '^[<>]')
+  n=$(grep -c . <<<"$d"); say "5 Fingerprint migrated vs fresh build: $n difference(s) $([ "$n" -eq 0 ] && echo PASS || echo FAIL)"; [ -n "$d" ] && say "$d"
+  [ "$n" -ne 0 ] && FAILS=$((FAILS+1))
+  # the harness runs only in a database named akoma_verify: rename the migrated copy
+  $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_verify" -c "ALTER DATABASE akoma_ps_head RENAME TO akoma_verify" >/dev/null 2>&1
+  step "5 11_consistency_retests.sql on the MIGRATED database" akoma_verify -f db/tests/system/11_consistency_retests.sql
+  $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_ps_head" >/dev/null 2>&1; rm -rf "$tmp"
+else
+  say "5 Rehearsal of 007 SKIPPED: $REF already contains it, or 007 is missing"
 fi
 $P -d postgres -qc "DROP DATABASE IF EXISTS akoma_verify" -c "DROP DATABASE IF EXISTS akoma_ps_tpl" >/dev/null 2>&1
 say ""; say "================ SUMMARY ================"; cat "$LOG.summary" >> "$LOG"; cat "$LOG.summary"; rm -f "$LOG.summary"

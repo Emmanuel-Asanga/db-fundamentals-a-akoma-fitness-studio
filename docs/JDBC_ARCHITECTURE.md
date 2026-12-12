@@ -296,14 +296,15 @@ open and no lock was held (R-X01/02). A mutation check, run on a scratch copy on
 | Suite | Tests | Latest result |
 |---|---|---|
 | `JdbcMemberDaoIntegrationTest` (Phase 8) | 19 | PASS |
-| `JdbcClassSessionDaoIntegrationTest` (Phase 8, + S23–S27 for `delete`) | 27 | Written for D-01; re-run with the command in `docs/TESTING.md` §9 |
+| `JdbcClassSessionDaoIntegrationTest` (Phase 8, + S23–S27 for `delete`) | 27 | PASS |
 | `TransactionRunnerIntegrationTest` (Phase 8) | 7 | PASS |
 | `JdbcVerificationTest` (Phase 9: CRUD committed and read on a second connection, mapping, errors, secrets, parameterised scan) | 24 | PASS |
 | `ResourceManagementTest` (Phase 9) | 11 | PASS |
 | `SystemIntegrationTest` (Phase 9: capacity race with 8 threads, rules from Java, virtual session) | 6 | PASS |
-| **Total** | **94** | 89 / 89 PASS on the fresh `akoma_verify` build before D-01/D-03 (`db/tests/results/system_activity6_*`); the 5 new tests and the changed J-A03 need the re-run in `docs/TESTING.md` §9 |
+| **Total** | **94** | **94 / 94 PASS** on a fresh `akoma_verify` build after D-01/D-03 (`db/tests/results/system_activity6_2026-12-12_0712.txt`) |
 
-`java/evidence/test_run.txt` is the earlier Phase 8 run of the first 48 tests. `java/evidence/demo_run.txt` shows a complete demo run.
+`java/evidence/test_run.txt` and `java/evidence/demo_run.txt` are unchanged extracts of that log: the 94-test run and a complete demo
+run, including the real DELETE of a session created by mistake (S9–S12).
 
 ## 12. Limitations
 

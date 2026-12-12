@@ -1,3 +1,8 @@
+> **Historical record – superseded.** This is the independent pre-submission audit of 2026-12-12 (state `main` = `4791fe1`).
+> Its findings D-01 to D-14 were fixed afterwards; what changed and how each was checked is in [`docs/TESTING.md`](../TESTING.md) §9.
+> A later cross-project consistency audit (C-01 to C-19) is in §10 of the same file. Statements below describe the earlier state,
+> and the mark estimates were the auditor's, not part of the submission.
+
 # Akoma Fitness Studio – Independent Pre-Submission Audit
 
 Audit date: 2026-12-12 · Repository: `db-fundamentals-a-akoma-fitness-studio` at `main` = `origin/main` = `4791fe1`

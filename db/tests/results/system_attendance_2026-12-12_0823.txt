@@ -1,0 +1,1087 @@
+﻿Akoma Fitness Studio - Attendance improvement (tests, change-script rehearsal, full regression)
+Started: 2026-12-12 08:23:14 +00:00
+psql: C:\Program Files\PostgreSQL\18\bin\psql.exe
+Git commit: 1f35677  branch: fix/consistency-audit
+
+================ Connection check + server version  [database: postgres] ================
+PostgreSQL 18.7 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+#################### PART A - attendance tests on a fresh build ####################
+
+================ Drop old verification DB (if any)  [database: postgres] ================
+NOTICE:  database "akoma_verify" does not exist, skipping
+DROP DATABASE
+
+================ Create verification DB  [database: postgres] ================
+CREATE DATABASE
+
+================ A Build schema incl. 20_attendance.sql (00_build_all.sql)  [database: akoma_verify] ================
+BEGIN
+CREATE EXTENSION
+CREATE SCHEMA
+COMMENT
+CREATE SCHEMA
+COMMENT
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+DO
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+COMMENT
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+INSERT 0 1
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+COMMIT
+BEGIN
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+COMMIT
+BEGIN
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE VIEW
+COMMENT
+CREATE FUNCTION
+CREATE FUNCTION
+COMMENT
+COMMENT
+GRANT
+GRANT
+GRANT
+COMMIT
+>>> schema build complete
+
+================ A Seed + checks C1-C12 (run_seed.sql)  [database: akoma_verify] ================
+commit   = true
+fixtures = true
+BEGIN
+CREATE SCHEMA
+COMMENT
+REVOKE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COPY 95
+COPY 3
+COPY 3
+CREATE TABLE
+COMMENT
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 2
+INSERT 0 3
+INSERT 0 3
+INSERT 0 5
+INSERT 0 3
+INSERT 0 3
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 11
+INSERT 0 11
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: akosua.m@example.com CLASS_PACK -> MONTHLY on 2025-01-25 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: kwame.o@example.com PAY_AS_YOU_GO -> MONTHLY on 2025-02-10 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: yaa.b@example.com MONTHLY -> CLASS_PACK on 2025-02-14 by staff 3
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 20
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 94 REFUSED by the database: [AK001] Session 6 is full (8 of 8 places taken)
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 95 REFUSED by the database: [23505] duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 6
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C1: staging holds 95 bookings, 3 plans, 3 plan changes (raw, as text)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C2: one name/phone/plan/note per member e-mail; one trainer/capacity per session
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C3: 11 members, 6 staff, 3 trainers, 5 class types, 3 plans, 3 prices, 14 periods, 20 sessions, 6 notes (+1 fixture rows each where applicable)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C4: 95 offered, 93 inserted, refused = 94:AK001, 95:23505 (94 session full, 95 duplicate)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C5: no session over capacity; Pilates 2025-02-04 12:00 = 5/8; Strength 2025-02-07 12:00 = 8/8
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C6: February bookings by trainer: Comfort A. 44, Daniel K. 27, Priscilla O. 20
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C7: Kwame (CSV id=plan at booking): 2=PAY_AS_YOU_GO, 6=PAY_AS_YOU_GO, 12=PAY_AS_YOU_GO, 87=PAY_AS_YOU_GO, 26=MONTHLY, 40=MONTHLY, 48=MONTHLY, 51=MONTHLY, 69=MONTHLY, 74=MONTHLY
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C8: Yaa 2025-02-01=MONTHLY, 2025-02-13=MONTHLY, 2025-02-14=CLASS_PACK
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C9: every member's open period matches current_plan in the export
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C10: notes goal 1, health 4, preference 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C11: bookings attributed to Legacy import at session start; 93 booking audit rows (none for refused attempts); plan changes audited as Esi / Owner
+DO
+
+--- Refused CSV bookings (kept as investigation evidence) ---
+ legacy_booking_id |    member_email     | class_name |  class_datetime  | sqlstate |                                          message                                          
+-------------------+---------------------+------------+------------------+----------+-------------------------------------------------------------------------------------------
+                94 | esi.q@example.com   | Strength   | 2025-02-07 12:00 | AK001    | Session 6 is full (8 of 8 places taken)
+                95 | KWAME.O@example.com | Pilates    | 2025-02-04 12:00 | 23505    | duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+(2 rows)
+
+--- Sessions: booked / capacity ---
+ session_id |            class             |      starts      |   trainer    | booked | capacity 
+------------+------------------------------+------------------+--------------+--------+----------
+          1 | Yoga                         | 2025-01-20 07:00 | Comfort A.   |      2 |       12
+          2 | HIIT                         | 2025-02-03 07:00 | Daniel K.    |      5 |       10
+          3 | Pilates                      | 2025-02-04 12:00 | Comfort A.   |      5 |        8
+          4 | Yoga                         | 2025-02-05 18:00 | Comfort A.   |      9 |       12
+          5 | Spin                         | 2025-02-06 07:00 | Daniel K.    |      5 |       10
+          6 | Strength                     | 2025-02-07 12:00 | Priscilla O. |      8 |        8
+          7 | Yoga                         | 2025-02-10 12:00 | Comfort A.   |      5 |       12
+          8 | Spin                         | 2025-02-11 18:00 | Daniel K.    |      2 |       10
+          9 | Strength                     | 2025-02-12 07:00 | Priscilla O. |      2 |        8
+         10 | HIIT                         | 2025-02-13 12:00 | Daniel K.    |      5 |       10
+         11 | Pilates                      | 2025-02-14 18:00 | Comfort A.   |      5 |        8
+         12 | Strength                     | 2025-02-17 18:00 | Priscilla O. |      5 |        8
+         13 | HIIT                         | 2025-02-18 07:00 | Daniel K.    |      4 |       10
+         14 | Pilates                      | 2025-02-19 12:00 | Comfort A.   |      4 |        8
+         15 | Yoga                         | 2025-02-20 18:00 | Comfort A.   |      4 |       12
+         16 | Spin                         | 2025-02-21 07:00 | Daniel K.    |      3 |       10
+         17 | Pilates                      | 2025-02-24 07:00 | Comfort A.   |      6 |        8
+         18 | Yoga                         | 2025-02-25 12:00 | Comfort A.   |      6 |       12
+         19 | Spin                         | 2025-02-26 18:00 | Daniel K.    |      3 |       10
+         20 | Strength                     | 2025-02-27 07:00 | Priscilla O. |      5 |        8
+         21 | TEST FIXTURE - empty session | 2025-02-28 18:00 | Comfort A.   |      0 |       10
+(21 rows)
+
+--- Plan history (members with a change) ---
+   full_name   |   plan_code   | start_date |  end_date  |        recorded_by        
+---------------+---------------+------------+------------+---------------------------
+ Akosua Mensah | CLASS_PACK    | 2025-01-20 | 2025-01-25 | Legacy import
+ Akosua Mensah | MONTHLY       | 2025-01-25 |            | Esi (front desk)
+ Kwame Owusu   | PAY_AS_YOU_GO | 2025-01-20 | 2025-02-10 | Legacy import
+ Kwame Owusu   | MONTHLY       | 2025-02-10 |            | Esi (front desk)
+ Yaa Boateng   | MONTHLY       | 2025-01-20 | 2025-02-14 | Legacy import
+ Yaa Boateng   | CLASS_PACK    | 2025-02-14 |            | Owner (name not recorded)
+(6 rows)
+
+--- Audit rows written by this seed ---
+    entity_name    | action | count 
+-------------------+--------+-------
+ booking           | insert |    93
+ class_session     | insert |    21
+ class_type        | insert |     6
+ member            | insert |    12
+ member_note       | insert |     6
+ membership_period | insert |    15
+ membership_period | update |     3
+ membership_plan   | insert |     3
+ plan_price        | insert |     3
+ staff             | insert |     5
+ trainer           | insert |     3
+(11 rows)
+
+UPDATE 95
+COMMENT
+COMMENT
+psql:db/seed/99b_redact_legacy_personal_data.sql:26: NOTICE:  PASS C12: no health notes or phone numbers left in legacy.class_bookings
+DO
+COMMIT
+>>> SEED COMMITTED
+fresh-build fingerprint: 384 lines
+
+================ A Attendance report on the seed, February 2025 (sql/attendance_report.sql)  [database: akoma_verify] ================
+ member_id |               full_name                | recorded_classes | attended | no_shows | no_show_rate_pct | last_attended | not_recorded |    follow_up     
+-----------+----------------------------------------+------------------+----------+----------+------------------+---------------+--------------+------------------
+         1 | Abena Osei                             |                0 |        0 |        0 |                  |               |            0 | nothing recorded
+         2 | Akosua Mensah                          |                0 |        0 |        0 |                  |               |           11 | nothing recorded
+         3 | Ama Darko                              |                0 |        0 |        0 |                  |               |            9 | nothing recorded
+         4 | Efua Sarpong                           |                0 |        0 |        0 |                  |               |           15 | nothing recorded
+         5 | Esi Quaye                              |                0 |        0 |        0 |                  |               |            7 | nothing recorded
+         6 | Kofi Adjei                             |                0 |        0 |        0 |                  |               |            7 | nothing recorded
+         7 | Kojo Anane                             |                0 |        0 |        0 |                  |               |            0 | nothing recorded
+         8 | Kwame Owusu                            |                0 |        0 |        0 |                  |               |           10 | nothing recorded
+         9 | Nana Asante                            |                0 |        0 |        0 |                  |               |           13 | nothing recorded
+        12 | TEST FIXTURE - member who never booked |                0 |        0 |        0 |                  |               |            0 | nothing recorded
+        10 | Yaa Boateng                            |                0 |        0 |        0 |                  |               |            8 | nothing recorded
+        11 | Yaw Antwi                              |                0 |        0 |        0 |                  |               |           11 | nothing recorded
+(12 rows)
+
+ session_id |            class             |      starts      | capacity | booked | attended | no_shows |   register   | places_lost_in_full_class 
+------------+------------------------------+------------------+----------+--------+----------+----------+--------------+---------------------------
+          2 | HIIT                         | 2025-02-03 07:00 |       10 |      5 |        0 |        0 | not recorded |                         0
+          3 | Pilates                      | 2025-02-04 12:00 |        8 |      5 |        0 |        0 | not recorded |                         0
+          4 | Yoga                         | 2025-02-05 18:00 |       12 |      9 |        0 |        0 | not recorded |                         0
+          5 | Spin                         | 2025-02-06 07:00 |       10 |      5 |        0 |        0 | not recorded |                         0
+          6 | Strength                     | 2025-02-07 12:00 |        8 |      8 |        0 |        0 | not recorded |                         0
+          7 | Yoga                         | 2025-02-10 12:00 |       12 |      5 |        0 |        0 | not recorded |                         0
+          8 | Spin                         | 2025-02-11 18:00 |       10 |      2 |        0 |        0 | not recorded |                         0
+          9 | Strength                     | 2025-02-12 07:00 |        8 |      2 |        0 |        0 | not recorded |                         0
+         10 | HIIT                         | 2025-02-13 12:00 |       10 |      5 |        0 |        0 | not recorded |                         0
+         11 | Pilates                      | 2025-02-14 18:00 |        8 |      5 |        0 |        0 | not recorded |                         0
+         12 | Strength                     | 2025-02-17 18:00 |        8 |      5 |        0 |        0 | not recorded |                         0
+         13 | HIIT                         | 2025-02-18 07:00 |       10 |      4 |        0 |        0 | not recorded |                         0
+         14 | Pilates                      | 2025-02-19 12:00 |        8 |      4 |        0 |        0 | not recorded |                         0
+         15 | Yoga                         | 2025-02-20 18:00 |       12 |      4 |        0 |        0 | not recorded |                         0
+         16 | Spin                         | 2025-02-21 07:00 |       10 |      3 |        0 |        0 | not recorded |                         0
+         17 | Pilates                      | 2025-02-24 07:00 |        8 |      6 |        0 |        0 | not recorded |                         0
+         18 | Yoga                         | 2025-02-25 12:00 |       12 |      6 |        0 |        0 | not recorded |                         0
+         19 | Spin                         | 2025-02-26 18:00 |       10 |      3 |        0 |        0 | not recorded |                         0
+         20 | Strength                     | 2025-02-27 07:00 |        8 |      5 |        0 |        0 | not recorded |                         0
+         21 | TEST FIXTURE - empty session | 2025-02-28 18:00 |       10 |      0 |        0 |        0 | not recorded |                         0
+(20 rows)
+
+
+================ A AT/AO/AR/AX attendance tests (10_attendance_tests.sql)  [database: akoma_verify] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+ waiting for s_now to start 
+----------------------------
+ 
+(1 row)
+
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+
+==================== results ====================
+ test_id |        req         | status |                               description                                |                 expected                 |                                           actual                                           
+---------+--------------------+--------+--------------------------------------------------------------------------+------------------------------------------+--------------------------------------------------------------------------------------------
+ AT-01   | IMP-AT1            | PASS   | CONTROL + KEEP: desk checks in m1 for the class that has just started    | accepted                                 | accepted (kept)
+ AT-02   | IMP-AT1            | PASS   | A second check-in for the same booking                                   | rejected [23505] by pk_attendance        | rejected [23505] duplicate key value violates unique constraint "pk_attendance"
+ AT-04   | IMP-AT3            | PASS   | CONTROL + KEEP: check-in 29 minutes before the start (window opens at 30 | accepted                                 | accepted (kept)
+ AT-05   | IMP-AT3            | PASS   | Check-in 2 hours before the start                                        | rejected [AK011]                         | rejected [AK011] Session 24 starts at 2026-12-12 10:23:21.936754+00: check-in opens 30 min
+ AT-06   | IMP-AT3            | PASS   | Check-in after the class ended                                           | rejected [AK011]                         | rejected [AK011] Session 26 ended at 2026-12-12 06:23:21.936754+00: too late to check in
+ AT-07   | IMP-AT2            | PASS   | Check-in of a CANCELLED booking (window open)                            | rejected [AK011]                         | rejected [AK011] Booking 101 is cancelled; only an active booking can be checked in
+ AT-07b  | IMP-AT2            | PASS   | Check-in for a class the studio CANCELLED                                | rejected [AK011]                         | rejected [AK011] Session 25 is cancelled; nobody can be checked in
+ AT-08   | IMP-AT1            | PASS   | Check-in recorded as already voided                                      | rejected [AK011]                         | rejected [AK011] A check-in cannot be recorded as already voided
+ AT-09   | IMP-AT7            | PASS   | CONTROL: the application login (Java) can record a check-in              | accepted                                 | accepted (undone)
+ AT-10   | IMP-AT6, DEF-02    | PASS   | App: check-in attributed to the system "Legacy import" identity          | rejected [AK008]                         | rejected [AK008] Only an administrator may record checked_in_by_staff_id as the system (Le
+ AT-11   | IMP-AT6, DEF-02    | PASS   | Check-in attributed to a FORMER staff member                             | rejected [AK008]                         | rejected [AK008] checked_in_by_staff_id names staff member 9, who is no longer active
+ AT-12   | IMP-AT4            | PASS   | Editing the time of a check-in afterwards                                | rejected [AK006]                         | rejected [AK006] Check-in of booking 96 cannot be edited; void it instead
+ AT-13   | IMP-AT4            | PASS   | Deleting a check-in (owner connection)                                   | rejected [AK009]                         | rejected [AK009] attendance rows are history and are never deleted: void the check-in inst
+ AT-13b  | IMP-AT7            | PASS   | Deleting a check-in through the application login                        | rejected [42501]                         | rejected [42501] permission denied for table attendance
+ AT-13c  | IMP-AT7            | PASS   | Editing check-in time through the application login (no column right)    | rejected [42501]                         | rejected [42501] permission denied for table attendance
+ AT-03   | IMP-AT4            | PASS   | Client sends a back-dated checked_in_at                                  | stamped (= transaction time)             | stamped (= transaction time)
+ AT-14a  | IMP-AT5            | PASS   | KEEP: desk checks in m3 (by mistake - m3 is not here)                    | accepted                                 | accepted (kept)
+ AT-14   | IMP-AT5            | PASS   | Front desk tries to void it (only owner/manager may)                     | rejected [AK011]                         | rejected [AK011] Only an owner or manager may void a check-in
+ AT-16   | IMP-AT5            | PASS   | Manager voids WITHOUT a reason                                           | rejected [23514] by ck_attendance_void_c | rejected [23514] new row for relation "attendance" violates check constraint "ck_attendanc
+ AT-16b  | IMP-AT5            | PASS   | Manager voids with a blank reason                                        | rejected [23514] by ck_attendance_void_r | rejected [23514] new row for relation "attendance" violates check constraint "ck_attendanc
+ AT-15   | IMP-AT5            | PASS   | CONTROL + KEEP: manager voids it through the application login, with a r | accepted                                 | accepted (kept)
+ AT-17   | IMP-AT5            | PASS   | Voiding the same check-in a second time                                  | rejected [AK006]                         | rejected [AK006] Check-in of booking 98 is already voided
+ AT-15b  | IMP-AT5, IMP-AT4   | PASS   | The void kept the check-in row, stamped voided_at, and the audit log has | true / checked in the wrong member / ins | true / checked in the wrong member / insert,update
+ AT-18   | IMP-AT2            | PASS   | Cancelling a booking whose member is already checked in (window opened e | rejected [AK011]                         | rejected [AK011] Booking 100 has been checked in and cannot be cancelled
+ AT-18b  | IMP-AT2 control    | PASS   | CONTROL: cancelling another booking of the same class (not checked in) s | accepted                                 | accepted (undone)
+ AT-19   | IMP-AT8            | PASS   | Closing the register of a class that has not started                     | rejected [AK011]                         | rejected [AK011] Session 23 has not started (starts 2026-12-12 08:52:21.936754+00); the re
+ AT-24   | IMP-AT8            | PASS   | Closing the register of a CANCELLED class                                | rejected [AK011]                         | rejected [AK011] Session 25 is cancelled; there is no register to close
+ AT-20   | IMP-AT8            | PASS   | CONTROL + KEEP: the trainer closes the register of the class that starte | accepted                                 | accepted (kept)
+ AT-20b  | IMP-AT8            | PASS   | Closing the same register twice                                          | rejected [23505] by pk_session_register  | rejected [23505] duplicate key value violates unique constraint "pk_session_register"
+ AT-21   | IMP-AT8            | PASS   | Check-in after the register was closed (m4 arrives late)                 | rejected [AK011]                         | rejected [AK011] The register of session 22 is closed; ask an owner or manager
+ AT-22   | IMP-AT8            | PASS   | Re-opening a register (editing closed_at)                                | rejected [AK006]                         | rejected [AK006] The register of session 22 is closed and final
+ AT-22b  | IMP-AT8            | PASS   | Deleting a register                                                      | rejected [AK009]                         | rejected [AK009] session_register rows are history and are never deleted: a closed registe
+ AT-23   | IMP-AT2            | PASS   | Cancelling a class whose register is closed / has check-ins              | rejected [AK011]                         | rejected [AK011] Session 22 has check-ins or a closed register and cannot be cancelled
+ AT-23b  | IMP-AT2 control    | PASS   | CONTROL: cancelling a class with no check-ins (s_later) still works      | accepted                                 | accepted (undone)
+ AT-25   | IMP-AT4, AMB-29    | PASS   | Legacy import (administrator) loads historical attendance + closes the o | kept as supplied                         | kept as supplied
+ AO-01   | IMP-AT9            | PASS   | Started class with closed register (capacity 4): m1 checked in, m2 never | attended, no-show, no-show, no-show      | attended, no-show, no-show, no-show
+ AO-02   | IMP-AT9            | PASS   | Class starting in 29 min: m5 checked in early, m6 cancelled, m7 not yet  | attended, cancelled booking, upcoming    | attended, cancelled booking, upcoming
+ AO-03   | IMP-AT9            | PASS   | Class the studio cancelled / past class with no register (= migrated his | class cancelled, not recorded, not recor | class cancelled, not recorded, not recorded
+ AO-04   | IMP-AT9            | PASS   | The voided check-in is not shown as a check-in time                      | none                                     | none
+ AR-01   | IMP-AT10           | PASS   | attendance_by_class: the started class - booked / attended / no-shows /  | 4 / 1 / 3 / closed / 3                   | 4 / 1 / 3 / closed / 3
+ AR-02   | IMP-AT10           | PASS   | attendance_by_class: the 29-minute class (not full, no register) and the | 2/0/0/not recorded/0 ; 2/1/0/not recorde | 2/0/0/not recorded/0 ; 2/1/0/not recorded/0
+ AR-03   | IMP-AT10           | PASS   | attendance_by_class leaves out cancelled classes                         | 0                                        | 0
+ AR-04   | IMP-AT10           | PASS   | attendance_by_member: m1 attended 1 of 1 recorded (+1 not recorded)      | 1 / 1 / 0 / 1 / attending                | 1 / 1 / 0 / 1 / attending
+ AR-05   | IMP-AT10           | PASS   | attendance_by_member: m2 and m3 (one recorded class, never came) flagged | 1/0/1/100.0/booked but never came ; 1/0/ | 1/0/1/100.0/booked but never came ; 1/0/1/100.0/booked but never came
+ AR-06   | IMP-AT10, BQ-style | PASS   | attendance_by_member keeps members with NOTHING in the period (LEFT JOIN | Kwame Owusu=nothing recorded ; P9A Membe | Kwame Owusu=nothing recorded ; P9A Member 8=nothing recorded
+ AR-07   | IMP-AT10           | PASS   | attendance_by_member lists every active member exactly once              | true                                     | true
+ AX-01   | CAP-01             | PASS   | A checked-in member still holds the place: the started class is still 4  | 4                                        | 4
+ AX-02   | BR-02, IMP-AT9     | PASS   | All 93 bookings migrated from the spreadsheet are "not recorded" - nobod | not recorded=93                          | not recorded=93
+ AX-03   | CAP-01             | PASS   | Booking rules unchanged: a 5th booking for the started class is still re | rejected [AK002]                         | rejected [AK002] Session 22 started at 2026-12-12 08:23:24.994332+00 and can no longer be 
+(49 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    49
+(1 row)
+
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+DO
+
+================ A Attendance report after the tests, around today (sql/attendance_report.sql)  [database: akoma_verify] ================
+ member_id |               full_name                | recorded_classes | attended | no_shows | no_show_rate_pct |  last_attended   | not_recorded |       follow_up       
+-----------+----------------------------------------+------------------+----------+----------+------------------+------------------+--------------+-----------------------
+        14 | P9A Member 2                           |                1 |        0 |        1 |            100.0 |                  |            0 | booked but never came
+        15 | P9A Member 3                           |                1 |        0 |        1 |            100.0 |                  |            0 | booked but never came
+        16 | P9A Member 4                           |                1 |        0 |        1 |            100.0 |                  |            0 | booked but never came
+         1 | Abena Osei                             |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+         2 | Akosua Mensah                          |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+         3 | Ama Darko                              |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+         4 | Efua Sarpong                           |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+         5 | Esi Quaye                              |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+         6 | Kofi Adjei                             |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+         7 | Kojo Anane                             |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+         8 | Kwame Owusu                            |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+         9 | Nana Asante                            |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+        18 | P9A Member 6                           |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+        19 | P9A Member 7                           |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+        20 | P9A Member 8                           |                0 |        0 |        0 |                  |                  |            1 | nothing recorded
+        12 | TEST FIXTURE - member who never booked |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+        10 | Yaa Boateng                            |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+        11 | Yaw Antwi                              |                0 |        0 |        0 |                  |                  |            0 | nothing recorded
+        13 | P9A Member 1                           |                1 |        1 |        0 |              0.0 | 2026-12-12 08:23 |            1 | attending
+        17 | P9A Member 5                           |                1 |        1 |        0 |              0.0 | 2026-12-12 08:23 |            0 | attending
+(20 rows)
+
+ session_id |        class         |      starts      | capacity | booked | attended | no_shows |   register   | places_lost_in_full_class 
+------------+----------------------+------------------+----------+--------+----------+----------+--------------+---------------------------
+         26 | P9A Attendance Class | 2026-12-12 05:23 |        6 |      2 |        0 |        0 | not recorded |                         0
+         22 | P9A Attendance Class | 2026-12-12 08:23 |        4 |      4 |        1 |        3 | closed       |                         3
+         23 | P9A Attendance Class | 2026-12-12 08:52 |        6 |      2 |        1 |        0 | not recorded |                         0
+         24 | P9A Attendance Class | 2026-12-12 10:23 |        6 |      1 |        0 |        0 | not recorded |                         0
+(4 rows)
+
+
+================ A Activity 9 defect retests still pass (09_defect_retests.sql)  [database: akoma_verify] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+DO
+DO
+DO
+DO
+DO
+
+==================== results ====================
+ test_id |          req           | status |                               description                                |                 expected                 |                                           actual                                           
+---------+------------------------+--------+--------------------------------------------------------------------------+------------------------------------------+--------------------------------------------------------------------------------------------
+ R01-a   | VR-11 control          | PASS   | CONTROL: ACTIVE trainer leads a new session                              | accepted                                 | accepted (undone)
+ R01-b   | VR-11, DEF-01          | PASS   | New session for a trainer whose TRAINER flag is off (= DB-11b)           | rejected [AK010]                         | rejected [AK010] Trainer 17 is not active and cannot lead a scheduled session
+ R01-c   | VR-11, DEF-01          | PASS   | New session for a trainer whose STAFF row is inactive (left the studio)  | rejected [AK010]                         | rejected [AK010] Trainer 18 is not active and cannot lead a scheduled session
+ R01-d   | VR-11, DEF-01          | PASS   | Same as R01-b through the application role (= J-A03 path)                | rejected [AK010]                         | rejected [AK010] Trainer 17 is not active and cannot lead a scheduled session
+ R01-e   | VR-11, DEF-01          | PASS   | Reassign an existing session to an inactive trainer                      | rejected [AK010]                         | rejected [AK010] Trainer 17 is not active and cannot lead a scheduled session
+ R01-f   | VR-11 control          | PASS   | CONTROL: reassign the same session to another ACTIVE trainer             | accepted                                 | accepted (undone)
+ R01-g   | VR-11 control          | PASS   | CONTROL: an unrelated change (capacity) to a session is not affected     | accepted                                 | accepted (undone)
+ R01-h   | VR-11, AMB-29          | PASS   | Legacy import (administrator as system identity) may still record a sess | accepted                                 | accepted (undone)
+ R01-i   | VR-11, DEF-01          | PASS   | Unknown trainer still reported by the foreign key, not by the new rule   | rejected [23503] by fk_class_session_tra | rejected [23503] insert or update on table "class_session" violates foreign key constraint
+ R01-j   | VR-11, DEF-01 decision | PASS   | Deactivate trainer A (trainer flag) while A leads a future scheduled ses | rejected [AK010]                         | rejected [AK010] Trainer 15 still leads future scheduled sessions (27) and cannot be deact
+ R01-k   | VR-11, DEF-01 decision | PASS   | Deactivate trainer A's STAFF row while A leads a future scheduled sessio | rejected [AK010]                         | rejected [AK010] Trainer 15 still leads future scheduled sessions (27) and cannot be deact
+ R01-l   | VR-11 control          | PASS   | CONTROL: after A's future session is cancelled, A can be deactivated     | accepted                                 | accepted (undone)
+ R01-m   | VR-11 control          | PASS   | CONTROL: a seed trainer whose sessions are all in the PAST can be deacti | accepted                                 | accepted (undone)
+ R01-n   | VR-11 control          | PASS   | CONTROL: a staff member who is not a trainer can still be deactivated    | accepted                                 | accepted (undone)
+ R02-a   | VR-30, DEF-02          | PASS   | App: NEW booking attributed to the system identity (= HIS-10m)           | rejected [AK008]                         | rejected [AK008] Only an administrator may record booked_by_staff_id as the system (Legacy
+ R02-a2  | VR-30 control          | PASS   | CONTROL for R02-a: the same booking attributed to the real front-desk us | accepted                                 | accepted (undone)
+ R02-b   | VR-30, DEF-02          | PASS   | App: booking CANCELLATION attributed to the system identity              | rejected [AK008]                         | rejected [AK008] Only an administrator may record cancelled_by_staff_id as the system (Leg
+ R02-c   | VR-30, DEF-02          | PASS   | App: new SESSION created_by the system identity                          | rejected [AK008]                         | rejected [AK008] Only an administrator may record created_by_staff_id as the system (Legac
+ R02-d   | VR-30, DEF-02          | PASS   | App: SESSION cancellation attributed to the system identity (= J-A01 pat | rejected [AK008]                         | rejected [AK008] Only an administrator may record cancelled_by_staff_id as the system (Leg
+ R02-e   | VR-30, DEF-02          | PASS   | App: PRICE recorded_by the system identity                               | rejected [AK008]                         | rejected [AK008] Only an administrator may record recorded_by_staff_id as the system (Lega
+ R02-f   | VR-30, DEF-02          | PASS   | App: MEMBERSHIP PERIOD recorded_by the system identity                   | rejected [AK008]                         | rejected [AK008] Only an administrator may record recorded_by_staff_id as the system (Lega
+ R02-f2  | VR-30 control          | PASS   | CONTROL for R02-f: the same period recorded by the real front-desk user  | accepted                                 | accepted (undone)
+ R02-g   | VR-30, VR-32, DEF-02   | PASS   | Notes role: NOTE written_by the system identity                          | rejected [AK008]                         | rejected [AK008] Only an administrator may record written_by_staff_id as the system (Legac
+ R02-h   | VR-30, DEF-02          | PASS   | App: booking attributed to a FORMER (inactive) staff member (= HIS-10p)  | rejected [AK008]                         | rejected [AK008] booked_by_staff_id names staff member 14, who is no longer active
+ R02-i   | VR-30, DEF-02          | PASS   | App: cancellation attributed to a FORMER staff member                    | rejected [AK008]                         | rejected [AK008] cancelled_by_staff_id names staff member 14, who is no longer active
+ R02-j   | VR-30, AMB-29 control  | PASS   | CONTROL: the administrator (legacy import) may still record a booking as | accepted                                 | accepted (undone)
+ R02-k   | VR-28 decision         | PASS   | Decided behaviour (OBS-15): two ACTIVE real staff - actor desk, row name | accepted                                 | accepted (undone)
+ R02-l   | VR-30                  | PASS   | After R02-a..k (all undone): bookings of m2 on that session / audit rows | 0 / 0                                    | 0 / 0
+ R16-a   | VR-24, OBS-16          | PASS   | Staff cancellation with cancelled_at a week in the past                  | stamped (= transaction time)             | stamped (= transaction time)
+ R16-b   | VR-24, OBS-16          | PASS   | Member self-cancellation online with cancelled_at in the future          | stamped (= transaction time)             | stamped (= transaction time)
+ R16-d   | VR-24, AMB-29          | PASS   | Legacy import (administrator) cancels with a historical time             | kept as supplied (historical)            | kept as supplied (historical)
+ R16-c   | VR-24, OBS-16          | PASS   | App inserts a booking that is ALREADY cancelled (a second route to a cho | rejected [AK003]                         | rejected [AK003] A new booking must start as booked; cancel it afterwards so the database 
+ R16-e   | VR-24, AMB-22          | PASS   | Cancelling AFTER the class started is still refused (and can no longer b | rejected [AK002]                         | rejected [AK002] Booking 109 cannot be cancelled: session 29 started at 2026-12-12 07:53:2
+ R16-f   | VR-08 control          | PASS   | An invalid status is still reported by its own constraint (not by the ne | rejected [23514]                         | rejected [23514] new row for relation "booking" violates check constraint "ck_booking_canc
+(34 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    34
+(1 row)
+
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+DO
+
+================ A Consistency-audit retests (11_consistency_retests.sql)  [database: akoma_verify] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+CREATE FUNCTION
+DO
+DO
+
+==================== results ====================
+ test_id |      req       | status |                               description                                |                 expected                 |                                           actual                                           
+---------+----------------+--------+--------------------------------------------------------------------------+------------------------------------------+--------------------------------------------------------------------------------------------
+ C02-0   | BQ2 baseline   | PASS   | Q2 before any attempt                                                    | Comfort A. 44, Daniel K. 27, Priscilla O | Comfort A. 44, Daniel K. 27, Priscilla O. 20
+ C02-a   | C-02, BQ2      | PASS   | App moves a held class to another trainer                                | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-b   | C-02, BQ1      | PASS   | App raises the capacity of a held class (would change its occupancy %)   | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-c   | C-02           | PASS   | App moves a held class by three hours                                    | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-d   | C-02           | PASS   | App turns a held in-person class into a virtual one                      | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-e   | C-02           | PASS   | App changes the class type of a held class                               | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-f   | C-02           | PASS   | App moves a FUTURE class into the past                                   | rejected [AK003]                         | rejected [AK003] Session 37 cannot be moved to 2026-12-10 08:23:27.35281+00: a session can
+ C02-g   | BQ2 control    | PASS   | Q2 unchanged after the refused attempts                                  | Comfort A. 44, Daniel K. 27, Priscilla O | Comfort A. 44, Daniel K. 27, Priscilla O. 20
+ C02-h   | AMB-40 control | PASS   | App reschedules a FUTURE class (+1 h, capacity 8, other trainer)         | accepted                                 | accepted (undone)
+ C02-i   | SCH-05 control | PASS   | App cancels a class that has started (status only)                       | accepted                                 | accepted (undone)
+ C02-j   | Q3 control     | PASS   | Administrator as Legacy import corrects a held class (migration exemptio | accepted                                 | accepted (undone)
+ C02-k   | C-02           | PASS   | Owner (not the legacy import) is refused too: the rule is not role-based | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C05-a   | C-05, OBS-16   | PASS   | App supplies cancelled_at = 2020-01-01: the database stores its own time | stamped: now()                           | stamped: now()
+ C05-b   | C-05           | PASS   | App supplies a FUTURE cancellation time: also replaced by now()          | stamped: now()                           | stamped: now()
+ C05-c   | Q3 control     | PASS   | Legacy import keeps the historical cancellation time it supplies         | 2025-02-06 09:00                         | 2025-02-06 09:00
+(15 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    15
+(1 row)
+
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+DO
+
+#################### PART B - rehearsal of db/dev_changes/004 on a build WITHOUT attendance (git HEAD) ####################
+Schema without attendance exported from git HEAD 1f35677: 21 files -> C:\Users\EmmanuelAsanga\AppData\Local\Temp\akoma_head_schema_82743c7ba90348b4808a1d9fa902397c
+
+================ Drop old verification DB (if any)  [database: postgres] ================
+DROP DATABASE
+
+================ Create verification DB  [database: postgres] ================
+CREATE DATABASE
+
+================ B Build schema of HEAD 1f35677 (no attendance)  [database: akoma_verify] ================
+BEGIN
+CREATE EXTENSION
+CREATE SCHEMA
+COMMENT
+CREATE SCHEMA
+COMMENT
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE TABLE
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+DO
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+COMMENT
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+COMMENT
+COMMIT
+BEGIN
+INSERT 0 1
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMENT
+COMMIT
+BEGIN
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+COMMIT
+BEGIN
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE VIEW
+COMMENT
+CREATE FUNCTION
+CREATE FUNCTION
+COMMENT
+COMMENT
+GRANT
+GRANT
+GRANT
+COMMIT
+>>> schema build complete
+
+================ B Seed + checks C1-C12 (run_seed.sql)  [database: akoma_verify] ================
+commit   = true
+fixtures = true
+BEGIN
+CREATE SCHEMA
+COMMENT
+REVOKE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COPY 95
+COPY 3
+COPY 3
+CREATE TABLE
+COMMENT
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 2
+INSERT 0 3
+INSERT 0 3
+INSERT 0 5
+INSERT 0 3
+INSERT 0 3
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 11
+INSERT 0 11
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: akosua.m@example.com CLASS_PACK -> MONTHLY on 2025-01-25 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: kwame.o@example.com PAY_AS_YOU_GO -> MONTHLY on 2025-02-10 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: yaa.b@example.com MONTHLY -> CLASS_PACK on 2025-02-14 by staff 3
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 20
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 94 REFUSED by the database: [AK001] Session 6 is full (8 of 8 places taken)
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 95 REFUSED by the database: [23505] duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 6
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C1: staging holds 95 bookings, 3 plans, 3 plan changes (raw, as text)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C2: one name/phone/plan/note per member e-mail; one trainer/capacity per session
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C3: 11 members, 6 staff, 3 trainers, 5 class types, 3 plans, 3 prices, 14 periods, 20 sessions, 6 notes (+1 fixture rows each where applicable)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C4: 95 offered, 93 inserted, refused = 94:AK001, 95:23505 (94 session full, 95 duplicate)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C5: no session over capacity; Pilates 2025-02-04 12:00 = 5/8; Strength 2025-02-07 12:00 = 8/8
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C6: February bookings by trainer: Comfort A. 44, Daniel K. 27, Priscilla O. 20
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C7: Kwame (CSV id=plan at booking): 2=PAY_AS_YOU_GO, 6=PAY_AS_YOU_GO, 12=PAY_AS_YOU_GO, 87=PAY_AS_YOU_GO, 26=MONTHLY, 40=MONTHLY, 48=MONTHLY, 51=MONTHLY, 69=MONTHLY, 74=MONTHLY
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C8: Yaa 2025-02-01=MONTHLY, 2025-02-13=MONTHLY, 2025-02-14=CLASS_PACK
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C9: every member's open period matches current_plan in the export
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C10: notes goal 1, health 4, preference 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C11: bookings attributed to Legacy import at session start; 93 booking audit rows (none for refused attempts); plan changes audited as Esi / Owner
+DO
+
+--- Refused CSV bookings (kept as investigation evidence) ---
+ legacy_booking_id |    member_email     | class_name |  class_datetime  | sqlstate |                                          message                                          
+-------------------+---------------------+------------+------------------+----------+-------------------------------------------------------------------------------------------
+                94 | esi.q@example.com   | Strength   | 2025-02-07 12:00 | AK001    | Session 6 is full (8 of 8 places taken)
+                95 | KWAME.O@example.com | Pilates    | 2025-02-04 12:00 | 23505    | duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+(2 rows)
+
+--- Sessions: booked / capacity ---
+ session_id |            class             |      starts      |   trainer    | booked | capacity 
+------------+------------------------------+------------------+--------------+--------+----------
+          1 | Yoga                         | 2025-01-20 07:00 | Comfort A.   |      2 |       12
+          2 | HIIT                         | 2025-02-03 07:00 | Daniel K.    |      5 |       10
+          3 | Pilates                      | 2025-02-04 12:00 | Comfort A.   |      5 |        8
+          4 | Yoga                         | 2025-02-05 18:00 | Comfort A.   |      9 |       12
+          5 | Spin                         | 2025-02-06 07:00 | Daniel K.    |      5 |       10
+          6 | Strength                     | 2025-02-07 12:00 | Priscilla O. |      8 |        8
+          7 | Yoga                         | 2025-02-10 12:00 | Comfort A.   |      5 |       12
+          8 | Spin                         | 2025-02-11 18:00 | Daniel K.    |      2 |       10
+          9 | Strength                     | 2025-02-12 07:00 | Priscilla O. |      2 |        8
+         10 | HIIT                         | 2025-02-13 12:00 | Daniel K.    |      5 |       10
+         11 | Pilates                      | 2025-02-14 18:00 | Comfort A.   |      5 |        8
+         12 | Strength                     | 2025-02-17 18:00 | Priscilla O. |      5 |        8
+         13 | HIIT                         | 2025-02-18 07:00 | Daniel K.    |      4 |       10
+         14 | Pilates                      | 2025-02-19 12:00 | Comfort A.   |      4 |        8
+         15 | Yoga                         | 2025-02-20 18:00 | Comfort A.   |      4 |       12
+         16 | Spin                         | 2025-02-21 07:00 | Daniel K.    |      3 |       10
+         17 | Pilates                      | 2025-02-24 07:00 | Comfort A.   |      6 |        8
+         18 | Yoga                         | 2025-02-25 12:00 | Comfort A.   |      6 |       12
+         19 | Spin                         | 2025-02-26 18:00 | Daniel K.    |      3 |       10
+         20 | Strength                     | 2025-02-27 07:00 | Priscilla O. |      5 |        8
+         21 | TEST FIXTURE - empty session | 2025-02-28 18:00 | Comfort A.   |      0 |       10
+(21 rows)
+
+--- Plan history (members with a change) ---
+   full_name   |   plan_code   | start_date |  end_date  |        recorded_by        
+---------------+---------------+------------+------------+---------------------------
+ Akosua Mensah | CLASS_PACK    | 2025-01-20 | 2025-01-25 | Legacy import
+ Akosua Mensah | MONTHLY       | 2025-01-25 |            | Esi (front desk)
+ Kwame Owusu   | PAY_AS_YOU_GO | 2025-01-20 | 2025-02-10 | Legacy import
+ Kwame Owusu   | MONTHLY       | 2025-02-10 |            | Esi (front desk)
+ Yaa Boateng   | MONTHLY       | 2025-01-20 | 2025-02-14 | Legacy import
+ Yaa Boateng   | CLASS_PACK    | 2025-02-14 |            | Owner (name not recorded)
+(6 rows)
+
+--- Audit rows written by this seed ---
+    entity_name    | action | count 
+-------------------+--------+-------
+ booking           | insert |    93
+ class_session     | insert |    21
+ class_type        | insert |     6
+ member            | insert |    12
+ member_note       | insert |     6
+ membership_period | insert |    15
+ membership_period | update |     3
+ membership_plan   | insert |     3
+ plan_price        | insert |     3
+ staff             | insert |     5
+ trainer           | insert |     3
+(11 rows)
+
+UPDATE 95
+COMMENT
+COMMENT
+psql:db/seed/99b_redact_legacy_personal_data.sql:26: NOTICE:  PASS C12: no health notes or phone numbers left in legacy.class_bookings
+DO
+COMMIT
+>>> SEED COMMITTED
+
+================ B rehearsal -> SKIPPED ================
+git HEAD 1f35677 already contains attendance (004 is committed), so there is nothing to rehearse.
+The rehearsal evidence is the run made before the commit (system_attendance_2026-12-12_0002.txt: B-1..B-5 PASS, 0 differences).
+
+================ Drop verification DB  [database: postgres] ================
+DROP DATABASE
+
+#################### PART C - regression: every earlier suite, unchanged runners ####################
+
+================ C Phase 6 suite (run_verification.ps1)  [db\tests\run_verification.ps1] ================
+Steps: 15   Failed: 0
+Log: db\tests\results\verification_2026-12-12_0823.txt
+
+================ C Activity 2 schema integrity  [db\tests\system\run_activity2.ps1] ================
+Steps: 9   Failed: 0
+Log: db\tests\results\system_activity2_2026-12-12_0824.txt
+
+================ C Activity 3 capacity and concurrency  [db\tests\system\run_activity3.ps1] ================
+Steps: 15   Not passed: 0
+Log: db\tests\results\system_activity3_2026-12-12_0824.txt
+
+================ C Activity 4 history and audit  [db\tests\system\run_activity4.ps1] ================
+Steps: 7   Not passed: 0
+Log: db\tests\results\system_activity4_2026-12-12_0825.txt
+
+================ C Activity 5 business queries  [db\tests\system\run_activity5.ps1] ================
+Steps: 24   Not passed: 0
+Log: db\tests\results\system_activity5_2026-12-12_0825.txt
+
+================ C Activity 6 Java JDBC CRUD  [db\tests\system\run_activity6.ps1] ================
+Steps: 13   Not passed: 0
+Log: C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\db\tests\results\system_activity6_2026-12-12_0825.txt
+
+================ C Activity 7 resource management  [db\tests\system\run_activity7.ps1] ================
+Steps: 10   Not passed: 0
+Log: C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\db\tests\results\system_activity7_2026-12-12_0826.txt
+
+================ C Activity 8 integration and edge cases  [db\tests\system\run_activity8.ps1] ================
+Steps: 12   Not passed: 0
+Log: C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\db\tests\results\system_activity8_2026-12-12_0827.txt
+
+================ SUMMARY ================
+
+Step                                                                          Database     Result  ExitCode
+----                                                                          --------     ------  --------
+Connection check + server version                                             postgres     PASS           0
+Drop old verification DB (if any)                                             postgres     PASS           0
+Create verification DB                                                        postgres     PASS           0
+A Build schema incl. 20_attendance.sql (00_build_all.sql)                     akoma_verify PASS           0
+A Seed + checks C1-C12 (run_seed.sql)                                         akoma_verify PASS           0
+A Attendance report on the seed, February 2025 (sql/attendance_report.sql)    akoma_verify PASS           0
+A AT/AO/AR/AX attendance tests (10_attendance_tests.sql)                      akoma_verify PASS           0
+A Attendance report after the tests, around today (sql/attendance_report.sql) akoma_verify PASS           0
+A Activity 9 defect retests still pass (09_defect_retests.sql)                akoma_verify PASS           0
+A Consistency-audit retests (11_consistency_retests.sql)                      akoma_verify PASS           0
+Drop old verification DB (if any)                                             postgres     PASS           0
+Create verification DB                                                        postgres     PASS           0
+B Build schema of HEAD 1f35677 (no attendance)                                akoma_verify PASS           0
+B Seed + checks C1-C12 (run_seed.sql)                                         akoma_verify PASS           0
+B rehearsal of 004 (not applicable: HEAD already contains it)                 -            SKIPPED        0
+Drop verification DB                                                          postgres     PASS           0
+C Phase 6 suite (run_verification.ps1)                                        own log      PASS           0
+C Activity 2 schema integrity                                                 own log      PASS           0
+C Activity 3 capacity and concurrency                                         own log      PASS           0
+C Activity 4 history and audit                                                own log      PASS           0
+C Activity 5 business queries                                                 own log      PASS           0
+C Activity 6 Java JDBC CRUD                                                   own log      PASS           0
+C Activity 7 resource management                                              own log      PASS           0
+C Activity 8 integration and edge cases                                       own log      PASS           0
+
+
+
+Steps: 24   Not passed: 0
+Predicted: every step PASS once db/dev_changes/006 and 007 have been applied to the real akoma. Before 007, "C Activity 8"
+           (E-D01) lists the new trg_class_session_rules body and the class_session comment as differences. Read each suite's own log.
+Finished: 2026-12-12 08:27:31 +00:00
+Log: C:\Users\EmmanuelAsanga\Desktop\JavaProjects\Labs\db\db-fundamentals-a-akoma-fitness-studio\db\tests\results\system_attendance_2026-12-12_0823.txt

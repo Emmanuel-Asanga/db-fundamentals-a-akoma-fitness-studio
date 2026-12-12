@@ -105,7 +105,7 @@ Write-Log @('', '#################### PART A - retests on a fresh build of the c
 New-VerifyDb
 $freshFp = @()
 if ((Invoke-Step 'A Build corrected schema (00_build_all.sql)' $VerifyDb @('-f', 'db/schema/00_build_all.sql')) -and
-    (Invoke-Step 'A Seed + checks C1-C11 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))) {
+    (Invoke-Step 'A Seed + checks C1-C12 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))) {
     $freshFp = Get-Fingerprint $VerifyDb
     Write-Log @("fresh-build fingerprint: $($freshFp.Count) lines")
     Invoke-Step 'A R01/R02/R16 defect retests (09_defect_retests.sql)' $VerifyDb @('-f', 'db/tests/system/09_defect_retests.sql') | Out-Null
@@ -124,7 +124,7 @@ foreach ($f in $files) {
 Write-Log @("Pre-fix schema exported from git HEAD $($headCommit): $($files.Count) files -> $headDir")
 New-VerifyDb
 if ((Invoke-Step "B Build PRE-FIX schema (HEAD $headCommit)" $VerifyDb @('-f', (Join-Path $headDir '00_build_all.sql'))) -and
-    (Invoke-Step 'B Seed + checks C1-C11 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))) {
+    (Invoke-Step 'B Seed + checks C1-C12 (run_seed.sql)' $VerifyDb @('-v', 'commit=true', '-v', 'fixtures=true', '-f', 'db/seed/run_seed.sql'))) {
   if ($freshFp.Count -eq 0) {
     Add-Check 'B rehearsal (BLOCKED: no fresh-build fingerprint from part A)' $false @('see part A')
   } else {

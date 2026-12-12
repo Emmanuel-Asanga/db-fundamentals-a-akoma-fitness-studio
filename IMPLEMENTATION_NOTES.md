@@ -37,7 +37,7 @@ AMB-25 notes access/retention period, AMB-27 phone; IMP-01 (no family/guest book
 | IMP-01 | Members book/cancel only their own place | 10 |
 | IMP-02 | Audit never stores member name/email/phone | 10 |
 | IMP-03 | `booked_at` / `recorded_at` stamped by the database; `cancelled_at` too since Phase 9 (DEF-05) | 10 |
-| AK001-AK010 | Business-rule error codes (AK010 added in Phase 9) | `db/README.md` sec. 4 |
+| AK001-AK011 | Business-rule error codes (AK010 added in Phase 9, AK011 with attendance) | `db/README.md` sec. 4 |
 
 ## 0. Approval status – read first
 

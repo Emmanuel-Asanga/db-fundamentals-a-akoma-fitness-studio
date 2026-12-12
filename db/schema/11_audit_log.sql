@@ -42,7 +42,7 @@ CREATE TABLE akoma.audit_log (
             OR (action = 'delete' AND old_values IS NOT NULL AND new_values IS NULL)))
     ),
 
-    -- record_id has NO foreign key on purpose (MODEL sec. 6.1): one log covers ten
+    -- record_id has NO foreign key on purpose (MODEL sec. 6.1): one log covers twelve
     -- tables, and an entry must outlive the row it describes (e.g. a note removed
     -- by retention). The ACTOR columns do have FKs: "who" must always resolve.
     CONSTRAINT fk_audit_log_changed_by_staff FOREIGN KEY (changed_by_staff_id)

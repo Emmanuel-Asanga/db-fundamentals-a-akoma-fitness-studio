@@ -1,0 +1,1790 @@
+Akoma Fitness Studio - pre-submission cross-check
+Started: 2026-12-12 07:58:01 UTC   git: 1501acd (+ uncommitted changes: 35)
+Server: PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+
+================ 1 Build schema (00_build_all.sql) [rc=0, PASS rows=0, FAIL rows=0] ================
+>>> schema build complete
+
+================ 1 Seed + checks C1-C12 (run_seed.sql, fixtures) [rc=0, PASS rows=12, FAIL rows=0] ================
+commit   = true
+fixtures = true
+BEGIN
+CREATE SCHEMA
+COMMENT
+REVOKE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COPY 95
+COPY 3
+COPY 3
+CREATE TABLE
+COMMENT
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 2
+INSERT 0 3
+INSERT 0 3
+INSERT 0 5
+INSERT 0 3
+INSERT 0 3
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 11
+INSERT 0 11
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: akosua.m@example.com CLASS_PACK -> MONTHLY on 2025-01-25 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: kwame.o@example.com PAY_AS_YOU_GO -> MONTHLY on 2025-02-10 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: yaa.b@example.com MONTHLY -> CLASS_PACK on 2025-02-14 by staff 3
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 20
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 94 REFUSED by the database: [AK001] Session 6 is full (8 of 8 places taken)
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 95 REFUSED by the database: [23505] duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+DO
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 6
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C1: staging holds 95 bookings, 3 plans, 3 plan changes (raw, as text)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C2: one name/phone/plan/note per member e-mail; one trainer/capacity per session
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C3: 11 members, 6 staff, 3 trainers, 5 class types, 3 plans, 3 prices, 14 periods, 20 sessions, 6 notes (+1 fixture rows each where applicable)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C4: 95 offered, 93 inserted, refused = 94:AK001, 95:23505 (94 session full, 95 duplicate)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C5: no session over capacity; Pilates 2025-02-04 12:00 = 5/8; Strength 2025-02-07 12:00 = 8/8
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C6: February bookings by trainer: Comfort A. 44, Daniel K. 27, Priscilla O. 20
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C7: Kwame (CSV id=plan at booking): 2=PAY_AS_YOU_GO, 6=PAY_AS_YOU_GO, 12=PAY_AS_YOU_GO, 87=PAY_AS_YOU_GO, 26=MONTHLY, 40=MONTHLY, 48=MONTHLY, 51=MONTHLY, 69=MONTHLY, 74=MONTHLY
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C8: Yaa 2025-02-01=MONTHLY, 2025-02-13=MONTHLY, 2025-02-14=CLASS_PACK
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C9: every member's open period matches current_plan in the export
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C10: notes goal 1, health 4, preference 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C11: bookings attributed to Legacy import at session start; 93 booking audit rows (none for refused attempts); plan changes audited as Esi / Owner
+DO
+
+--- Refused CSV bookings (kept as investigation evidence) ---
+ legacy_booking_id |    member_email     | class_name |  class_datetime  | sqlstate |                                          message                                          
+-------------------+---------------------+------------+------------------+----------+-------------------------------------------------------------------------------------------
+                94 | esi.q@example.com   | Strength   | 2025-02-07 12:00 | AK001    | Session 6 is full (8 of 8 places taken)
+                95 | KWAME.O@example.com | Pilates    | 2025-02-04 12:00 | 23505    | duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+(2 rows)
+
+--- Sessions: booked / capacity ---
+ session_id |            class             |      starts      |   trainer    | booked | capacity 
+------------+------------------------------+------------------+--------------+--------+----------
+          1 | Yoga                         | 2025-01-20 07:00 | Comfort A.   |      2 |       12
+          2 | HIIT                         | 2025-02-03 07:00 | Daniel K.    |      5 |       10
+          3 | Pilates                      | 2025-02-04 12:00 | Comfort A.   |      5 |        8
+          4 | Yoga                         | 2025-02-05 18:00 | Comfort A.   |      9 |       12
+          5 | Spin                         | 2025-02-06 07:00 | Daniel K.    |      5 |       10
+          6 | Strength                     | 2025-02-07 12:00 | Priscilla O. |      8 |        8
+          7 | Yoga                         | 2025-02-10 12:00 | Comfort A.   |      5 |       12
+          8 | Spin                         | 2025-02-11 18:00 | Daniel K.    |      2 |       10
+          9 | Strength                     | 2025-02-12 07:00 | Priscilla O. |      2 |        8
+         10 | HIIT                         | 2025-02-13 12:00 | Daniel K.    |      5 |       10
+         11 | Pilates                      | 2025-02-14 18:00 | Comfort A.   |      5 |        8
+         12 | Strength                     | 2025-02-17 18:00 | Priscilla O. |      5 |        8
+         13 | HIIT                         | 2025-02-18 07:00 | Daniel K.    |      4 |       10
+         14 | Pilates                      | 2025-02-19 12:00 | Comfort A.   |      4 |        8
+         15 | Yoga                         | 2025-02-20 18:00 | Comfort A.   |      4 |       12
+         16 | Spin                         | 2025-02-21 07:00 | Daniel K.    |      3 |       10
+         17 | Pilates                      | 2025-02-24 07:00 | Comfort A.   |      6 |        8
+         18 | Yoga                         | 2025-02-25 12:00 | Comfort A.   |      6 |       12
+         19 | Spin                         | 2025-02-26 18:00 | Daniel K.    |      3 |       10
+         20 | Strength                     | 2025-02-27 07:00 | Priscilla O. |      5 |        8
+         21 | TEST FIXTURE - empty session | 2025-02-28 18:00 | Comfort A.   |      0 |       10
+(21 rows)
+
+--- Plan history (members with a change) ---
+   full_name   |   plan_code   | start_date |  end_date  |        recorded_by        
+---------------+---------------+------------+------------+---------------------------
+ Akosua Mensah | CLASS_PACK    | 2025-01-20 | 2025-01-25 | Legacy import
+ Akosua Mensah | MONTHLY       | 2025-01-25 |            | Esi (front desk)
+ Kwame Owusu   | PAY_AS_YOU_GO | 2025-01-20 | 2025-02-10 | Legacy import
+ Kwame Owusu   | MONTHLY       | 2025-02-10 |            | Esi (front desk)
+ Yaa Boateng   | MONTHLY       | 2025-01-20 | 2025-02-14 | Legacy import
+ Yaa Boateng   | CLASS_PACK    | 2025-02-14 |            | Owner (name not recorded)
+(6 rows)
+
+--- Audit rows written by this seed ---
+    entity_name    | action | count 
+-------------------+--------+-------
+ booking           | insert |    93
+ class_session     | insert |    21
+ class_type        | insert |     6
+ member            | insert |    12
+ member_note       | insert |     6
+ membership_period | insert |    15
+ membership_period | update |     3
+ membership_plan   | insert |     3
+ plan_price        | insert |     3
+ staff             | insert |     5
+ trainer           | insert |     3
+(11 rows)
+
+UPDATE 95
+COMMENT
+COMMENT
+psql:db/seed/99b_redact_legacy_personal_data.sql:26: NOTICE:  PASS C12: no health notes or phone numbers left in legacy.class_bookings
+DO
+COMMIT
+>>> SEED COMMITTED
+
+================ 2 db/tests/verify/01_catalogue.sql [rc=0, PASS rows=8, FAIL rows=0] ================
+BEGIN
+psql:db/tests/verify/01_catalogue.sql:94: NOTICE:  PASS S1: all 11 model tables exist
+psql:db/tests/verify/01_catalogue.sql:94: NOTICE:  PASS S2: every table has a primary key
+psql:db/tests/verify/01_catalogue.sql:94: NOTICE:  PASS S3: 26 foreign keys; ON DELETE RESTRICT except fk_member_note_supersedes_same_member (NO ACTION, deliberate); all ON UPDATE RESTRICT; no CASCADE or SET NULL
+psql:db/tests/verify/01_catalogue.sql:94: NOTICE:  PASS S4: 2 exclusion constraints, unique rules and the 4 Activity 6 indexes exist
+psql:db/tests/verify/01_catalogue.sql:94: NOTICE:  PASS S5: every constraint validated, no trigger disabled
+psql:db/tests/verify/01_catalogue.sql:94: NOTICE:  PASS S6: 43 triggers (12 audit, 7 delete guards, 15 rule triggers, 7 actor checks, 2 audit-log guards)
+psql:db/tests/verify/01_catalogue.sql:94: NOTICE:  PASS S7: 3 NOLOGIN roles, btree_gist, database time zone Africa/Accra, exactly one system identity
+psql:db/tests/verify/01_catalogue.sql:94: NOTICE:  PASS S8: akoma_app_role DELETE only on class_session (trigger-guarded), no TRUNCATE, read-only staff/trainer/audit, no notes or legacy access
+DO
+          table_name          | pk | fks | uniques | checks | excludes 
+------------------------------+----+-----+---------+--------+----------
+ akoma.attendance             |  1 |   3 |       0 |      3 |        0
+ akoma.audit_log              |  1 |   2 |       0 |      4 |        0
+ akoma.booking                |  1 |   6 |       1 |      7 |        0
+ akoma.class_session          |  1 |   4 |       0 |      7 |        1
+ akoma.class_type             |  1 |   0 |       0 |      4 |        0
+ akoma.member                 |  1 |   0 |       1 |      8 |        0
+ akoma.membership_period      |  1 |   3 |       0 |      1 |        1
+ akoma.membership_plan        |  1 |   0 |       1 |      3 |        0
+ akoma.plan_price             |  1 |   2 |       1 |      1 |        0
+ akoma.session_register       |  1 |   2 |       0 |      0 |        0
+ akoma.staff                  |  1 |   0 |       0 |      3 |        0
+ akoma.trainer                |  1 |   1 |       0 |      0 |        0
+ akoma_private.member_note    |  1 |   3 |       2 |      3 |        0
+ legacy.booking_import_result |  1 |   0 |       0 |      2 |        0
+ legacy.class_bookings        |  0 |   0 |       0 |      0 |        0
+ legacy.plan_changes          |  0 |   0 |       0 |      0 |        0
+ legacy.plans                 |  0 |   0 |       0 |      0 |        0
+(17 rows)
+
+ROLLBACK
+
+================ 2 db/tests/verify/02_constraints_and_keys.sql [rc=0, PASS rows=45, FAIL rows=0] ================
+BEGIN
+CREATE FUNCTION
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS V1: valid staff, trainers, plan, price, class type, members, period, in-person + virtual sessions, booking, note + correction ACCEPTED
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K01 staff role "trainer": rejected [23514] new row for relation "staff" violates check constraint "ck_staff_role"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K02 staff blank name: rejected [23514] new row for relation "staff" violates check constraint "ck_staff_full_name_not_blank"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K03 second system identity: rejected [23505] duplicate key value violates unique constraint "uq_staff_single_system_row"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K04 typed identity value: rejected [428C9] cannot insert a non-DEFAULT value into column "staff_id"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K05 trainer twice: rejected [23505] duplicate key value violates unique constraint "pk_trainer"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K06 trainer without staff: rejected [23503] insert or update on table "trainer" violates foreign key constraint "fk_trainer_staff"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K07 mixed-case email: rejected [23514] new row for relation "member" violates check constraint "ck_member_email_normalised"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K08 duplicate email: rejected [23505] duplicate key value violates unique constraint "uq_member_email"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K09 active member, no email: rejected [23514] new row for relation "member" violates check constraint "ck_member_email_required_unless_anonymised"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K10 anonymised with contact: rejected [23514] new row for relation "member" violates check constraint "ck_member_anonymised_has_no_contact"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K11 phone with letters: rejected [23514] new row for relation "member" violates check constraint "ck_member_phone_format"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K12 plan code lower case: rejected [23514] new row for relation "membership_plan" violates check constraint "ck_membership_plan_code_format"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K13 price zero: rejected [23514] new row for relation "plan_price" violates check constraint "ck_plan_price_amount_positive"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K14 two prices same day: rejected [23505] duplicate key value violates unique constraint "uq_plan_price_plan_effective_from"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K15 overlapping plan periods: rejected [23P01] conflicting key value violates exclusion constraint "ex_membership_period_no_overlap"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K16 zero-length period: rejected [23514] new row for relation "membership_period" violates check constraint "ck_membership_period_end_after_start"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K17 class type name ignoring case: rejected [23505] duplicate key value violates unique constraint "uq_class_type_name_ci"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K18 virtual without join details: rejected [23514] new row for relation "class_session" violates check constraint "ck_class_session_join_details_match_mode"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K19 in person with join details: rejected [23514] new row for relation "class_session" violates check constraint "ck_class_session_join_details_match_mode"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K20 delivery mode missing: rejected [23502] null value in column "delivery_mode" of relation "class_session" violates not-null constraint
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K21 trainer double-booked across modes: rejected [23P01] conflicting key value violates exclusion constraint "ex_class_session_trainer_no_overlap"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K22 session ends before start: rejected [23514] new row for relation "class_session" violates check constraint "ck_class_session_ends_after_starts"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K23 capacity zero: rejected [23514] new row for relation "class_session" violates check constraint "ck_class_session_capacity_positive"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K24 session led by non-trainer: rejected [23503] insert or update on table "class_session" violates foreign key constraint "fk_class_session_trainer"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K25 session cancelled without who: rejected [23514] new row for relation "class_session" violates check constraint "ck_class_session_cancellation_consistent"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K26 booking without booker: rejected [23514] new row for relation "booking" violates check constraint "ck_booking_exactly_one_booker"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K27 member books for someone else: rejected [23514] new row for relation "booking" violates check constraint "ck_booking_member_books_only_self"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K28 second active booking (booking 95 case): rejected [23505] duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K29 booking cancelled without who: rejected [23514] new row for relation "booking" violates check constraint "ck_booking_cancellation_consistent"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K30 booking for unknown member: rejected [23503] insert or update on table "booking" violates foreign key constraint "fk_booking_member"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K31 note superseding another member's note: rejected [23503] insert or update on table "member_note" violates foreign key constraint "fk_member_note_supersedes_same_member"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K32 note superseded twice: rejected [23505] duplicate key value violates unique constraint "uq_member_note_supersedes"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS K33 blank note: rejected [23514] new row for relation "member_note" violates check constraint "ck_member_note_content_not_blank"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R1 delete staff who is a trainer (RESTRICT): rejected [23503] update or delete on table "staff" violates foreign key constraint "fk_trainer_staff" on table "trainer"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R2 delete trainer with sessions (RESTRICT): rejected [23503] update or delete on table "trainer" violates foreign key constraint "fk_class_session_trainer" on table "class_session"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R3 delete plan with prices (RESTRICT): rejected [23503] update or delete on table "membership_plan" violates foreign key constraint "fk_plan_price_plan" on table "plan_price"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R4 delete class type with sessions (RESTRICT): rejected [23503] update or delete on table "class_type" violates foreign key constraint "fk_class_session_class_type" on table "class_session"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R5 delete staff who recorded history (RESTRICT): rejected [23503] update or delete on table "staff" violates foreign key constraint "fk_plan_price_recorded_by" on table "plan_price"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R6 delete member (guard): rejected [AK009] member rows are history and are never deleted: anonymise the member instead
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R7 delete session (guard): rejected [AK009] class_session rows are history and are never deleted: session 22 has bookings (active or cancelled); cancel it instead
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R8 delete booking (guard): rejected [AK009] booking rows are history and are never deleted: cancel the booking instead
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R9 delete only the superseded note (NO ACTION): rejected [23503] update or delete on table "member_note" violates foreign key constraint "fk_member_note_supersedes_same_member" on table "member_note"
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R10: whole note chain removed in one statement (retention path)
+psql:db/tests/verify/02_constraints_and_keys.sql:115: NOTICE:  PASS R11: an unused class type was deleted (RESTRICT blocks only rows that are referenced)
+DO
+ROLLBACK
+
+================ 2 db/tests/13_booking_rules_checks.sql [rc=0, PASS rows=15, FAIL rows=0] ================
+BEGIN
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R1: Session 22 is full (2 of 2 places taken)
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R2: cancellation freed a place; booking 99 for C accepted
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R3: Booking 96 is cancelled and cannot be changed; make a new booking instead
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R4: Booking 99 cannot be moved or re-attributed; cancel it and create a new booking
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R5: Booking 99 cannot be moved or re-attributed; cancel it and create a new booking
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R6: client sent 2020-01-01, database stored 2026-12-12 07:58:02.033393+00
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R7: Session 25 is cancelled and cannot be booked
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R8: Session 24 started at 2026-12-12 07:28:02.033393+00 and can no longer be booked
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R9a: legacy booking 103 into a past session accepted
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R9b: Session 26 is full (1 of 1 places taken)
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R9c: Session 26 started at 2026-11-22 07:58:02.033393+00 and can no longer be booked
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R10: Booking 103 cannot be cancelled: session 26 started at 2026-11-22 07:58:02.033393+00
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R11a: Capacity of session 22 cannot be lowered to 1: 2 places are already booked
+psql:db/tests/13_booking_rules_checks.sql:129: NOTICE:  PASS R11b: capacity kept at 2 and raised to 3 accepted
+DO
+ROLLBACK
+BEGIN
+psql:db/tests/13_booking_rules_checks.sql:141: NOTICE:  PASS R12: Bookings and capacity changes must run in READ COMMITTED or SERIALIZABLE, not REPEATABLE READ
+DO
+ROLLBACK
+    table_name     |            trigger_name             | action_timing |         events         
+-------------------+-------------------------------------+---------------+------------------------
+ attendance        | trg_actor_accountable               | BEFORE        | INSERT, UPDATE
+ attendance        | trg_attendance_no_delete            | BEFORE        | DELETE
+ attendance        | trg_attendance_rules                | BEFORE        | INSERT
+ attendance        | trg_attendance_void                 | BEFORE        | UPDATE
+ attendance        | trg_audit_attendance                | AFTER         | UPDATE, INSERT, DELETE
+ audit_log         | trg_audit_log_no_update_delete      | BEFORE        | DELETE, UPDATE
+ booking           | trg_actor_accountable               | BEFORE        | INSERT, UPDATE
+ booking           | trg_audit_booking                   | AFTER         | UPDATE, INSERT, DELETE
+ booking           | trg_booking_attendance_guard        | BEFORE        | UPDATE
+ booking           | trg_booking_no_delete               | BEFORE        | DELETE
+ booking           | trg_booking_rules                   | BEFORE        | INSERT, UPDATE
+ class_session     | trg_actor_accountable               | BEFORE        | UPDATE, INSERT
+ class_session     | trg_audit_class_session             | AFTER         | DELETE, UPDATE, INSERT
+ class_session     | trg_class_session_attendance_guard  | BEFORE        | UPDATE
+ class_session     | trg_class_session_capacity          | BEFORE        | UPDATE
+ class_session     | trg_class_session_delete_rules      | BEFORE        | DELETE
+ class_session     | trg_class_session_rules             | BEFORE        | UPDATE
+ class_session     | trg_class_session_trainer_available | BEFORE        | UPDATE, INSERT
+ class_type        | trg_audit_class_type                | AFTER         | UPDATE, DELETE, INSERT
+ member            | trg_audit_member                    | AFTER         | INSERT, UPDATE, DELETE
+ member            | trg_member_no_delete                | BEFORE        | DELETE
+ member            | trg_member_rules                    | BEFORE        | UPDATE
+ membership_period | trg_actor_accountable               | BEFORE        | INSERT
+ membership_period | trg_audit_membership_period         | AFTER         | INSERT, DELETE, UPDATE
+ membership_period | trg_membership_period_no_delete     | BEFORE        | DELETE
+ membership_period | trg_membership_period_rules         | BEFORE        | UPDATE, INSERT
+ membership_plan   | trg_audit_membership_plan           | AFTER         | INSERT, DELETE, UPDATE
+ plan_price        | trg_actor_accountable               | BEFORE        | INSERT
+ plan_price        | trg_audit_plan_price                | AFTER         | INSERT, UPDATE, DELETE
+ plan_price        | trg_plan_price_no_delete            | BEFORE        | DELETE
+ plan_price        | trg_plan_price_rules                | BEFORE        | UPDATE, INSERT
+ session_register  | trg_actor_accountable               | BEFORE        | INSERT
+ session_register  | trg_audit_session_register          | AFTER         | UPDATE, DELETE, INSERT
+ session_register  | trg_session_register_no_delete      | BEFORE        | DELETE
+ session_register  | trg_session_register_rules          | BEFORE        | UPDATE, INSERT
+ staff             | trg_audit_staff                     | AFTER         | UPDATE, DELETE, INSERT
+ staff             | trg_staff_deactivation_guard        | BEFORE        | UPDATE
+ trainer           | trg_audit_trainer                   | AFTER         | INSERT, UPDATE, DELETE
+ trainer           | trg_trainer_deactivation_guard      | BEFORE        | UPDATE
+(39 rows)
+
+================ 2 db/tests/18_history_audit_privileges_checks.sql [rc=0, PASS rows=33, FAIL rows=0] ================
+BEGIN
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS S0: system identity 1 exists; admin acting as it
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H1a: front desk closed period 16 (end_date set once)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H1b: Membership period 16 already ended on 2025-02-10; only an owner or manager may correct it
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H1c: owner corrected end_date 2025-02-10 -> 2025-02-12 (audited, see U3)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H2: Membership period 16: only end_date may change; record a new period instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H3: A period for member 13 cannot start on 2025-01-01: history already exists from 2025-01-20. Plan changes can only be back-dated to the start of the current period (AMB-35).
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H4: membership_period rows are history and are never deleted: close the period instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H5: A price cannot take effect in the past (2026-12-11 is before today, 2026-12-12)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H6: price from today and future price accepted
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H7: Plan price 5 is history and cannot be edited; add a new price with a new effective_from
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H8: plan_price rows are history and are never deleted: add a new price row instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H9: legacy import (admin + system actor) recorded a 2025-01-20 price
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H10: booking rows are history and are never deleted: cancel the booking instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H11a: class_session rows are history and are never deleted: session 22 has bookings (active or cancelled); cancel it instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H11b: Session 22 is cancelled and cannot be changed; schedule a new session instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H12a: member rows are history and are never deleted: anonymise the member instead
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H12b: Member 14 is anonymised and cannot be changed
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS H13: Member note 7 cannot be edited; write a new note that supersedes it
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U1: member insert audited, actor = system 1, email/phone/name not copied: {"status": "active", "member_id": 13, "created_at": "2026-12-12T07:58:02.090401+00:00"}
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U2: booking 96 audited with actor = member 13 (from booked_by_member_id)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U3: correction audited: owner 7, end_date 2025-02-10 -> 2025-02-12
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U4: note 7 audited (who/when) with NO content copied
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U5: anonymisation audited without keeping the old email: {"status": "active", "member_id": 14, "created_at": "2026-12-12T07:58:02.090401+00:00"}
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U6: No identifiable actor for insert on class_type: call akoma.set_actor_staff() or akoma.set_actor_member() first in this transaction
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U7a: The audit log is append-only: UPDATE is not allowed
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U7b: The audit log is append-only: DELETE is not allowed
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS U7c: The audit log is append-only: TRUNCATE is not allowed
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV1: app cannot write the audit log (permission denied for table audit_log)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV2: app cannot delete bookings (permission denied for table booking)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV3: app cannot read member notes (permission denied for schema akoma_private)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV4: Only an administrator may act as the system (Legacy import) identity
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV5: app cannot name the system actor, so cannot use the legacy exemption (Only an administrator may record booked_by_staff_id as the system (Legacy import) identity)
+psql:db/tests/18_history_audit_privileges_checks.sql:217: NOTICE:  PASS PV6: app booked normally; audit row written by the trigger: 1
+DO
+    entity_name    | action | audit_rows 
+-------------------+--------+------------
+ booking           | insert |          2
+ class_session     | insert |          3
+ class_session     | update |          1
+ class_type        | insert |          1
+ member            | insert |          3
+ member            | update |          1
+ member_note       | insert |          1
+ membership_period | insert |          1
+ membership_period | update |          2
+ membership_plan   | insert |          1
+ plan_price        | insert |          3
+ staff             | insert |          3
+ trainer           | insert |          1
+(13 rows)
+
+ROLLBACK
+        table_name         |            trigger_name             | action_timing |         events         
+---------------------------+-------------------------------------+---------------+------------------------
+ akoma.attendance          | trg_actor_accountable               | BEFORE        | INSERT, UPDATE
+ akoma.attendance          | trg_attendance_no_delete            | BEFORE        | DELETE
+ akoma.attendance          | trg_attendance_rules                | BEFORE        | INSERT
+ akoma.attendance          | trg_attendance_void                 | BEFORE        | UPDATE
+ akoma.attendance          | trg_audit_attendance                | AFTER         | DELETE, INSERT, UPDATE
+ akoma.audit_log           | trg_audit_log_no_update_delete      | BEFORE        | DELETE, UPDATE
+ akoma.booking             | trg_actor_accountable               | BEFORE        | INSERT, UPDATE
+ akoma.booking             | trg_audit_booking                   | AFTER         | DELETE, INSERT, UPDATE
+ akoma.booking             | trg_booking_attendance_guard        | BEFORE        | UPDATE
+ akoma.booking             | trg_booking_no_delete               | BEFORE        | DELETE
+ akoma.booking             | trg_booking_rules                   | BEFORE        | INSERT, UPDATE
+ akoma.class_session       | trg_actor_accountable               | BEFORE        | INSERT, UPDATE
+ akoma.class_session       | trg_audit_class_session             | AFTER         | DELETE, INSERT, UPDATE
+ akoma.class_session       | trg_class_session_attendance_guard  | BEFORE        | UPDATE
+ akoma.class_session       | trg_class_session_capacity          | BEFORE        | UPDATE
+ akoma.class_session       | trg_class_session_delete_rules      | BEFORE        | DELETE
+ akoma.class_session       | trg_class_session_rules             | BEFORE        | UPDATE
+ akoma.class_session       | trg_class_session_trainer_available | BEFORE        | INSERT, UPDATE
+ akoma.class_type          | trg_audit_class_type                | AFTER         | DELETE, INSERT, UPDATE
+ akoma.member              | trg_audit_member                    | AFTER         | DELETE, INSERT, UPDATE
+ akoma.member              | trg_member_no_delete                | BEFORE        | DELETE
+ akoma.member              | trg_member_rules                    | BEFORE        | UPDATE
+ akoma.membership_period   | trg_actor_accountable               | BEFORE        | INSERT
+ akoma.membership_period   | trg_audit_membership_period         | AFTER         | DELETE, INSERT, UPDATE
+ akoma.membership_period   | trg_membership_period_no_delete     | BEFORE        | DELETE
+ akoma.membership_period   | trg_membership_period_rules         | BEFORE        | INSERT, UPDATE
+ akoma.membership_plan     | trg_audit_membership_plan           | AFTER         | DELETE, INSERT, UPDATE
+ akoma.plan_price          | trg_actor_accountable               | BEFORE        | INSERT
+ akoma.plan_price          | trg_audit_plan_price                | AFTER         | DELETE, INSERT, UPDATE
+ akoma.plan_price          | trg_plan_price_no_delete            | BEFORE        | DELETE
+ akoma.plan_price          | trg_plan_price_rules                | BEFORE        | INSERT, UPDATE
+ akoma.session_register    | trg_actor_accountable               | BEFORE        | INSERT
+ akoma.session_register    | trg_audit_session_register          | AFTER         | DELETE, INSERT, UPDATE
+ akoma.session_register    | trg_session_register_no_delete      | BEFORE        | DELETE
+ akoma.session_register    | trg_session_register_rules          | BEFORE        | INSERT, UPDATE
+ akoma.staff               | trg_audit_staff                     | AFTER         | DELETE, INSERT, UPDATE
+ akoma.staff               | trg_staff_deactivation_guard        | BEFORE        | UPDATE
+ akoma.trainer             | trg_audit_trainer                   | AFTER         | DELETE, INSERT, UPDATE
+ akoma.trainer             | trg_trainer_deactivation_guard      | BEFORE        | UPDATE
+ akoma_private.member_note | trg_actor_accountable               | BEFORE        | INSERT
+ akoma_private.member_note | trg_audit_member_note               | AFTER         | DELETE, INSERT, UPDATE
+ akoma_private.member_note | trg_member_note_append_only         | BEFORE        | UPDATE
+(42 rows)
+
+     rolname      | rolcanlogin 
+------------------+-------------
+ akoma_admin      | f
+ akoma_app_role   | f
+ akoma_java       | t
+ akoma_notes_role | f
+(4 rows)
+
+ staff_id |   full_name   |  role  
+----------+---------------+--------
+        1 | Legacy import | system
+(1 row)
+
+================ 2 db/tests/system/02_schema_integrity.sql [rc=0, PASS rows=174, FAIL rows=0] ================
+BEGIN
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+ t_eq 
+------
+ 
+
+ t_eq 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_eq 
+------
+ 
+
+ t_eq 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_eq 
+------
+ 
+
+ t_eq 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+ t_eq 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+ t_eq 
+------
+ 
+
+DO
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_eq 
+------
+ 
+
+ t_ok 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_eq 
+------
+ 
+
+ t_eq 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+ t_ok 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+DO
+ t_err 
+-------
+ 
+
+ t_eq 
+------
+ 
+
+SET
+ rec 
+-----
+ 
+
+SET
+ rec 
+-----
+ 
+
+ t_eq 
+------
+ 
+
+DO
+ t_err 
+-------
+ 
+
+ t_err 
+-------
+ 
+
+ t_ok 
+------
+ 
+
+ t_err 
+-------
+ 
+
+
+==================== Phase 9 Activity 2 - results ====================
+ test_id |       req        | status |                              description                               |                   expected                    |                                      actual                                      
+---------+------------------+--------+------------------------------------------------------------------------+-----------------------------------------------+----------------------------------------------------------------------------------
+ DB-02a  | VR-02            | PASS   | Exactly the 13 modelled tables exist in akoma / akoma_private (11 + at | akoma.attendance, akoma.audit_log, akoma.book | akoma.attendance, akoma.audit_log, akoma.booking, akoma.class_session, akoma.cla
+ DB-03a  | VR-03            | PASS   | Every table has a primary key                                          | 0 tables without PK                           | 0 tables without PK
+ DB-03b  | VR-03            | PASS   | Duplicate PK value (forced with OVERRIDING SYSTEM VALUE) refused       | rejected [23505]                              | rejected [23505] duplicate key value violates unique constraint "pk_class_type"
+ DB-03c  | VR-03            | PASS   | Typing an identity value without override refused                      | rejected [428C9]                              | rejected [428C9] cannot insert a non-DEFAULT value into column "member_id"
+ DB-03d  | VR-03            | PASS   | Changing an existing primary key refused                               | rejected [428C9]                              | rejected [428C9] column "class_type_id" can only be updated to DEFAULT
+ DB-03e  | VR-03            | PASS   | Same staff member registered as trainer twice refused                  | rejected [23505]                              | rejected [23505] duplicate key value violates unique constraint "pk_trainer"
+ DB-03f  | VR-03            | PASS   | NULL primary key refused (trainer)                                     | rejected [23502]                              | rejected [23502] null value in column "trainer_id" of relation "trainer" violate
+ DB-04a  | VR-04            | PASS   | Foreign keys defined (MODEL sec. 6.2 / Phase 6 + attendance improvemen | 26                                            | 26
+ DB-04b  | VR-04            | PASS   | All foreign keys VALIDATED (existing rows were checked too)            | 0 not validated                               | 0 not validated
+ DB-04c  | VR-04            | PASS   | Trainer for a staff id that does not exist                             | rejected [23503]                              | rejected [23503] insert or update on table "trainer" violates foreign key constr
+ DB-04d  | VR-04            | PASS   | Price for a plan that does not exist                                   | rejected [23503]                              | rejected [23503] insert or update on table "plan_price" violates foreign key con
+ DB-04e  | VR-04            | PASS   | Price recorded by unknown staff                                        | rejected [23503]                              | rejected [23503] insert or update on table "plan_price" violates foreign key con
+ DB-04f  | VR-04            | PASS   | Membership period for unknown member                                   | rejected [23503]                              | rejected [23503] insert or update on table "membership_period" violates foreign 
+ DB-04g  | VR-04            | PASS   | Membership period on unknown plan                                      | rejected [23503]                              | rejected [23503] insert or update on table "membership_period" violates foreign 
+ DB-04h  | VR-04            | PASS   | Session of unknown class type                                          | rejected [23503]                              | rejected [23503] insert or update on table "class_session" violates foreign key 
+ DB-04i  | VR-04, BR-06     | PASS   | Session led by a staff member who is not a trainer                     | rejected [23503] by fk_class_session_trainer  | rejected [23503] insert or update on table "class_session" violates foreign key 
+ DB-04j  | VR-04            | PASS   | Session created by unknown staff                                       | rejected [23503]                              | rejected [23503] insert or update on table "class_session" violates foreign key 
+ DB-04k  | VR-04, BR-07     | PASS   | Booking for unknown member                                             | rejected [23503] by fk_booking_member         | rejected [23503] insert or update on table "booking" violates foreign key constr
+ DB-04l  | VR-04, BR-07     | PASS   | Booking for unknown session                                            | rejected [23503] by fk_booking_session        | rejected [23503] insert or update on table "booking" violates foreign key constr
+ DB-04m  | VR-04            | PASS   | Booking made by unknown staff                                          | rejected [23503]                              | rejected [23503] insert or update on table "booking" violates foreign key constr
+ DB-04n  | VR-04            | PASS   | Note for unknown member                                                | rejected [23503]                              | rejected [23503] insert or update on table "member_note" violates foreign key co
+ DB-04o  | VR-04            | PASS   | Audit row naming unknown staff as actor                                | rejected [23503]                              | rejected [23503] insert or update on table "audit_log" violates foreign key cons
+ DB-04p  | VR-04, BR-06     | PASS   | UPDATE that points a session at a non-trainer refused                  | rejected [23503] by fk_class_session_trainer  | rejected [23503] insert or update on table "class_session" violates foreign key 
+ DB-05a  | VR-05            | PASS   | ON DELETE actions (r = RESTRICT, a = NO ACTION; c/n/d must not appear) | a:1, r:25                                     | a:1, r:25
+ DB-05b  | VR-05            | PASS   | ON UPDATE actions                                                      | r:26                                          | r:26
+ DB-05c  | VR-05            | PASS   | Delete staff referenced by sessions/bookings -> RESTRICT               | rejected [23001|23503]                        | rejected [23503] update or delete on table "staff" violates foreign key constrai
+ DB-05d  | VR-05            | PASS   | Delete plan referenced by a price/period -> RESTRICT                   | rejected [23001|23503]                        | rejected [23503] update or delete on table "membership_plan" violates foreign ke
+ DB-05e  | VR-05            | PASS   | Delete class type referenced by a session -> RESTRICT                  | rejected [23001|23503]                        | rejected [23503] update or delete on table "class_type" violates foreign key con
+ DB-05f  | VR-05            | PASS   | Delete trainer who leads a session -> RESTRICT                         | rejected [23001|23503]                        | rejected [23503] update or delete on table "trainer" violates foreign key constr
+ DB-05g  | VR-05, BKG-08    | PASS   | Delete member -> refused by history guard first (anonymise instead)    | rejected [AK009]                              | rejected [AK009] member rows are history and are never deleted: anonymise the me
+ DB-05h  | VR-05, BKG-08    | PASS   | Delete session -> refused by history guard (cancel instead)            | rejected [AK009]                              | rejected [AK009] class_session rows are history and are never deleted: session 2
+ DB-05i  | VR-05, BKG-01    | PASS   | Delete booking -> refused by history guard                             | rejected [AK009]                              | rejected [AK009] booking rows are history and are never deleted: cancel the book
+ DB-05j  | VR-05, PLN-04    | PASS   | Delete membership period -> refused by history guard                   | rejected [AK009]                              | rejected [AK009] membership_period rows are history and are never deleted: close
+ DB-05k  | VR-05, PLN-07    | PASS   | Delete price -> refused by history guard                               | rejected [AK009]                              | rejected [AK009] plan_price rows are history and are never deleted: add a new pr
+ DB-05l  | VR-05            | PASS   | VALID: delete a class type nothing refers to                           | accepted                                      | accepted
+ DB-05m  | VR-05, NOTE-04   | PASS   | Delete a note that a later note supersedes -> NO ACTION (correction ch | rejected [23503] by fk_member_note_supersedes | rejected [23503] update or delete on table "member_note" violates foreign key co
+ DB-05s1 | VR-05, D-01      | PASS   | VALID: delete a future, never-booked, scheduled session (created by mi | accepted                                      | accepted
+ DB-05s2 | AUD-01, D-01     | PASS   | The delete is audited: who (acting manager) and the old row            | 1 delete row(s), by P9 Manager, old capacity  | 1 delete row(s), by P9 Manager, old capacity 5
+ DB-05s3 | VR-05, D-01      | PASS   | Delete a future session whose only booking was CANCELLED -> refused (t | rejected [AK009]                              | rejected [AK009] class_session rows are history and are never deleted: session 2
+ DB-05s4 | VR-05, D-01      | PASS   | Delete a future, never-booked session that was CANCELLED -> refused (c | rejected [AK009]                              | rejected [AK009] class_session rows are history and are never deleted: session 2
+ DB-05s5 | VR-05, D-01, BQ1 | PASS   | Delete a PAST session nobody booked (the TEST FIXTURE empty session) - | rejected [AK009]                              | rejected [AK009] class_session rows are history and are never deleted: session 2
+ DB-05s6 | D-01             | PASS   | VALID: the application role may delete a session created by mistake (n | accepted                                      | accepted
+ DB-06a  | VR-06            | PASS   | Nullable columns = logical ERD optional (O) attributes + member.email  | attendance.void_reason, attendance.voided_at, | attendance.void_reason, attendance.voided_at, attendance.voided_by_staff_id, aud
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma.audit_log                        | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma.audit_log.entity_name = NULL                                     | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.audit_log.record_id = NULL                                       | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.audit_log.action = NULL                                          | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.audit_log.changed_at = NULL                                      | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma.audit_log                             | >= 1                                          | 4
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma.booking                          | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma.booking.member_id = NULL                                         | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.booking.session_id = NULL                                        | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.booking.booked_at = NULL                                         | rejected [23502] or DB supplies value         | accepted; database stored 2026-12-12 07:58:02.14781+00
+ DB-06c  | VR-06            | PASS   | akoma.booking.status = NULL                                            | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma.booking                               | >= 1                                          | 4
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma.class_session                    | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma.class_session.class_type_id = NULL                               | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.class_session.trainer_id = NULL                                  | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.class_session.starts_at = NULL                                   | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.class_session.ends_at = NULL                                     | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.class_session.capacity = NULL                                    | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.class_session.delivery_mode = NULL                               | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.class_session.status = NULL                                      | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.class_session.created_by_staff_id = NULL                         | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.class_session.created_at = NULL                                  | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma.class_session                         | >= 1                                          | 9
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma.class_type                       | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma.class_type.name = NULL                                           | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma.class_type                            | >= 1                                          | 1
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma.member                           | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma.member.full_name = NULL                                          | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.member.status = NULL                                             | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.member.created_at = NULL                                         | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma.member                                | >= 1                                          | 3
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma.membership_period                | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma.membership_period.member_id = NULL                               | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.membership_period.plan_id = NULL                                 | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.membership_period.start_date = NULL                              | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.membership_period.recorded_by_staff_id = NULL                    | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.membership_period.recorded_at = NULL                             | rejected [23502] or DB supplies value         | accepted; database stored 2026-12-12 07:58:02.14781+00
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma.membership_period                     | >= 1                                          | 5
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma.membership_plan                  | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma.membership_plan.plan_code = NULL                                 | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.membership_plan.plan_name = NULL                                 | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.membership_plan.billing_unit = NULL                              | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.membership_plan.is_active = NULL                                 | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma.membership_plan                       | >= 1                                          | 4
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma.plan_price                       | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma.plan_price.plan_id = NULL                                        | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.plan_price.amount_ghs = NULL                                     | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.plan_price.effective_from = NULL                                 | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.plan_price.recorded_by_staff_id = NULL                           | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.plan_price.recorded_at = NULL                                    | rejected [23502] or DB supplies value         | accepted; database stored 2026-12-12 07:58:02.14781+00
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma.plan_price                            | >= 1                                          | 5
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma.staff                            | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma.staff.full_name = NULL                                           | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.staff.role = NULL                                                | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.staff.is_active = NULL                                           | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.staff.created_at = NULL                                          | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma.staff                                 | >= 1                                          | 4
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma.trainer                          | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma.trainer.trainer_id = NULL                                        | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma.trainer.is_active = NULL                                         | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma.trainer                               | >= 1                                          | 2
+ DB-06b  | VR-06            | PASS   | Control: valid template row for akoma_private.member_note              | accepted                                      | accepted
+ DB-06c  | VR-06            | PASS   | akoma_private.member_note.member_id = NULL                             | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma_private.member_note.category = NULL                              | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma_private.member_note.content = NULL                               | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma_private.member_note.written_by_staff_id = NULL                   | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06c  | VR-06            | PASS   | akoma_private.member_note.written_at = NULL                            | rejected [23502] or DB supplies value         | rejected [23502]
+ DB-06d  | VR-06            | PASS   | NOT NULL columns tested in akoma_private.member_note                   | >= 1                                          | 5
+ DB-07a  | VR-07, FR-01     | PASS   | Duplicate member email                                                 | rejected [23505] by uq_member_email           | rejected [23505] duplicate key value violates unique constraint "uq_member_email
+ DB-07b  | VR-07, FR-01     | PASS   | Same email in different case (DQ-01) -> refused, must be lower case    | rejected [23514] by ck_member_email_normalise | rejected [23514] new row for relation "member" violates check constraint "ck_mem
+ DB-07c  | VR-07, FR-01     | PASS   | Same email with surrounding spaces -> refused (normalised and format c | rejected [23514]                              | rejected [23514] new row for relation "member" violates check constraint "ck_mem
+ DB-07d  | VR-07            | PASS   | Duplicate plan code                                                    | rejected [23505] by uq_membership_plan_code   | rejected [23505] duplicate key value violates unique constraint "uq_membership_p
+ DB-07e  | VR-07            | PASS   | Class type name repeated in another case / with spaces                 | rejected [23505] by uq_class_type_name_ci     | rejected [23505] duplicate key value violates unique constraint "uq_class_type_n
+ DB-07f  | VR-07, PLN-07    | PASS   | Two prices for one plan on the same day                                | rejected [23505] by uq_plan_price_plan_effect | rejected [23505] duplicate key value violates unique constraint "uq_plan_price_p
+ DB-07g  | VR-07            | PASS   | Re-using a migrated CSV booking id                                     | rejected [23505] by uq_booking_legacy_booking | rejected [23505] duplicate key value violates unique constraint "uq_booking_lega
+ DB-07h  | VR-07, BR-08     | PASS   | Second ACTIVE booking, same member + same session (booking 95 case)    | rejected [23505] by uq_booking_one_active_per | rejected [23505] duplicate key value violates unique constraint "uq_booking_one_
+ DB-07i  | VR-07, BR-08     | PASS   | VALID: after cancelling, the same member can book the same session aga | accepted                                      | accepted
+ DB-07j  | VR-07            | PASS   | Second "Legacy import" system identity                                 | rejected [23505] by uq_staff_single_system_ro | rejected [23505] duplicate key value violates unique constraint "uq_staff_single
+ DB-08a  | VR-08            | PASS   | All CHECK constraints VALIDATED                                        | 0 not validated                               | 0 not validated
+ DB-08b  | VR-08, BR-09     | PASS   | Capacity 1 (lowest valid)                                              | accepted                                      | accepted
+ DB-08c  | VR-08, BR-09     | PASS   | Capacity 0                                                             | rejected [23514] by ck_class_session_capacity | rejected [23514] new row for relation "class_session" violates check constraint 
+ DB-08d  | VR-08, BR-09     | PASS   | Capacity -1                                                            | rejected [23514] by ck_class_session_capacity | rejected [23514] new row for relation "class_session" violates check constraint 
+ DB-08e  | VR-08, PLN-08    | PASS   | Price 0.01 (lowest valid)                                              | accepted                                      | accepted
+ DB-08f  | VR-08, PLN-08    | PASS   | Price 0.00                                                             | rejected [23514] by ck_plan_price_amount_posi | rejected [23514] new row for relation "plan_price" violates check constraint "ck
+ DB-08g  | VR-08, PLN-08    | PASS   | Price -5.00                                                            | rejected [23514] by ck_plan_price_amount_posi | rejected [23514] new row for relation "plan_price" violates check constraint "ck
+ DB-08h  | VR-08            | PASS   | Class type duration 600 min (highest valid)                            | accepted                                      | accepted
+ DB-08i  | VR-08            | PASS   | Class type duration 601 min                                            | rejected [23514] by ck_class_type_default_dur | rejected [23514] new row for relation "class_type" violates check constraint "ck
+ DB-08j  | VR-08            | PASS   | Class type default capacity 0                                          | rejected [23514] by ck_class_type_default_cap | rejected [23514] new row for relation "class_type" violates check constraint "ck
+ DB-08k  | VR-08            | PASS   | Phone +233244000000 (international form)                               | accepted                                      | accepted
+ DB-08l  | VR-08            | PASS   | Phone with spaces                                                      | rejected [23514] by ck_member_phone_format    | rejected [23514] new row for relation "member" violates check constraint "ck_mem
+ DB-08m  | VR-08            | PASS   | Phone with 6 digits                                                    | rejected [23514] by ck_member_phone_format    | rejected [23514] new row for relation "member" violates check constraint "ck_mem
+ DB-08n  | VR-08            | PASS   | Email without a domain dot                                             | rejected [23514] by ck_member_email_format    | rejected [23514] new row for relation "member" violates check constraint "ck_mem
+ DB-08o  | VR-08            | PASS   | Blank member name                                                      | rejected [23514] by ck_member_full_name_not_b | rejected [23514] new row for relation "member" violates check constraint "ck_mem
+ DB-08p  | VR-08, AMB-26    | PASS   | Anonymised member still holding an email                               | rejected [23514] by ck_member_anonymised_has_ | rejected [23514] new row for relation "member" violates check constraint "ck_mem
+ DB-08q  | VR-08            | PASS   | Member status "left" (derived, not stored)                             | rejected [23514] by ck_member_status          | rejected [23514] new row for relation "member" violates check constraint "ck_mem
+ DB-08r  | VR-08            | PASS   | Staff role "trainer" (MODEL 12.3 fix 1)                                | rejected [23514] by ck_staff_role             | rejected [23514] new row for relation "staff" violates check constraint "ck_staf
+ DB-08s  | VR-08            | PASS   | Plan code in lower case                                                | rejected [23514] by ck_membership_plan_code_f | rejected [23514] new row for relation "membership_plan" violates check constrain
+ DB-08t  | VR-08            | PASS   | Delivery mode "hybrid"                                                 | rejected [23514] by ck_class_session_delivery | rejected [23514] new row for relation "class_session" violates check constraint 
+ DB-08u  | VR-08            | PASS   | Booking status "attended" (not modelled, D-B) - violates ck_booking_st | rejected [23514]                              | rejected [23514] new row for relation "booking" violates check constraint "ck_bo
+ DB-08v  | VR-08            | PASS   | Note category "medical"                                                | rejected [23514] by ck_member_note_category   | rejected [23514] new row for relation "member_note" violates check constraint "c
+ DB-08w  | VR-08, SCH-03    | PASS   | Session that ends when it starts                                       | rejected [23514] by ck_class_session_ends_aft | rejected [23514] new row for relation "class_session" violates check constraint 
+ DB-08x  | VR-08, VIR-04    | PASS   | Virtual session without join details                                   | rejected [23514] by ck_class_session_join_det | rejected [23514] new row for relation "class_session" violates check constraint 
+ DB-08y  | VR-08, VIR-04    | PASS   | Virtual session with blank join details                                | rejected [23514] by ck_class_session_join_det | rejected [23514] new row for relation "class_session" violates check constraint 
+ DB-08z  | VR-08, VIR-04    | PASS   | In-person session with join details                                    | rejected [23514] by ck_class_session_join_det | rejected [23514] new row for relation "class_session" violates check constraint 
+ DB-08aa | VR-08            | PASS   | Cancelled session without who cancelled it                             | rejected [23514] by ck_class_session_cancella | rejected [23514] new row for relation "class_session" violates check constraint 
+ DB-08ab | VR-08, AMB-30    | PASS   | Booking with two bookers (staff AND member)                            | rejected [23514] by ck_booking_exactly_one_bo | rejected [23514] new row for relation "booking" violates check constraint "ck_bo
+ DB-08ac | VR-08            | PASS   | Booking cancelled before it was made (legacy-import path)              | rejected [23514] by ck_booking_cancelled_afte | rejected [23514] new row for relation "booking" violates check constraint "ck_bo
+ DB-08ad | VR-08, PLN-01    | PASS   | Membership period that ends on its start date                          | rejected [23514] by ck_membership_period_end_ | rejected [23514] new row for relation "membership_period" violates check constra
+ DB-08ae | VR-08, AUD-08    | PASS   | Audit row with no actor                                                | rejected [23514] by ck_audit_log_exactly_one_ | rejected [23514] new row for relation "audit_log" violates check constraint "ck_
+ DB-09a  | VR-09, AMB-08    | PASS   | Database default time zone is studio time                              | TimeZone=Africa/Accra                         | TimeZone=Africa/Accra
+ DB-09b  | VR-09            | PASS   | No "timestamp without time zone" columns (every instant is absolute)   | 0                                             | 0
+ DB-09c  | VR-09            | PASS   | Impossible date 2025-02-30 refused                                     | rejected [22008]                              | rejected [22008] date/time field value out of range: "2025-02-30"
+ DB-09d  | VR-09, PLN-01    | PASS   | VALID: one-day period [d, d+1)                                         | accepted                                      | accepted
+ DB-09e  | VR-09, PLN-02    | PASS   | VALID: adjacent periods [d, d+10) then [d+10, open) - change day belon | accepted                                      | accepted
+ DB-09f  | VR-09, BR-10     | PASS   | Periods overlapping by ONE day refused                                 | rejected [23P01] by ex_membership_period_no_o | rejected [23P01] conflicting key value violates exclusion constraint "ex_members
+ DB-09g  | VR-12            | PASS   | VALID: same trainer back-to-back 10:00-11:00 and 11:00-12:00           | accepted                                      | accepted
+ DB-09h  | VR-12            | PASS   | Same trainer, sessions overlapping by ONE minute                       | rejected [23P01] by ex_class_session_trainer_ | rejected [23P01] conflicting key value violates exclusion constraint "ex_class_s
+ DB-09i  | VR-12, VIR-01    | PASS   | Same trainer, in-person and VIRTUAL at overlapping times               | rejected [23P01] by ex_class_session_trainer_ | rejected [23P01] conflicting key value violates exclusion constraint "ex_class_s
+ DB-09j  | VR-12            | PASS   | VALID: a CANCELLED session may overlap a scheduled one (no longer occu | accepted                                      | accepted
+ DB-09k  | VR-09, IMP-03    | PASS   | Client-supplied booked_at 2020-01-01 replaced by the database clock    | database now()                                | database now()
+ DB-09l  | VR-09, IMP-03    | PASS   | Client-supplied price recorded_at 2020-01-01 replaced by the database  | database now()                                | database now()
+ DB-09m  | VR-09, AMB-38    | PASS   | Back-dated price (yesterday) by ordinary staff refused                 | rejected [*]                                  | rejected [AK007] A price cannot take effect in the past (2026-12-11 is before to
+ DB-09n  | VR-09, OBS-09    | PASS   | Instant 2025-02-28 23:30 UTC is 2025-02-28 in studio time (Accra)      | 2025-02-28                                    | 2025-02-28
+ DB-09o  | VR-09, OBS-09    | INFO   | Same instant cast with ::date in a UTC+1 session (what Q4 does with bo | differs from 2025-02-28 -> ::date depends on  | 2025-03-01
+ DB-09p  | VR-09, OBS-09    | INFO   | Current UTC offsets: studio vs Java JVM zone (context only)            | both UTC+0 hides OBS-09                       | Africa/Accra 00:00 / Africa/Casablanca 00:00
+ DB-10a  | VR-10            | PASS   | Price column type is exact decimal, 2 places                           | numeric(10,2)                                 | numeric(10,2)
+ DB-10b  | VR-10            | PASS   | Stored 0.10 + 0.20 adds up to exactly 0.30 (binary floats give 0.30000 | 0.30                                          | 0.30
+ DB-10c  | VR-10            | PASS   | Largest value 99,999,999.99 stored unchanged                           | 99999999.99                                   | 99999999.99
+ DB-10d  | VR-10, OBS-10    | PASS   | Input with 3 decimals (150.005) is rounded half-up (decided)           | stored as 150.01                              | stored as 150.01
+ DB-10e  | VR-10            | PASS   | Amount too large (100,000,000.00) refused, not truncated               | rejected [22003]                              | rejected [22003] numeric field overflow
+ DB-10f  | VR-10            | PASS   | Non-numeric amount refused                                             | rejected [22P02]                              | rejected [22P02] invalid input syntax for type numeric: "GHS 150"
+ DB-11a  | VR-11, BR-06     | PASS   | VALID: active trainer leads a new session                              | accepted                                      | accepted
+ DB-11b  | VR-11, BR-06     | PASS   | INACTIVE trainer scheduled for a new session (expected: refused)       | rejected [*]                                  | rejected [AK010] Trainer 11 is not active and cannot lead a scheduled session
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+-[ RECORD 1 ]-------------------------------------------------------------------------------------
+test_id     | DB-09o
+req         | VR-09, OBS-09
+status      | INFO
+description | Same instant cast with ::date in a UTC+1 session (what Q4 does with booked_at::date)
+expected    | differs from 2025-02-28 -> ::date depends on the CLIENT session time zone
+actual      | 2025-03-01
+-[ RECORD 2 ]-------------------------------------------------------------------------------------
+test_id     | DB-09p
+req         | VR-09, OBS-09
+status      | INFO
+description | Current UTC offsets: studio vs Java JVM zone (context only)
+expected    | both UTC+0 hides OBS-09
+actual      | Africa/Accra 00:00 / Africa/Casablanca 00:00
+
+Expanded display is off.
+
+ status | tests 
+--------+-------
+ INFO   |     2
+ PASS   |   174
+
+psql:db/tests/system/02_schema_integrity.sql:666: NOTICE:  Activity 2: no FAIL. All changes rolled back.
+DO
+ROLLBACK
+
+================ 2 db/tests/system/03_capacity_sequential.sql [rc=0, PASS rows=32, FAIL rows=0] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+DO
+DO
+Waiting 9 s so that session sE starts (real clock, separate transactions) ...
+DO
+BEGIN
+DO
+COMMIT
+BEGIN
+DO
+COMMIT
+DO
+
+==================== results ====================
+ test_id |      req      | status |                               description                                |        expected        |                                           actual                                           
+---------+---------------+--------+--------------------------------------------------------------------------+------------------------+--------------------------------------------------------------------------------------------
+ CAP-01a | VR-13         | PASS   | Start state of sA                                                        | 0/3                    | 0/3
+ CAP-01b | VR-13, FR-12  | PASS   | Booking accepted while places remain (1st of 3)                          | accepted               | accepted (kept)
+ CAP-01c | VR-13, FR-12  | PASS   | Booking accepted while places remain (2nd of 3)                          | accepted               | accepted (kept)
+ CAP-01d | VR-13, FR-12  | PASS   | Booking accepted for the LAST place (3rd of 3)                           | accepted               | accepted (kept)
+ CAP-01e | VR-13         | PASS   | sA is now exactly full                                                   | 3/3                    | 3/3
+ CAP-02a | VR-14, BR-01  | PASS   | Booking when full refused                                                | rejected [AK001]       | rejected [AK001] Session 22 is full (3 of 3 places taken)
+ CAP-02b | VR-14         | PASS   | Refused booking left no row behind (rows for sA)                         | 3                      | 3
+ CAP-02c | VR-14, BR-01  | PASS   | Two bookings in ONE statement for the last place of a full session refus | rejected [AK001]       | rejected [AK001] Session 22 is full (3 of 3 places taken)
+ CAP-03a | VR-15, FR-14  | PASS   | Cancellation before the class is accepted                                | accepted               | accepted (kept)
+ CAP-03b | VR-15         | PASS   | Cancellation freed one place                                             | 2/3                    | 2/3
+ CAP-03c | VR-15         | PASS   | Freed place can be booked by another member                              | accepted               | accepted (kept)
+ CAP-03d | VR-15         | PASS   | Full again                                                               | 3/3                    | 3/3
+ CAP-03e | VR-15, CAP-07 | PASS   | Cancelled booking cannot be revived (would bypass the count)             | rejected [AK003]       | rejected [AK003] Booking 97 is cancelled and cannot be changed; make a new booking instead
+ CAP-03f | VR-15, BKG-06 | PASS   | Booking cannot be moved into another session (would bypass that session' | rejected [AK003]       | rejected [AK003] Booking 96 cannot be moved or re-attributed; cancel it and create a new b
+ CAP-03g | VR-14         | PASS   | Still refused after cancel + rebook (no off-by-one)                      | rejected [AK001]       | rejected [AK001] Session 22 is full (3 of 3 places taken)
+ CAP-04a | VR-16, CAP-02 | PASS   | Rows for sA: booked / cancelled                                          | 3 booked / 1 cancelled | 3 booked / 1 cancelled
+ CAP-04b | VR-16, FR-19  | PASS   | Q1-style occupancy (LEFT JOIN, status filter in ON) counts only booked   | 100.0                  | 100.0
+ CAP-05a | VR-18         | PASS   | Setup: book 2 of 2 in sB                                                 | accepted               | accepted (kept)
+ CAP-05b | VR-18, CAP-06 | PASS   | Lower capacity 2 -> 1 below 2 active bookings refused                    | rejected [AK004]       | rejected [AK004] Capacity of session 23 cannot be lowered to 1: 2 places are already booke
+ CAP-05c | VR-18         | PASS   | Raise capacity 2 -> 3 accepted                                           | accepted               | accepted (kept)
+ CAP-05d | VR-18         | PASS   | Lower capacity 3 -> 2, equal to active bookings, accepted                | accepted               | accepted (kept)
+ CAP-05e | VR-18         | PASS   | sB after the changes                                                     | 2/2                    | 2/2
+ CAP-05f | VR-18         | PASS   | Cancelled bookings do not block lowering: cancel 1, then lower 2 -> 1    | accepted               | accepted (undone)
+ CAP-06a | VR-20, AMB-36 | PASS   | Booking a CANCELLED session refused                                      | rejected [AK002]       | rejected [AK002] Session 24 is cancelled and cannot be booked
+ CAP-06b | VR-20, AMB-36 | PASS   | Booking a session that has already STARTED refused                       | rejected [AK002]       | rejected [AK002] Session 25 started at 2026-12-12 07:28:02.249704+00 and can no longer be 
+ CAP-06c | VR-20         | PASS   | Booking sE (starts in a few seconds) accepted while it has not started   | accepted               | accepted (kept)
+ CAP-06d | VR-20, AMB-22 | PASS   | Cancelling AFTER the class started refused (place cannot be "freed" retr | rejected [AK002]       | rejected [AK002] Booking 107 cannot be cancelled: session 26 started at 2026-12-12 07:58:1
+ CAP-06e | VR-20, AMB-36 | PASS   | Booking sE after it started refused                                      | rejected [AK002]       | rejected [AK002] Session 26 started at 2026-12-12 07:58:10.258659+00 and can no longer be 
+ CAP-07a | VR-19         | PASS   | Booking under REPEATABLE READ refused (its snapshot would miss a concurr | rejected [AK005]       | rejected [AK005] Bookings and capacity changes must run in READ COMMITTED or SERIALIZABLE,
+ CAP-07b | VR-19         | PASS   | Lowering capacity under REPEATABLE READ refused                          | rejected [AK005]       | rejected [AK005] Bookings and capacity changes must run in READ COMMITTED or SERIALIZABLE,
+ CAP-07c | VR-19         | PASS   | Booking under SERIALIZABLE allowed (sequential case)                     | accepted               | accepted (undone)
+ CAP-08a | VR-14, BR-01  | PASS   | Sessions anywhere with active bookings > capacity                        | 0                      | 0
+(32 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    32
+(1 row)
+
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+DO
+
+================ 2 db/tests/system/04_history_audit.sql [rc=0, PASS rows=77, FAIL rows=0] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+
+==================== results ====================
+ test_id  |           req           | status |                               description                                |                 expected                 |                                           actual                                           
+----------+-------------------------+--------+--------------------------------------------------------------------------+------------------------------------------+--------------------------------------------------------------------------------------------
+ HIS-01a  | VR-21, FR-03            | PASS   | Member signs up: PAY_AS_YOU_GO from d-60                                 | accepted                                 | accepted (kept)
+ HIS-01b  | VR-21, PLN-02           | PASS   | Plan change d-10 in ONE transaction: close old period, open MONTHLY on t | accepted                                 | accepted (kept)
+ HIS-01c  | VR-21, PLN-02           | PASS   | Second plan change today by FRONT DESK: MONTHLY -> CLASS_PACK            | accepted                                 | accepted (kept)
+ HIS-01d  | VR-21, NFR-06           | PASS   | All three periods kept, none overwritten (plan [start, end) recorded by) | PAY_AS_YOU_GO [-60, -10) P9H Manager | M | PAY_AS_YOU_GO [-60, -10) P9H Manager | MONTHLY [-10, 0) P9H Manager | CLASS_PACK [0, open)
+ HIS-02a  | VR-22, FR-04, BR-03     | PASS   | Plan on d-61 (day before sign-up)                                        | none                                     | none
+ HIS-02b  | VR-22, FR-04, BR-03     | PASS   | Plan on d-60 (sign-up day)                                               | PAY_AS_YOU_GO                            | PAY_AS_YOU_GO
+ HIS-02c  | VR-22, FR-04, BR-03     | PASS   | Plan on d-11 (day before 1st change)                                     | PAY_AS_YOU_GO                            | PAY_AS_YOU_GO
+ HIS-02d  | VR-22, FR-04, BR-03     | PASS   | Plan on d-10 (1st change day (new plan applies, AMB-05))                 | MONTHLY                                  | MONTHLY
+ HIS-02e  | VR-22, FR-04, BR-03     | PASS   | Plan on d-1 (yesterday)                                                  | MONTHLY                                  | MONTHLY
+ HIS-02f  | VR-22, FR-04, BR-03     | PASS   | Plan on d+0 (today = 2nd change day)                                     | CLASS_PACK                               | CLASS_PACK
+ HIS-02g  | VR-22, FR-04, BR-03     | PASS   | Plan on d+365 (a year ahead (open period))                               | CLASS_PACK                               | CLASS_PACK
+ HIS-02h  | VR-22, NFR-07           | PASS   | Seed: member-days 2025-01-20..2025-02-28 with zero or several plans (12  | 0                                        | 0
+ HIS-02i  | VR-22, DC-04            | PASS   | Seed history matches every row of plan_changes.csv (old plan ends and ne | 3 of 3                                   | 3 of 3
+ HIS-03a  | VR-23, BR-10            | PASS   | New plan opened WITHOUT closing the current one (two plans from d+5)     | rejected [23P01] by ex_membership_period | rejected [23P01] conflicting key value violates exclusion constraint "ex_membership_period
+ HIS-03b  | VR-23, AMB-35           | PASS   | Back-dated period before the start of the current one (d-5)              | rejected [AK006]                         | rejected [AK006] A period for member 13 cannot start on 2026-12-07: history already exists
+ HIS-03c  | VR-23, PLN-04           | PASS   | Rewriting which plan a past period was on                                | rejected [AK006]                         | rejected [AK006] Membership period 16: only end_date may change; record a new period inste
+ HIS-03d  | VR-23, PLN-04           | PASS   | Moving the start of a past period                                        | rejected [AK006]                         | rejected [AK006] Membership period 16: only end_date may change; record a new period inste
+ HIS-03e  | VR-23, AMB-33           | PASS   | FRONT DESK correcting an end date that is already set                    | rejected [AK006]                         | rejected [AK006] Membership period 16 already ended on 2026-12-02; only an owner or manage
+ HIS-03f  | VR-23, BKG-08           | PASS   | Deleting a past period                                                   | rejected [AK009]                         | rejected [AK009] membership_period rows are history and are never deleted: close the perio
+ HIS-03g  | VR-23, AMB-33           | PASS   | MANAGER corrects an end date already set (d-20 -> d-21)                  | accepted                                 | accepted (kept)
+ HIS-03h  | VR-29, AMB-33           | PASS   | The correction is audited: old end, new end, by whom                     | 2026-11-22 -> 2026-11-21 by P9H Manager  | 2026-11-22 -> 2026-11-21 by P9H Manager
+ HIS-03i  | VR-22, PLN-10           | PASS   | A member who left has NO plan after the end date (gap allowed only after | none / MONTHLY                           | none / MONTHLY
+ HIS-04a  | VR-24                   | PASS   | Front desk books member 1 into s1                                        | accepted                                 | accepted (kept)
+ HIS-04b  | VR-24, AMB-30           | PASS   | Member 1 books s2 online (acting as themself)                            | accepted                                 | accepted (kept)
+ HIS-04c  | VR-24, FR-14            | PASS   | Front desk cancels the s1 booking (a second later)                       | accepted                                 | accepted (kept)
+ HIS-04d  | VR-24                   | PASS   | Front desk books member 1 into s1 AGAIN (new booking, not a revival)     | accepted                                 | accepted (kept)
+ HIS-04e  | VR-25, FR-13            | PASS   | Member 1 complete booking history, oldest first (session status [plan at | s1 cancelled [CLASS_PACK] | s2 booked [C | s1 cancelled [CLASS_PACK] | s2 booked [CLASS_PACK] | s1 booked [CLASS_PACK]
+ HIS-04f  | VR-24, BKG-07           | PASS   | Cancelled booking keeps its original facts and adds the cancellation (wh | booked_by=P9H Desk cancelled_by=P9H Desk | booked_by=P9H Desk cancelled_by=P9H Desk booked_at<cancelled_at=true
+ HIS-04g  | VR-24, BKG-06           | PASS   | Rewriting when a booking was made                                        | rejected [AK003]                         | rejected [AK003] Booking 97 cannot be moved or re-attributed; cancel it and create a new b
+ HIS-04h  | VR-24, BKG-06           | PASS   | Re-attributing a booking to another member                               | rejected [AK003]                         | rejected [AK003] Booking 97 cannot be moved or re-attributed; cancel it and create a new b
+ HIS-04i  | VR-24                   | PASS   | Rewriting the time of a cancellation afterwards                          | rejected [AK003]                         | rejected [AK003] Booking 96 is cancelled and cannot be changed; make a new booking instead
+ HIS-04j  | VR-24, BKG-01           | PASS   | Deleting a cancelled booking                                             | rejected [AK009]                         | rejected [AK009] booking rows are history and are never deleted: cancel the booking instea
+ HIS-05a  | VR-25, BR-02            | PASS   | Every CSV booking 1..95 is either in akoma.booking or recorded as refuse | 93 migrated + 2 refused + 0 missing      | 93 migrated + 2 refused + 0 missing
+ HIS-05b  | VR-25, FR-22            | PASS   | Seed: Kwame Owusu's history = 10 bookings, plan at booking 4 x PAY_AS_YO | 10 bookings: MONTHLY x6, PAY_AS_YOU_GO x | 10 bookings: MONTHLY x6, PAY_AS_YOU_GO x4
+ HIS-06a  | VR-26, FR-05            | PASS   | Three prices recorded as three rows (today, d+10, d+20)                  | accepted                                 | accepted (kept)
+ HIS-06b  | VR-26, BR-11            | PASS   | Price of P9H_PLAN on d-1                                                 | none                                     | none
+ HIS-06c  | VR-26, BR-11            | PASS   | Price of P9H_PLAN on d+0                                                 | 100.00                                   | 100.00
+ HIS-06d  | VR-26, BR-11            | PASS   | Price of P9H_PLAN on d+9                                                 | 100.00                                   | 100.00
+ HIS-06e  | VR-26, BR-11            | PASS   | Price of P9H_PLAN on d+10                                                | 120.00                                   | 120.00
+ HIS-06f  | VR-26, BR-11            | PASS   | Price of P9H_PLAN on d+19                                                | 120.00                                   | 120.00
+ HIS-06g  | VR-26, BR-11            | PASS   | Price of P9H_PLAN on d+20                                                | 150.00                                   | 150.00
+ HIS-06h  | VR-26, BR-11            | PASS   | Price of P9H_PLAN on d+400                                               | 150.00                                   | 150.00
+ HIS-06i  | VR-26, PLN-07           | PASS   | Editing a recorded price (would silently change the past)                | rejected [AK007]                         | rejected [AK007] Plan price 4 is history and cannot be edited; add a new price with a new 
+ HIS-06j  | VR-26, AMB-38           | PASS   | Back-dating a new price to yesterday                                     | rejected [AK007]                         | rejected [AK007] A price cannot take effect in the past (2026-12-11 is before today, 2026-
+ HIS-06k  | VR-26                   | PASS   | Deleting a recorded price                                                | rejected [AK009]                         | rejected [AK009] plan_price rows are history and are never deleted: add a new price row in
+ HIS-06l  | VR-26, FR-02            | PASS   | Seed: price on 2025-02-01 for each plan = plans.csv                      | CLASS_PACK 180.00, MONTHLY 200.00, PAY_A | CLASS_PACK 180.00, MONTHLY 200.00, PAY_AS_YOU_GO 25.00
+ HIS-06m  | VR-26, BKG-07           | PASS   | Dispute support: plan and plan price in force when each of Kwame's booki | MONTHLY @ 200.00, PAY_AS_YOU_GO @ 25.00  | MONTHLY @ 200.00, PAY_AS_YOU_GO @ 25.00
+ HIS-07a  | VR-27, FR-15            | PASS   | Audit trail of the cancelled booking (staff booked, staff cancelled)     | insert by P9H Desk -> update by P9H Desk | insert by P9H Desk -> update by P9H Desk
+ HIS-07b  | VR-27, FR-15            | PASS   | The update row records the status change booked -> cancelled             | booked -> cancelled                      | booked -> cancelled
+ HIS-07c  | VR-27, FR-15            | PASS   | "When" in the audit = cancellation time on the booking                   | true                                     | true
+ HIS-07d  | VR-27, AMB-30           | PASS   | Online booking audited as done by the MEMBER, not by staff               | insert by member 13                      | insert by member 13
+ HIS-08a  | VR-28, FR-16            | PASS   | Each new price audited once, by who recorded it                          | 3 x insert by P9H Manager                | 3 x insert by P9H Manager
+ HIS-09a  | VR-29, FR-17            | PASS   | Member 1 plan history audited: 3 periods opened, 2 closed, each with its | insert by P9H Manager -> update by P9H M | insert by P9H Manager -> update by P9H Manager -> insert by P9H Manager -> update by P9H D
+ HIS-09b  | VR-27, AMB-40           | PASS   | Rescheduled session: audit keeps the OLD start time and capacity         | 01:00:00, capacity 10 -> 12              | 01:00:00, capacity 10 -> 12
+ HIS-09c  | VR-27, SCH-05           | PASS   | Session trail: created, rescheduled, cancelled - each by the manager     | insert by P9H Manager -> update by P9H M | insert by P9H Manager -> update by P9H Manager -> update by P9H Manager
+ HIS-09d  | VR-27                   | PASS   | An UPDATE that changes nothing writes no audit row (no noise)            | 0                                        | 0
+ HIS-10a  | VR-32, NOTE-04          | PASS   | Note audited (who/when) without its content                              | 1 row(s), content copied: false          | 1 row(s), content copied: false
+ HIS-10b  | VR-27, AMB-26           | PASS   | Anonymisation audited with personal_details_changed, but the old email i | true / rows containing the email: 0      | true / rows containing the email: 0
+ HIS-10c  | VR-30, AUD-08           | PASS   | Closing a plan period with no actor set in the transaction               | rejected [AK008]                         | rejected [AK008] No identifiable actor for update on membership_period: call akoma.set_act
+ HIS-10d  | VR-30, AUD-08           | PASS   | Rescheduling a session with no actor set                                 | rejected [AK008]                         | rejected [AK008] No identifiable actor for update on class_session: call akoma.set_actor_s
+ HIS-10e  | VR-30, AUD-08           | PASS   | Acting as an INACTIVE staff member                                       | rejected [AK008]                         | rejected [AK008] Staff member 9 does not exist or is inactive
+ HIS-10f  | VR-30, NFR-10           | PASS   | Editing an audit row                                                     | rejected [AK009]                         | rejected [AK009] The audit log is append-only: UPDATE is not allowed
+ HIS-10g  | VR-30, NFR-10           | PASS   | Deleting an audit row                                                    | rejected [AK009]                         | rejected [AK009] The audit log is append-only: DELETE is not allowed
+ HIS-10h  | VR-30, NFR-10           | PASS   | Truncating the audit log                                                 | rejected [AK009]                         | rejected [AK009] The audit log is append-only: TRUNCATE is not allowed
+ HIS-10i  | VR-30, NFR-10           | PASS   | App role writing its own audit row                                       | rejected [42501]                         | rejected [42501] permission denied for table audit_log
+ HIS-10j  | VR-26                   | PASS   | App role editing a price                                                 | rejected [42501]                         | rejected [42501] permission denied for table plan_price
+ HIS-10k  | VR-24                   | PASS   | App role deleting a booking                                              | rejected [42501]                         | rejected [42501] permission denied for table booking
+ HIS-10t  | VR-30, D-03             | PASS   | App role creating a staff member (e.g. a fake owner)                     | rejected [42501]                         | rejected [42501] permission denied for table staff
+ HIS-10u  | VR-30, D-03             | PASS   | App role promoting a staff member                                        | rejected [42501]                         | rejected [42501] permission denied for table staff
+ HIS-10v  | VR-30, D-03             | PASS   | App role re-activating a trainer                                         | rejected [42501]                         | rejected [42501] permission denied for table trainer
+ HIS-10l  | VR-30, IMP §5.1         | PASS   | App role acting as the system "Legacy import" identity                   | rejected [AK008]                         | rejected [AK008] Only an administrator may act as the system (Legacy import) identity
+ HIS-10m  | VR-30, NFR-11, IMP §4.3 | PASS   | App role attributing a NEW future booking to the system "Legacy import"  | rejected [*]                             | rejected [AK008] Only an administrator may record booked_by_staff_id as the system (Legacy
+ HIS-10m2 | VR-30                   | PASS   | Control for HIS-10m: same booking by the app role, attributed to the rea | accepted                                 | accepted (undone)
+ HIS-10n  | VR-30, AUD-08           | PASS   | No actor set in the transaction; the row's recorded_by names the manager | accepted, audit names the manager (decid | ACCEPTED - audit names: insert by P9H Manager
+ HIS-10o  | VR-28, NFR-11           | PASS   | Logged-in actor = FRONT DESK, but the row says recorded_by = MANAGER     | accepted, audit names the manager (decid | ACCEPTED - audit names: insert by P9H Manager; audit rows naming the real actor (desk): 0
+ HIS-10p  | VR-30, NFR-11           | PASS   | Booking attributed to an INACTIVE (former) staff member                  | consistent with HIS-10e (refused)?       | refused [AK008] booked_by_staff_id names staff member 9, who is no longer active
+ HIS-10q  | VR-27..VR-29, NFR-09    | PASS   | Rows in member/booking/session/period/price/note WITHOUT an insert audit | 0                                        | 0
+(77 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    77
+(1 row)
+
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+DO
+
+================ 2 db/tests/system/08_notes_and_edges.sql [rc=0, PASS rows=20, FAIL rows=0] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+DO
+DO
+DO
+
+==================== results ====================
+ test_id |          req          | status |                               description                                |                 expected                 |                                           actual                                           
+---------+-----------------------+--------+--------------------------------------------------------------------------+------------------------------------------+--------------------------------------------------------------------------------------------
+ N-01    | VR-32, NFR-20         | PASS   | Notes are in their own schema; the app role has no USAGE on it           | akoma_private / app usage=false / notes  | akoma_private / app usage=false / notes usage=true
+ N-02    | VR-32, NFR-20         | PASS   | App role (Java login) READS notes                                        | rejected [42501]                         | rejected [42501] permission denied for schema akoma_private
+ N-03    | VR-32, NFR-20         | PASS   | App role WRITES a note                                                   | rejected [42501]                         | rejected [42501] permission denied for schema akoma_private
+ N-04    | VR-32, FR-18          | PASS   | Notes role writes a note (with an actor) and reads it back               | accepted                                 | accepted (undone)
+ N-05    | VR-32, NOTE-03        | PASS   | Notes role EDITS a note (no UPDATE privilege)                            | rejected [42501]                         | rejected [42501] permission denied for table member_note
+ N-06    | VR-32, NOTE-03        | PASS   | Even the database owner cannot edit a note (append-only trigger)         | rejected [AK006]                         | rejected [AK006] Member note 7 cannot be edited; write a new note that supersedes it
+ N-07    | VR-32, NOTE-03        | PASS   | A correction is a NEW note that supersedes the old one; both stay readab | accepted                                 | accepted (undone)
+ N-08    | VR-32, NOTE-05        | PASS   | Retention deleting only the OLD note of a chain is refused (correction c | rejected [23503]                         | rejected [23503] update or delete on table "member_note" violates foreign key constraint "
+ N-09    | VR-32, NOTE-05        | PASS   | Retention deletes a member's whole note chain in one statement (notes ro | accepted                                 | accepted (undone)
+ N-10    | VR-32, NOTE-04        | PASS   | Audit rows for notes carry who/when only (no content) - checked across e | 0 with values / 7 note audit rows        | 0 with values / 7 note audit rows
+ E-01    | VR-06, VR-08          | PASS   | Empty string as phone (optional: NULL means "none", '' is refused)       | rejected [23514] by ck_member_phone_form | rejected [23514] new row for relation "member" violates check constraint "ck_member_phone_
+ E-02    | VR-06, VR-08          | PASS   | Empty string as e-mail                                                   | rejected [23514]                         | rejected [23514] new row for relation "member" violates check constraint "ck_member_email_
+ E-03    | VR-08                 | PASS   | Empty string as class-type description                                   | rejected [23514] by ck_class_type_descri | rejected [23514] new row for relation "class_type" violates check constraint "ck_class_typ
+ E-04    | VR-06                 | PASS   | VALID: NULL for every optional member column (phone)                     | accepted                                 | accepted (undone)
+ E-05    | VR-43                 | PASS   | Unicode name (accents, Ghanaian letter Ɔ, emoji, CJK) stored and read ba | true / 22 chars                          | true / 22 chars
+ E-06    | VR-08                 | PASS   | A 10,000-character member name (limit decided: 200)                      | rejected [23514] by ck_member_full_name_ | rejected [23514] new row for relation "member" violates check constraint "ck_member_full_n
+ E-06b   | VR-08 control         | PASS   | CONTROL: a name of exactly 200 characters is accepted                    | accepted                                 | accepted (undone)
+ E-06c   | VR-08                 | PASS   | A staff name of 201 characters                                           | rejected [23514] by ck_staff_full_name_l | rejected [23514] new row for relation "staff" violates check constraint "ck_staff_full_nam
+ E-07    | VR-24, BKG-07, OBS-16 | PASS   | Cancellation recorded with a BACK-DATED cancelled_at (caller-supplied)   | stamped by the database (owner decision  | stamped: stored cancelled_at = transaction time (supplied value ignored)
+ E-08    | VR-24, OBS-16         | PASS   | Cancellation recorded with a FUTURE cancelled_at                         | stamped by the database (owner decision  | stamped: stored cancelled_at = transaction time (supplied value ignored)
+(20 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    20
+(1 row)
+
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+DO
+
+================ 2 db/tests/system/09_defect_retests.sql [rc=0, PASS rows=34, FAIL rows=0] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+DO
+DO
+DO
+DO
+DO
+
+==================== results ====================
+ test_id |          req           | status |                               description                                |                 expected                 |                                           actual                                           
+---------+------------------------+--------+--------------------------------------------------------------------------+------------------------------------------+--------------------------------------------------------------------------------------------
+ R01-a   | VR-11 control          | PASS   | CONTROL: ACTIVE trainer leads a new session                              | accepted                                 | accepted (undone)
+ R01-b   | VR-11, DEF-01          | PASS   | New session for a trainer whose TRAINER flag is off (= DB-11b)           | rejected [AK010]                         | rejected [AK010] Trainer 12 is not active and cannot lead a scheduled session
+ R01-c   | VR-11, DEF-01          | PASS   | New session for a trainer whose STAFF row is inactive (left the studio)  | rejected [AK010]                         | rejected [AK010] Trainer 13 is not active and cannot lead a scheduled session
+ R01-d   | VR-11, DEF-01          | PASS   | Same as R01-b through the application role (= J-A03 path)                | rejected [AK010]                         | rejected [AK010] Trainer 12 is not active and cannot lead a scheduled session
+ R01-e   | VR-11, DEF-01          | PASS   | Reassign an existing session to an inactive trainer                      | rejected [AK010]                         | rejected [AK010] Trainer 12 is not active and cannot lead a scheduled session
+ R01-f   | VR-11 control          | PASS   | CONTROL: reassign the same session to another ACTIVE trainer             | accepted                                 | accepted (undone)
+ R01-g   | VR-11 control          | PASS   | CONTROL: an unrelated change (capacity) to a session is not affected     | accepted                                 | accepted (undone)
+ R01-h   | VR-11, AMB-29          | PASS   | Legacy import (administrator as system identity) may still record a sess | accepted                                 | accepted (undone)
+ R01-i   | VR-11, DEF-01          | PASS   | Unknown trainer still reported by the foreign key, not by the new rule   | rejected [23503] by fk_class_session_tra | rejected [23503] insert or update on table "class_session" violates foreign key constraint
+ R01-j   | VR-11, DEF-01 decision | PASS   | Deactivate trainer A (trainer flag) while A leads a future scheduled ses | rejected [AK010]                         | rejected [AK010] Trainer 10 still leads future scheduled sessions (22) and cannot be deact
+ R01-k   | VR-11, DEF-01 decision | PASS   | Deactivate trainer A's STAFF row while A leads a future scheduled sessio | rejected [AK010]                         | rejected [AK010] Trainer 10 still leads future scheduled sessions (22) and cannot be deact
+ R01-l   | VR-11 control          | PASS   | CONTROL: after A's future session is cancelled, A can be deactivated     | accepted                                 | accepted (undone)
+ R01-m   | VR-11 control          | PASS   | CONTROL: a seed trainer whose sessions are all in the PAST can be deacti | accepted                                 | accepted (undone)
+ R01-n   | VR-11 control          | PASS   | CONTROL: a staff member who is not a trainer can still be deactivated    | accepted                                 | accepted (undone)
+ R02-a   | VR-30, DEF-02          | PASS   | App: NEW booking attributed to the system identity (= HIS-10m)           | rejected [AK008]                         | rejected [AK008] Only an administrator may record booked_by_staff_id as the system (Legacy
+ R02-a2  | VR-30 control          | PASS   | CONTROL for R02-a: the same booking attributed to the real front-desk us | accepted                                 | accepted (undone)
+ R02-b   | VR-30, DEF-02          | PASS   | App: booking CANCELLATION attributed to the system identity              | rejected [AK008]                         | rejected [AK008] Only an administrator may record cancelled_by_staff_id as the system (Leg
+ R02-c   | VR-30, DEF-02          | PASS   | App: new SESSION created_by the system identity                          | rejected [AK008]                         | rejected [AK008] Only an administrator may record created_by_staff_id as the system (Legac
+ R02-d   | VR-30, DEF-02          | PASS   | App: SESSION cancellation attributed to the system identity (= J-A01 pat | rejected [AK008]                         | rejected [AK008] Only an administrator may record cancelled_by_staff_id as the system (Leg
+ R02-e   | VR-30, DEF-02          | PASS   | App: PRICE recorded_by the system identity                               | rejected [AK008]                         | rejected [AK008] Only an administrator may record recorded_by_staff_id as the system (Lega
+ R02-f   | VR-30, DEF-02          | PASS   | App: MEMBERSHIP PERIOD recorded_by the system identity                   | rejected [AK008]                         | rejected [AK008] Only an administrator may record recorded_by_staff_id as the system (Lega
+ R02-f2  | VR-30 control          | PASS   | CONTROL for R02-f: the same period recorded by the real front-desk user  | accepted                                 | accepted (undone)
+ R02-g   | VR-30, VR-32, DEF-02   | PASS   | Notes role: NOTE written_by the system identity                          | rejected [AK008]                         | rejected [AK008] Only an administrator may record written_by_staff_id as the system (Legac
+ R02-h   | VR-30, DEF-02          | PASS   | App: booking attributed to a FORMER (inactive) staff member (= HIS-10p)  | rejected [AK008]                         | rejected [AK008] booked_by_staff_id names staff member 9, who is no longer active
+ R02-i   | VR-30, DEF-02          | PASS   | App: cancellation attributed to a FORMER staff member                    | rejected [AK008]                         | rejected [AK008] cancelled_by_staff_id names staff member 9, who is no longer active
+ R02-j   | VR-30, AMB-29 control  | PASS   | CONTROL: the administrator (legacy import) may still record a booking as | accepted                                 | accepted (undone)
+ R02-k   | VR-28 decision         | PASS   | Decided behaviour (OBS-15): two ACTIVE real staff - actor desk, row name | accepted                                 | accepted (undone)
+ R02-l   | VR-30                  | PASS   | After R02-a..k (all undone): bookings of m2 on that session / audit rows | 0 / 0                                    | 0 / 0
+ R16-a   | VR-24, OBS-16          | PASS   | Staff cancellation with cancelled_at a week in the past                  | stamped (= transaction time)             | stamped (= transaction time)
+ R16-b   | VR-24, OBS-16          | PASS   | Member self-cancellation online with cancelled_at in the future          | stamped (= transaction time)             | stamped (= transaction time)
+ R16-d   | VR-24, AMB-29          | PASS   | Legacy import (administrator) cancels with a historical time             | kept as supplied (historical)            | kept as supplied (historical)
+ R16-c   | VR-24, OBS-16          | PASS   | App inserts a booking that is ALREADY cancelled (a second route to a cho | rejected [AK003]                         | rejected [AK003] A new booking must start as booked; cancel it afterwards so the database 
+ R16-e   | VR-24, AMB-22          | PASS   | Cancelling AFTER the class started is still refused (and can no longer b | rejected [AK002]                         | rejected [AK002] Booking 97 cannot be cancelled: session 24 started at 2026-12-12 07:28:14
+ R16-f   | VR-08 control          | PASS   | An invalid status is still reported by its own constraint (not by the ne | rejected [23514]                         | rejected [23514] new row for relation "booking" violates check constraint "ck_booking_canc
+(34 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    34
+(1 row)
+
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+DO
+
+================ 2 db/tests/system/10_attendance_tests.sql [rc=0, PASS rows=49, FAIL rows=0] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+ waiting for s_now to start 
+----------------------------
+ 
+(1 row)
+
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+
+==================== results ====================
+ test_id |        req         | status |                               description                                |                 expected                 |                                           actual                                           
+---------+--------------------+--------+--------------------------------------------------------------------------+------------------------------------------+--------------------------------------------------------------------------------------------
+ AT-01   | IMP-AT1            | PASS   | CONTROL + KEEP: desk checks in m1 for the class that has just started    | accepted                                 | accepted (kept)
+ AT-02   | IMP-AT1            | PASS   | A second check-in for the same booking                                   | rejected [23505] by pk_attendance        | rejected [23505] duplicate key value violates unique constraint "pk_attendance"
+ AT-04   | IMP-AT3            | PASS   | CONTROL + KEEP: check-in 29 minutes before the start (window opens at 30 | accepted                                 | accepted (kept)
+ AT-05   | IMP-AT3            | PASS   | Check-in 2 hours before the start                                        | rejected [AK011]                         | rejected [AK011] Session 24 starts at 2026-12-12 09:58:14.658456+00: check-in opens 30 min
+ AT-06   | IMP-AT3            | PASS   | Check-in after the class ended                                           | rejected [AK011]                         | rejected [AK011] Session 26 ended at 2026-12-12 05:58:14.658456+00: too late to check in
+ AT-07   | IMP-AT2            | PASS   | Check-in of a CANCELLED booking (window open)                            | rejected [AK011]                         | rejected [AK011] Booking 101 is cancelled; only an active booking can be checked in
+ AT-07b  | IMP-AT2            | PASS   | Check-in for a class the studio CANCELLED                                | rejected [AK011]                         | rejected [AK011] Session 25 is cancelled; nobody can be checked in
+ AT-08   | IMP-AT1            | PASS   | Check-in recorded as already voided                                      | rejected [AK011]                         | rejected [AK011] A check-in cannot be recorded as already voided
+ AT-09   | IMP-AT7            | PASS   | CONTROL: the application login (Java) can record a check-in              | accepted                                 | accepted (undone)
+ AT-10   | IMP-AT6, DEF-02    | PASS   | App: check-in attributed to the system "Legacy import" identity          | rejected [AK008]                         | rejected [AK008] Only an administrator may record checked_in_by_staff_id as the system (Le
+ AT-11   | IMP-AT6, DEF-02    | PASS   | Check-in attributed to a FORMER staff member                             | rejected [AK008]                         | rejected [AK008] checked_in_by_staff_id names staff member 9, who is no longer active
+ AT-12   | IMP-AT4            | PASS   | Editing the time of a check-in afterwards                                | rejected [AK006]                         | rejected [AK006] Check-in of booking 96 cannot be edited; void it instead
+ AT-13   | IMP-AT4            | PASS   | Deleting a check-in (owner connection)                                   | rejected [AK009]                         | rejected [AK009] attendance rows are history and are never deleted: void the check-in inst
+ AT-13b  | IMP-AT7            | PASS   | Deleting a check-in through the application login                        | rejected [42501]                         | rejected [42501] permission denied for table attendance
+ AT-13c  | IMP-AT7            | PASS   | Editing check-in time through the application login (no column right)    | rejected [42501]                         | rejected [42501] permission denied for table attendance
+ AT-03   | IMP-AT4            | PASS   | Client sends a back-dated checked_in_at                                  | stamped (= transaction time)             | stamped (= transaction time)
+ AT-14a  | IMP-AT5            | PASS   | KEEP: desk checks in m3 (by mistake - m3 is not here)                    | accepted                                 | accepted (kept)
+ AT-14   | IMP-AT5            | PASS   | Front desk tries to void it (only owner/manager may)                     | rejected [AK011]                         | rejected [AK011] Only an owner or manager may void a check-in
+ AT-16   | IMP-AT5            | PASS   | Manager voids WITHOUT a reason                                           | rejected [23514] by ck_attendance_void_c | rejected [23514] new row for relation "attendance" violates check constraint "ck_attendanc
+ AT-16b  | IMP-AT5            | PASS   | Manager voids with a blank reason                                        | rejected [23514] by ck_attendance_void_r | rejected [23514] new row for relation "attendance" violates check constraint "ck_attendanc
+ AT-15   | IMP-AT5            | PASS   | CONTROL + KEEP: manager voids it through the application login, with a r | accepted                                 | accepted (kept)
+ AT-17   | IMP-AT5            | PASS   | Voiding the same check-in a second time                                  | rejected [AK006]                         | rejected [AK006] Check-in of booking 98 is already voided
+ AT-15b  | IMP-AT5, IMP-AT4   | PASS   | The void kept the check-in row, stamped voided_at, and the audit log has | true / checked in the wrong member / ins | true / checked in the wrong member / insert,update
+ AT-18   | IMP-AT2            | PASS   | Cancelling a booking whose member is already checked in (window opened e | rejected [AK011]                         | rejected [AK011] Booking 100 has been checked in and cannot be cancelled
+ AT-18b  | IMP-AT2 control    | PASS   | CONTROL: cancelling another booking of the same class (not checked in) s | accepted                                 | accepted (undone)
+ AT-19   | IMP-AT8            | PASS   | Closing the register of a class that has not started                     | rejected [AK011]                         | rejected [AK011] Session 23 has not started (starts 2026-12-12 08:27:14.658456+00); the re
+ AT-24   | IMP-AT8            | PASS   | Closing the register of a CANCELLED class                                | rejected [AK011]                         | rejected [AK011] Session 25 is cancelled; there is no register to close
+ AT-20   | IMP-AT8            | PASS   | CONTROL + KEEP: the trainer closes the register of the class that starte | accepted                                 | accepted (kept)
+ AT-20b  | IMP-AT8            | PASS   | Closing the same register twice                                          | rejected [23505] by pk_session_register  | rejected [23505] duplicate key value violates unique constraint "pk_session_register"
+ AT-21   | IMP-AT8            | PASS   | Check-in after the register was closed (m4 arrives late)                 | rejected [AK011]                         | rejected [AK011] The register of session 22 is closed; ask an owner or manager
+ AT-22   | IMP-AT8            | PASS   | Re-opening a register (editing closed_at)                                | rejected [AK006]                         | rejected [AK006] The register of session 22 is closed and final
+ AT-22b  | IMP-AT8            | PASS   | Deleting a register                                                      | rejected [AK009]                         | rejected [AK009] session_register rows are history and are never deleted: a closed registe
+ AT-23   | IMP-AT2            | PASS   | Cancelling a class whose register is closed / has check-ins              | rejected [AK011]                         | rejected [AK011] Session 22 has check-ins or a closed register and cannot be cancelled
+ AT-23b  | IMP-AT2 control    | PASS   | CONTROL: cancelling a class with no check-ins (s_later) still works      | accepted                                 | accepted (undone)
+ AT-25   | IMP-AT4, AMB-29    | PASS   | Legacy import (administrator) loads historical attendance + closes the o | kept as supplied                         | kept as supplied
+ AO-01   | IMP-AT9            | PASS   | Started class with closed register (capacity 4): m1 checked in, m2 never | attended, no-show, no-show, no-show      | attended, no-show, no-show, no-show
+ AO-02   | IMP-AT9            | PASS   | Class starting in 29 min: m5 checked in early, m6 cancelled, m7 not yet  | attended, cancelled booking, upcoming    | attended, cancelled booking, upcoming
+ AO-03   | IMP-AT9            | PASS   | Class the studio cancelled / past class with no register (= migrated his | class cancelled, not recorded, not recor | class cancelled, not recorded, not recorded
+ AO-04   | IMP-AT9            | PASS   | The voided check-in is not shown as a check-in time                      | none                                     | none
+ AR-01   | IMP-AT10           | PASS   | attendance_by_class: the started class - booked / attended / no-shows /  | 4 / 1 / 3 / closed / 3                   | 4 / 1 / 3 / closed / 3
+ AR-02   | IMP-AT10           | PASS   | attendance_by_class: the 29-minute class (not full, no register) and the | 2/0/0/not recorded/0 ; 2/1/0/not recorde | 2/0/0/not recorded/0 ; 2/1/0/not recorded/0
+ AR-03   | IMP-AT10           | PASS   | attendance_by_class leaves out cancelled classes                         | 0                                        | 0
+ AR-04   | IMP-AT10           | PASS   | attendance_by_member: m1 attended 1 of 1 recorded (+1 not recorded)      | 1 / 1 / 0 / 1 / attending                | 1 / 1 / 0 / 1 / attending
+ AR-05   | IMP-AT10           | PASS   | attendance_by_member: m2 and m3 (one recorded class, never came) flagged | 1/0/1/100.0/booked but never came ; 1/0/ | 1/0/1/100.0/booked but never came ; 1/0/1/100.0/booked but never came
+ AR-06   | IMP-AT10, BQ-style | PASS   | attendance_by_member keeps members with NOTHING in the period (LEFT JOIN | Kwame Owusu=nothing recorded ; P9A Membe | Kwame Owusu=nothing recorded ; P9A Member 8=nothing recorded
+ AR-07   | IMP-AT10           | PASS   | attendance_by_member lists every active member exactly once              | true                                     | true
+ AX-01   | CAP-01             | PASS   | A checked-in member still holds the place: the started class is still 4  | 4                                        | 4
+ AX-02   | BR-02, IMP-AT9     | PASS   | All 93 bookings migrated from the spreadsheet are "not recorded" - nobod | not recorded=93                          | not recorded=93
+ AX-03   | CAP-01             | PASS   | Booking rules unchanged: a 5th booking for the started class is still re | rejected [AK002]                         | rejected [AK002] Session 22 started at 2026-12-12 07:58:17.664749+00 and can no longer be 
+(49 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    49
+(1 row)
+
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+DO
+
+================ 2 db/tests/system/11_consistency_retests.sql [rc=0, PASS rows=15, FAIL rows=0] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+CREATE FUNCTION
+DO
+DO
+
+==================== results ====================
+ test_id |      req       | status |                               description                                |                 expected                 |                                           actual                                           
+---------+----------------+--------+--------------------------------------------------------------------------+------------------------------------------+--------------------------------------------------------------------------------------------
+ C02-0   | BQ2 baseline   | PASS   | Q2 before any attempt                                                    | Comfort A. 44, Daniel K. 27, Priscilla O | Comfort A. 44, Daniel K. 27, Priscilla O. 20
+ C02-a   | C-02, BQ2      | PASS   | App moves a held class to another trainer                                | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-b   | C-02, BQ1      | PASS   | App raises the capacity of a held class (would change its occupancy %)   | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-c   | C-02           | PASS   | App moves a held class by three hours                                    | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-d   | C-02           | PASS   | App turns a held in-person class into a virtual one                      | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-e   | C-02           | PASS   | App changes the class type of a held class                               | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-f   | C-02           | PASS   | App moves a FUTURE class into the past                                   | rejected [AK003]                         | rejected [AK003] Session 22 cannot be moved to 2026-12-10 07:58:18.748944+00: a session ca
+ C02-g   | BQ2 control    | PASS   | Q2 unchanged after the refused attempts                                  | Comfort A. 44, Daniel K. 27, Priscilla O | Comfort A. 44, Daniel K. 27, Priscilla O. 20
+ C02-h   | AMB-40 control | PASS   | App reschedules a FUTURE class (+1 h, capacity 8, other trainer)         | accepted                                 | accepted (undone)
+ C02-i   | SCH-05 control | PASS   | App cancels a class that has started (status only)                       | accepted                                 | accepted (undone)
+ C02-j   | Q3 control     | PASS   | Administrator as Legacy import corrects a held class (migration exemptio | accepted                                 | accepted (undone)
+ C02-k   | C-02           | PASS   | Owner (not the legacy import) is refused too: the rule is not role-based | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C05-a   | C-05, OBS-16   | PASS   | App supplies cancelled_at = 2020-01-01: the database stores its own time | stamped: now()                           | stamped: now()
+ C05-b   | C-05           | PASS   | App supplies a FUTURE cancellation time: also replaced by now()          | stamped: now()                           | stamped: now()
+ C05-c   | Q3 control     | PASS   | Legacy import keeps the historical cancellation time it supplies         | 2025-02-06 09:00                         | 2025-02-06 09:00
+(15 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    15
+(1 row)
+
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+DO
+
+================ 3 Official sql/business_queries.sql [rc=0, PASS rows=0, FAIL rows=0] ================
+ session_id |          class_name          |   trainer    | starts_at_accra  | delivery_mode | session_status | booked | capacity | spaces_remaining | occupancy_pct 
+------------+------------------------------+--------------+------------------+---------------+----------------+--------+----------+------------------+---------------
+          2 | HIIT                         | Daniel K.    | 2025-02-03 07:00 | in_person     | scheduled      |      5 |       10 |                5 |          50.0
+          3 | Pilates                      | Comfort A.   | 2025-02-04 12:00 | in_person     | scheduled      |      5 |        8 |                3 |          62.5
+          4 | Yoga                         | Comfort A.   | 2025-02-05 18:00 | in_person     | scheduled      |      9 |       12 |                3 |          75.0
+          5 | Spin                         | Daniel K.    | 2025-02-06 07:00 | in_person     | scheduled      |      5 |       10 |                5 |          50.0
+          6 | Strength                     | Priscilla O. | 2025-02-07 12:00 | in_person     | scheduled      |      8 |        8 |                0 |         100.0
+          7 | Yoga                         | Comfort A.   | 2025-02-10 12:00 | in_person     | scheduled      |      5 |       12 |                7 |          41.7
+          8 | Spin                         | Daniel K.    | 2025-02-11 18:00 | in_person     | scheduled      |      2 |       10 |                8 |          20.0
+          9 | Strength                     | Priscilla O. | 2025-02-12 07:00 | in_person     | scheduled      |      2 |        8 |                6 |          25.0
+         10 | HIIT                         | Daniel K.    | 2025-02-13 12:00 | in_person     | scheduled      |      5 |       10 |                5 |          50.0
+         11 | Pilates                      | Comfort A.   | 2025-02-14 18:00 | in_person     | scheduled      |      5 |        8 |                3 |          62.5
+         12 | Strength                     | Priscilla O. | 2025-02-17 18:00 | in_person     | scheduled      |      5 |        8 |                3 |          62.5
+         13 | HIIT                         | Daniel K.    | 2025-02-18 07:00 | in_person     | scheduled      |      4 |       10 |                6 |          40.0
+         14 | Pilates                      | Comfort A.   | 2025-02-19 12:00 | in_person     | scheduled      |      4 |        8 |                4 |          50.0
+         15 | Yoga                         | Comfort A.   | 2025-02-20 18:00 | in_person     | scheduled      |      4 |       12 |                8 |          33.3
+         16 | Spin                         | Daniel K.    | 2025-02-21 07:00 | in_person     | scheduled      |      3 |       10 |                7 |          30.0
+         17 | Pilates                      | Comfort A.   | 2025-02-24 07:00 | in_person     | scheduled      |      6 |        8 |                2 |          75.0
+         18 | Yoga                         | Comfort A.   | 2025-02-25 12:00 | in_person     | scheduled      |      6 |       12 |                6 |          50.0
+         19 | Spin                         | Daniel K.    | 2025-02-26 18:00 | in_person     | scheduled      |      3 |       10 |                7 |          30.0
+         20 | Strength                     | Priscilla O. | 2025-02-27 07:00 | in_person     | scheduled      |      5 |        8 |                3 |          62.5
+         21 | TEST FIXTURE - empty session | Comfort A.   | 2025-02-28 18:00 | in_person     | scheduled      |      0 |       10 |               10 |           0.0
+(20 rows)
+
+ booking_rank | trainer_id |   trainer    | february_bookings 
+--------------+------------+--------------+-------------------
+            1 |          4 | Comfort A.   |                44
+            2 |          5 | Daniel K.    |                27
+            3 |          6 | Priscilla O. |                20
+(3 rows)
+
+ member_id |               full_name                |           email           | plan_on_reference_date | last_booked_class |        reason        
+-----------+----------------------------------------+---------------------------+------------------------+-------------------+----------------------
+        12 | TEST FIXTURE - member who never booked | never.booked@fixture.test | PAY_AS_YOU_GO          |                   | never booked
+         1 | Abena Osei                             | abena.o@example.com       | MONTHLY                | 2025-01-20 07:00  | no booking in window
+         7 | Kojo Anane                             | kojo.a@example.com        | PAY_AS_YOU_GO          | 2025-01-20 07:00  | no booking in window
+(3 rows)
+
+ booking_id | csv_booking_id |   member    | booked_at_accra  | class_name |   trainer    | class_starts_at_accra | booking_status | cancelled_at_accra | session_status | plan_when_booked | plan_name_when_booked 
+------------+----------------+-------------+------------------+------------+--------------+-----------------------+----------------+--------------------+----------------+------------------+-----------------------
+          2 |              2 | Kwame Owusu | 2025-02-03 07:00 | HIIT       | Daniel K.    | 2025-02-03 07:00      | booked         |                    | scheduled      | PAY_AS_YOU_GO    | Pay as you go
+          6 |              6 | Kwame Owusu | 2025-02-04 12:00 | Pilates    | Comfort A.   | 2025-02-04 12:00      | booked         |                    | scheduled      | PAY_AS_YOU_GO    | Pay as you go
+         12 |             12 | Kwame Owusu | 2025-02-05 18:00 | Yoga       | Comfort A.   | 2025-02-05 18:00      | booked         |                    | scheduled      | PAY_AS_YOU_GO    | Pay as you go
+         87 |             87 | Kwame Owusu | 2025-02-07 12:00 | Strength   | Priscilla O. | 2025-02-07 12:00      | booked         |                    | scheduled      | PAY_AS_YOU_GO    | Pay as you go
+         26 |             26 | Kwame Owusu | 2025-02-10 12:00 | Yoga       | Comfort A.   | 2025-02-10 12:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+         40 |             40 | Kwame Owusu | 2025-02-14 18:00 | Pilates    | Comfort A.   | 2025-02-14 18:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+         48 |             48 | Kwame Owusu | 2025-02-17 18:00 | Strength   | Priscilla O. | 2025-02-17 18:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+         51 |             51 | Kwame Owusu | 2025-02-18 07:00 | HIIT       | Daniel K.    | 2025-02-18 07:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+         69 |             69 | Kwame Owusu | 2025-02-24 07:00 | Pilates    | Comfort A.   | 2025-02-24 07:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+         74 |             74 | Kwame Owusu | 2025-02-25 12:00 | Yoga       | Comfort A.   | 2025-02-25 12:00      | booked         |                    | scheduled      | MONTHLY          | Monthly
+(10 rows)
+
+   member    |       email       |  on_date   | plan_code | plan_name | period_start | period_end_exclusive 
+-------------+-------------------+------------+-----------+-----------+--------------+----------------------
+ Yaa Boateng | yaa.b@example.com | 2025-02-01 | MONTHLY   | Monthly   | 2025-01-20   | 2025-02-14
+(1 row)
+4 Rehearsal of 006 SKIPPED: git HEAD already contains it (nothing to rehearse)
+
+================ 5 Build schema at 1501acd (before 007) [rc=0, PASS rows=0, FAIL rows=0] ================
+>>> schema build complete
+
+================ 5 Seed it (seed scripts of this checkout) [rc=0, PASS rows=12, FAIL rows=0] ================
+commit   = true
+fixtures = true
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: akosua.m@example.com CLASS_PACK -> MONTHLY on 2025-01-25 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: kwame.o@example.com PAY_AS_YOU_GO -> MONTHLY on 2025-02-10 by staff 2
+psql:db/seed/03_members_and_plan_history.sql:72: NOTICE:  plan change: yaa.b@example.com MONTHLY -> CLASS_PACK on 2025-02-14 by staff 3
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 94 REFUSED by the database: [AK001] Session 6 is full (8 of 8 places taken)
+psql:db/seed/05_bookings.sql:50: NOTICE:  CSV booking 95 REFUSED by the database: [23505] duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+ set_actor_staff 
+-----------------
+ 
+(1 row)
+
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C1: staging holds 95 bookings, 3 plans, 3 plan changes (raw, as text)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C2: one name/phone/plan/note per member e-mail; one trainer/capacity per session
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C3: 11 members, 6 staff, 3 trainers, 5 class types, 3 plans, 3 prices, 14 periods, 20 sessions, 6 notes (+1 fixture rows each where applicable)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C4: 95 offered, 93 inserted, refused = 94:AK001, 95:23505 (94 session full, 95 duplicate)
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C5: no session over capacity; Pilates 2025-02-04 12:00 = 5/8; Strength 2025-02-07 12:00 = 8/8
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C6: February bookings by trainer: Comfort A. 44, Daniel K. 27, Priscilla O. 20
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C7: Kwame (CSV id=plan at booking): 2=PAY_AS_YOU_GO, 6=PAY_AS_YOU_GO, 12=PAY_AS_YOU_GO, 87=PAY_AS_YOU_GO, 26=MONTHLY, 40=MONTHLY, 48=MONTHLY, 51=MONTHLY, 69=MONTHLY, 74=MONTHLY
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C8: Yaa 2025-02-01=MONTHLY, 2025-02-13=MONTHLY, 2025-02-14=CLASS_PACK
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C9: every member's open period matches current_plan in the export
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C10: notes goal 1, health 4, preference 1
+psql:db/seed/99_seed_checks.sql:139: NOTICE:  PASS C11: bookings attributed to Legacy import at session start; 93 booking audit rows (none for refused attempts); plan changes audited as Esi / Owner
+
+--- Refused CSV bookings (kept as investigation evidence) ---
+ legacy_booking_id |    member_email     | class_name |  class_datetime  | sqlstate |                                          message                                          
+-------------------+---------------------+------------+------------------+----------+-------------------------------------------------------------------------------------------
+                94 | esi.q@example.com   | Strength   | 2025-02-07 12:00 | AK001    | Session 6 is full (8 of 8 places taken)
+                95 | KWAME.O@example.com | Pilates    | 2025-02-04 12:00 | 23505    | duplicate key value violates unique constraint "uq_booking_one_active_per_member_session"
+(2 rows)
+
+--- Sessions: booked / capacity ---
+ session_id |            class             |      starts      |   trainer    | booked | capacity 
+------------+------------------------------+------------------+--------------+--------+----------
+          1 | Yoga                         | 2025-01-20 07:00 | Comfort A.   |      2 |       12
+          2 | HIIT                         | 2025-02-03 07:00 | Daniel K.    |      5 |       10
+          3 | Pilates                      | 2025-02-04 12:00 | Comfort A.   |      5 |        8
+          4 | Yoga                         | 2025-02-05 18:00 | Comfort A.   |      9 |       12
+          5 | Spin                         | 2025-02-06 07:00 | Daniel K.    |      5 |       10
+          6 | Strength                     | 2025-02-07 12:00 | Priscilla O. |      8 |        8
+          7 | Yoga                         | 2025-02-10 12:00 | Comfort A.   |      5 |       12
+          8 | Spin                         | 2025-02-11 18:00 | Daniel K.    |      2 |       10
+          9 | Strength                     | 2025-02-12 07:00 | Priscilla O. |      2 |        8
+         10 | HIIT                         | 2025-02-13 12:00 | Daniel K.    |      5 |       10
+         11 | Pilates                      | 2025-02-14 18:00 | Comfort A.   |      5 |        8
+         12 | Strength                     | 2025-02-17 18:00 | Priscilla O. |      5 |        8
+         13 | HIIT                         | 2025-02-18 07:00 | Daniel K.    |      4 |       10
+         14 | Pilates                      | 2025-02-19 12:00 | Comfort A.   |      4 |        8
+         15 | Yoga                         | 2025-02-20 18:00 | Comfort A.   |      4 |       12
+         16 | Spin                         | 2025-02-21 07:00 | Daniel K.    |      3 |       10
+         17 | Pilates                      | 2025-02-24 07:00 | Comfort A.   |      6 |        8
+         18 | Yoga                         | 2025-02-25 12:00 | Comfort A.   |      6 |       12
+         19 | Spin                         | 2025-02-26 18:00 | Daniel K.    |      3 |       10
+         20 | Strength                     | 2025-02-27 07:00 | Priscilla O. |      5 |        8
+         21 | TEST FIXTURE - empty session | 2025-02-28 18:00 | Comfort A.   |      0 |       10
+(21 rows)
+
+--- Plan history (members with a change) ---
+   full_name   |   plan_code   | start_date |  end_date  |        recorded_by        
+---------------+---------------+------------+------------+---------------------------
+ Akosua Mensah | CLASS_PACK    | 2025-01-20 | 2025-01-25 | Legacy import
+ Akosua Mensah | MONTHLY       | 2025-01-25 |            | Esi (front desk)
+ Kwame Owusu   | PAY_AS_YOU_GO | 2025-01-20 | 2025-02-10 | Legacy import
+ Kwame Owusu   | MONTHLY       | 2025-02-10 |            | Esi (front desk)
+ Yaa Boateng   | MONTHLY       | 2025-01-20 | 2025-02-14 | Legacy import
+ Yaa Boateng   | CLASS_PACK    | 2025-02-14 |            | Owner (name not recorded)
+(6 rows)
+
+--- Audit rows written by this seed ---
+    entity_name    | action | count 
+-------------------+--------+-------
+ booking           | insert |    93
+ class_session     | insert |    21
+ class_type        | insert |     6
+ member            | insert |    12
+ member_note       | insert |     6
+ membership_period | insert |    15
+ membership_period | update |     3
+ membership_plan   | insert |     3
+ plan_price        | insert |     3
+ staff             | insert |     5
+ trainer           | insert |     3
+(11 rows)
+
+psql:db/seed/99b_redact_legacy_personal_data.sql:26: NOTICE:  PASS C12: no health notes or phone numbers left in legacy.class_bookings
+>>> SEED COMMITTED
+
+================ 5 Apply db/dev_changes/007_consistency_fixes.sql [rc=0, PASS rows=0, FAIL rows=0] ================
+
+5 Second run of 007 -> refused as designed (PASS)
+5 Fingerprint migrated vs fresh build: 0 difference(s) PASS
+
+================ 5 11_consistency_retests.sql on the MIGRATED database [rc=0, PASS rows=15, FAIL rows=0] ================
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+DO
+CREATE FUNCTION
+DO
+DO
+
+==================== results ====================
+ test_id |      req       | status |                               description                                |                 expected                 |                                           actual                                           
+---------+----------------+--------+--------------------------------------------------------------------------+------------------------------------------+--------------------------------------------------------------------------------------------
+ C02-0   | BQ2 baseline   | PASS   | Q2 before any attempt                                                    | Comfort A. 44, Daniel K. 27, Priscilla O | Comfort A. 44, Daniel K. 27, Priscilla O. 20
+ C02-a   | C-02, BQ2      | PASS   | App moves a held class to another trainer                                | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-b   | C-02, BQ1      | PASS   | App raises the capacity of a held class (would change its occupancy %)   | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-c   | C-02           | PASS   | App moves a held class by three hours                                    | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-d   | C-02           | PASS   | App turns a held in-person class into a virtual one                      | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-e   | C-02           | PASS   | App changes the class type of a held class                               | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C02-f   | C-02           | PASS   | App moves a FUTURE class into the past                                   | rejected [AK003]                         | rejected [AK003] Session 22 cannot be moved to 2026-12-10 07:58:19.113853+00: a session ca
+ C02-g   | BQ2 control    | PASS   | Q2 unchanged after the refused attempts                                  | Comfort A. 44, Daniel K. 27, Priscilla O | Comfort A. 44, Daniel K. 27, Priscilla O. 20
+ C02-h   | AMB-40 control | PASS   | App reschedules a FUTURE class (+1 h, capacity 8, other trainer)         | accepted                                 | accepted (undone)
+ C02-i   | SCH-05 control | PASS   | App cancels a class that has started (status only)                       | accepted                                 | accepted (undone)
+ C02-j   | Q3 control     | PASS   | Administrator as Legacy import corrects a held class (migration exemptio | accepted                                 | accepted (undone)
+ C02-k   | C-02           | PASS   | Owner (not the legacy import) is refused too: the rule is not role-based | rejected [AK003]                         | rejected [AK003] Session 6 started at 2025-02-07 12:00:00+00 and is history: its class, tr
+ C05-a   | C-05, OBS-16   | PASS   | App supplies cancelled_at = 2020-01-01: the database stores its own time | stamped: now()                           | stamped: now()
+ C05-b   | C-05           | PASS   | App supplies a FUTURE cancellation time: also replaced by now()          | stamped: now()                           | stamped: now()
+ C05-c   | Q3 control     | PASS   | Legacy import keeps the historical cancellation time it supplies         | 2025-02-06 09:00                         | 2025-02-06 09:00
+(15 rows)
+
+
+---- Full detail of every row that is not PASS ----
+Expanded display is on.
+(0 rows)
+
+Expanded display is off.
+ status | tests 
+--------+-------
+ PASS   |    15
+(1 row)
+
+psql:db/tests/system/_report.sql:19: NOTICE:  No FAIL rows.
+DO
+
+================ SUMMARY ================
+1 Build schema (00_build_all.sql)                              rc=0  PASS=0    FAIL=0
+1 Seed + checks C1-C12 (run_seed.sql, fixtures)                rc=0  PASS=12   FAIL=0
+2 db/tests/verify/01_catalogue.sql                             rc=0  PASS=8    FAIL=0
+2 db/tests/verify/02_constraints_and_keys.sql                  rc=0  PASS=45   FAIL=0
+2 db/tests/13_booking_rules_checks.sql                         rc=0  PASS=15   FAIL=0
+2 db/tests/18_history_audit_privileges_checks.sql              rc=0  PASS=33   FAIL=0
+2 db/tests/system/02_schema_integrity.sql                      rc=0  PASS=174  FAIL=0
+2 db/tests/system/03_capacity_sequential.sql                   rc=0  PASS=32   FAIL=0
+2 db/tests/system/04_history_audit.sql                         rc=0  PASS=77   FAIL=0
+2 db/tests/system/08_notes_and_edges.sql                       rc=0  PASS=20   FAIL=0
+2 db/tests/system/09_defect_retests.sql                        rc=0  PASS=34   FAIL=0
+2 db/tests/system/10_attendance_tests.sql                      rc=0  PASS=49   FAIL=0
+2 db/tests/system/11_consistency_retests.sql                   rc=0  PASS=15   FAIL=0
+3 Official sql/business_queries.sql                            rc=0  PASS=0    FAIL=0
+5 Build schema at 1501acd (before 007)                         rc=0  PASS=0    FAIL=0
+5 Seed it (seed scripts of this checkout)                      rc=0  PASS=12   FAIL=0
+5 Apply db/dev_changes/007_consistency_fixes.sql               rc=0  PASS=0    FAIL=0
+5 11_consistency_retests.sql on the MIGRATED database          rc=0  PASS=15   FAIL=0
+Steps not passed: 0
+Finished: 2026-12-12 07:58:19 UTC
+Log: db/tests/results/presubmission_2026-12-12_0758.txt
