@@ -353,6 +353,10 @@ and Java M18–M21 PASS (§8 explains its one step not passed); CI runs them on 
 `PGUSER=postgres bash db/tests/system/run_presubmission.sh`, then `run_attendance.ps1` for the Java tests. To update the real
 `akoma`: `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f db/dev_changes/008_review_fixes.sql`, then the same with
 `009_trainer_race_lock.sql`, `010_room_race_lock.sql`, `011_anonymise_erases_notes.sql`, `012_audit_session_login.sql` and `013_redact_legacy_names_emails.sql`, in that order.
+Before and after, `psql -U postgres -d akoma -X -f db/tests/verify/92_dev_changes_status.sql` (read-only) shows which of 008–013 the
+database has, using the same markers as each script's guard, and prints the command for each missing one. On 2026-12-12 it reported
+all six MISSING in `akoma` and all six applied on a fresh build. Afterwards, `08_fingerprint.sql` on `akoma` and on a fresh build
+should show no difference (`run_attendance.ps1` check E-D01).
 
 The trainer-race fix (row above) was run locally on 2026-12-12 on PostgreSQL 18.7: `run_presubmission.sh` with 0 steps not passed;
 the race test 10 times on a fresh build and 3 times on a database migrated with 009 (every run: both orders refused with AK010,

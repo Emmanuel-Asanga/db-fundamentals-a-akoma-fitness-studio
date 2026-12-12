@@ -360,7 +360,8 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 
 - The real `akoma` does not have the grading-review fixes of 2026-12-12 yet: change scripts 008–013 have not been applied to it.
   The fixes themselves pass on fresh builds (`system_attendance_2026-12-12_1522.txt`: `12_review_fixes_tests.sql` and Java M18–M21; CI on PostgreSQL 17).
-  The command to apply them is in `docs/TESTING.md` §11.
+  Applying them is the database owner's step: `db/tests/verify/92_dev_changes_status.sql` (read-only) lists which of 008–013 a database
+  has and prints the command for each missing one; on 2026-12-12 it showed all six missing in `akoma`. Details in `docs/TESTING.md` §11.
 - Setting up on a clean machine. Sections 6–9 were followed from a fresh clone on this machine, with throw-away database names
   (`docs/TESTING.md` §11). The CI job `clean-machine` repeats them on a fresh Windows runner with a new PostgreSQL 17 cluster; it runs
   only once pushed, and the runner image already has Maven and the PostgreSQL binaries, so installing those tools is not tested.
@@ -396,6 +397,7 @@ the rules, the files changed, the tests, the business value and the trade-offs.
 | Java JDBC layer: design | [`docs/JDBC_ARCHITECTURE.md`](docs/JDBC_ARCHITECTURE.md) |
 | Java JDBC layer: setup, run, evidence | [`java/README.md`](java/README.md) |
 | Testing summary: scope, status, defects | [`docs/TESTING.md`](docs/TESTING.md) |
+| Known flaws in the commit history (not rewritten) | [`docs/history/commit_history_notes.md`](docs/history/commit_history_notes.md) |
 | Verification and testing evidence (full record) | [`VERIFICATION_REPORT.md`](docs/process/VERIFICATION_REPORT.md) |
 | Internal codes (AMB-, D-, C-, DEF-, AK0xx ...) in plain words | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) |
 | Earlier phases (all phase reports: [`docs/process/`](docs/process)) | [`REQUIREMENTS.md`](docs/process/REQUIREMENTS.md), [`RECONNAISSANCE.md`](docs/process/RECONNAISSANCE.md), [`BASELINE_INVESTIGATION.md`](docs/process/BASELINE_INVESTIGATION.md), [`ROOT_CAUSE_AND_BUSINESS_RULES.md`](docs/process/ROOT_CAUSE_AND_BUSINESS_RULES.md) |
