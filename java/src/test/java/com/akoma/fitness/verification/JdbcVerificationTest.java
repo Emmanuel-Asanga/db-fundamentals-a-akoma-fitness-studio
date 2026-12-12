@@ -50,6 +50,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Phase 9 · Activity 6 · additional verification of the JDBC layer.
@@ -69,6 +70,7 @@ import org.junit.jupiter.api.Test;
  * (they pass and print what was observed). Tests named "(expected FAIL: DEF-nn / OBS-nn)" state the
  * business expectation; if they fail, that failure IS the evidence of the defect.
  */
+@ExtendWith(ThrowawayDatabase.SkipOutsideThrowaway.class)   // skipped, with the reason, outside akoma_verify
 class JdbcVerificationTest {
 
     private static final EnvSettings SETTINGS = EnvSettings.load(Path.of(".env"));

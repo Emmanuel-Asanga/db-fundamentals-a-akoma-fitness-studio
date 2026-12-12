@@ -220,7 +220,8 @@ failing test pass. Each change is commented in its file (`process/VERIFICATION_R
   (2026-12-12) follows the same sections in Windows PowerShell 5.1 on a fresh `windows-latest` runner, on a PostgreSQL 17 cluster it
   creates with a random password; only the three interactive steps (password prompt, `\password`, editing `.env`) are scripted. Its
   steps were simulated locally in a temporary clone (PostgreSQL 18.7, throw-away names; all 9 README steps passed, 58 and then 100
-  Java tests, demo completed), but the job itself has not run until pushed. Maven and the PostgreSQL binaries come with the runner
+  Java tests, demo completed); its later step "plain `mvn test` on akoma, 42 skipped" was not in that simulation, only checked the
+  same way on a throw-away database (§8 table, `mvn test` row). The job itself has not run until pushed. Maven and the PostgreSQL binaries come with the runner
   image, so installing them is not tested.
 - **Volume and performance.** The suites run on the seed plus test rows (about 100 bookings). Query plans at volume exist for the
   access patterns (`19_index_checks.sql`, 20,000 bookings) and for the five business queries (`20_business_query_plans.sql`, about
@@ -245,7 +246,7 @@ From the repository root, typing the `postgres` password when asked. Each runner
 | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_attendance.ps1` | **Everything:** attendance tests, defect retests, and the regression of Activities 2–8 and the Phase 6 suite |
 | `powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity<N>.ps1` | One area: 2 schema, 3 capacity, 4 history and audit, 5 queries, 6 Java, 7 resources, 8 integration and edge cases, 9 defect retests |
 | `powershell -ExecutionPolicy Bypass -File db\tests\run_verification.ps1` | The Phase 6 suite, including the two-connection race |
-| `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The 58 Phase 8 Java tests against the database in `java/.env`. They roll back, so they are safe on `akoma`. **Run all 100 only through `run_activity6.ps1`** (`mvn -Pverification test`): the Phase 9 tests commit rows, and must only touch the throw-away `akoma_verify`; each Phase 9 class checks the database name first and fails, before writing anything, if it is not `akoma_verify` (also with an explicit `-Dtest=...`). Plain `mvn test` leaves them out |
+| `mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"` (from `java/`) | The 58 Phase 8 Java tests against the database in `java/.env`. They roll back, so they are safe on `akoma`. **Run all 100 through `run_activity6.ps1`** (`mvn -Pverification test`): the Phase 9 tests commit rows, and must only touch the throw-away `akoma_verify`. Each Phase 9 class checks the database name first: plain `mvn test` (which includes them since 2026-12-12) reports them SKIPPED, with the reason, on any other database and writes nothing; `-Pverification` fails instead. Checked on 2026-12-12 on throw-away databases: wrong name, plain → 100 run, 42 skipped, 0 rows added; wrong name, `-Pverification` → 3 classes refused, build failed, 0 rows added; `akoma_verify`, plain → 100 PASS |
 | `psql -U postgres -d akoma -v ON_ERROR_STOP=1 -f sql/tests/business_queries_edge_cases.sql` | Phase 7 query edge cases, rolled back |
 | `psql -X -U postgres -d <throw-away build> -v ON_ERROR_STOP=1 -f db/tests/20_business_query_plans.sql 2> plans.txt > /dev/null` | Plans of the five business queries at volume, with and without the four indexes, rolled back; refuses to run on `akoma` |
 

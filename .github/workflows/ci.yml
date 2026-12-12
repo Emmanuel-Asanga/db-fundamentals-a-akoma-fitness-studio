@@ -242,6 +242,12 @@ jobs:
         run: |
           mvn test "-Dtest=JdbcMemberDaoIntegrationTest,JdbcClassSessionDaoIntegrationTest,TransactionRunnerIntegrationTest"
           if ($LASTEXITCODE -ne 0) { throw 'Phase 8 tests failed' }
+      - name: README 9 - plain mvn test on akoma (the 42 committing tests must be skipped)
+        working-directory: java
+        run: |
+          mvn test | Tee-Object -FilePath plain.txt
+          if ($LASTEXITCODE -ne 0) { throw 'plain mvn test failed' }
+          if (-not (Select-String -Path plain.txt -SimpleMatch 'Tests run: 100, Failures: 0, Errors: 0, Skipped: 42' -Quiet)) { throw 'expected 100 run, 42 skipped on akoma' }
       - name: README 9 - all 100 Java tests on the throw-away akoma_verify (run_activity6.ps1)
         run: |
           powershell -ExecutionPolicy Bypass -File db\tests\system\run_activity6.ps1

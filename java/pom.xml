@@ -63,14 +63,12 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.5</version>
                 <configuration>
-                    <!-- Safety: the Phase 9 verification tests COMMIT rows on purpose, and
-                         history can never be deleted. Plain "mvn test" therefore runs only the
-                         rollback-only tests, which are safe on akoma. The verification tests run
-                         only with -Pverification (run_activity6.ps1, against akoma_verify).
-                         Note: an explicit -Dtest=... overrides this exclude. -->
-                    <excludes>
-                        <exclude>**/verification/**</exclude>
-                    </excludes>
+                    <!-- Plain "mvn test" runs all 100 tests (evaluation fix, 2026-12-12). The 42
+                         Phase 9 verification tests COMMIT rows on purpose, and history can never
+                         be deleted, so they run only when AKOMA_DB_URL points to the throw-away
+                         akoma_verify; against any other database (e.g. akoma) their classes are
+                         reported SKIPPED with the reason (testsupport/ThrowawayDatabase), and the
+                         58 rollback-only tests still run. -->
                 </configuration>
             </plugin>
             <plugin>
@@ -82,9 +80,9 @@
     </build>
 
     <profiles>
-        <!-- All tests, including the committing Phase 9 verification tests.
-             Use ONLY against the throw-away akoma_verify (run_activity6.ps1); the
-             verification classes refuse any other database (testsupport/ThrowawayDatabase). -->
+        <!-- All 100 tests, strict: used by run_activity6.ps1 and CI against akoma_verify.
+             Here a wrong database FAILS the verification classes instead of skipping them,
+             so such a run can never pass without its 42 Phase 9 tests. -->
         <profile>
             <id>verification</id>
             <build>
@@ -93,7 +91,9 @@
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-surefire-plugin</artifactId>
                         <configuration>
-                            <excludes combine.self="override"/>
+                            <systemPropertyVariables>
+                                <akoma.verification.strict>true</akoma.verification.strict>
+                            </systemPropertyVariables>
                         </configuration>
                     </plugin>
                 </plugins>

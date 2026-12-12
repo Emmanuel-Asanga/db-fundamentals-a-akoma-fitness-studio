@@ -75,12 +75,13 @@ mvn -q compile exec:java                                                        
    `Can DELETE booking: false` and ends with `RESULT: CONNECTION OK`.
 2. **Tests.** The 58 DAO and transaction tests run against the database in `.env`. Each runs in its own transaction that is **always rolled
    back**, so they leave no rows behind (identity numbers are still consumed).
-   The 42 Phase 9 tests in `verification/` **commit rows on purpose**, and history can never be deleted. So run all 100 only
-   through `..\db\tests\system\run_activity6.ps1`, which points them at a throw-away `akoma_verify` and drops it afterwards.
-   Plain `mvn test` leaves `verification/` out on purpose (see `pom.xml`), so it is safe on `akoma`; the
-   `-Pverification` profile includes them and must only ever point at `akoma_verify`. Since 2026-12-12 the tests enforce this:
-   each `verification/` class first checks the database name (`testsupport/ThrowawayDatabase`) and fails, before writing anything,
-   unless it is `akoma_verify`. That also covers an explicit `-Dtest=...`, which bypasses the `pom.xml` exclude.
+   The 42 Phase 9 tests in `verification/` **commit rows on purpose**, and history can never be deleted, so they may only touch a
+   throw-away `akoma_verify`. Plain `mvn test` includes all 100 (since 2026-12-12), and each `verification/` class first checks the
+   database name (`testsupport/ThrowawayDatabase`): against `akoma_verify` all 100 run; against any other database, such as
+   `akoma`, the 42 are reported **SKIPPED** with the reason and nothing is written, so plain `mvn test` is safe on `akoma`
+   (`Tests run: 100, Skipped: 42`). The `-Pverification` profile, used by `..\db\tests\system\run_activity6.ps1` and CI, is
+   strict: a wrong database **fails** the run instead of skipping. `run_activity6.ps1` creates `akoma_verify`, points the tests at
+   it and drops it afterwards.
 3. **DaoDemo** runs full CRUD for one member and two sessions (one cancelled, one created by mistake and really deleted), each step a **committed** transaction, then prints
    the audit trail. It ends with `RESULT: DEMO COMPLETED - all checks passed`; any failed check exits with code 1.
 

@@ -46,6 +46,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Phase 9 · Activity 7 · resource management, measured rather than assumed.
@@ -61,6 +62,7 @@ import org.junit.jupiter.api.Test;
  * </ul>
  * Run against the throw-away database akoma_verify (see run_activity7.ps1).
  */
+@ExtendWith(ThrowawayDatabase.SkipOutsideThrowaway.class)   // skipped, with the reason, outside akoma_verify
 class ResourceManagementTest {
 
     private static final EnvSettings SETTINGS = EnvSettings.load(Path.of(".env"));

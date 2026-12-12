@@ -40,6 +40,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Phase 9 · Activity 8 · integration: Java application -> DAO -> JDBC -> PostgreSQL -> returned Java object.
@@ -53,6 +54,7 @@ import org.junit.jupiter.api.Test;
  * <p>Bookings have no DAO (by Phase 8 design), so they are written with plain parameterised JDBC inside the
  * same TransactionRunner, as a booking feature would.
  */
+@ExtendWith(ThrowawayDatabase.SkipOutsideThrowaway.class)   // skipped, with the reason, outside akoma_verify
 class SystemIntegrationTest {
 
     private static final EnvSettings SETTINGS = EnvSettings.load(Path.of(".env"));

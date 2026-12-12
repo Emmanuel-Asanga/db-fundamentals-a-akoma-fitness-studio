@@ -6,7 +6,7 @@
 #      (they win over java/.env, which is read but never changed): AKOMA_DB_URL
 #      is derived from your own .env URL; demo ids are looked up in akoma_verify
 #   4. mvn -Pverification test: the 58 Phase 8 tests + the 42 Phase 9 tests (100)
-#      (plain mvn test leaves the committing Phase 9 tests out on purpose)
+#      (-Pverification is strict: a wrong database fails the run; plain mvn test would skip the 42 there)
 #      (src/test/java/com/akoma/fitness/verification/JdbcVerificationTest.java)
 #      per-test results are read from target/surefire-reports
 #   5. ConnectionCheck and DaoDemo, both against akoma_verify (the demo commits
