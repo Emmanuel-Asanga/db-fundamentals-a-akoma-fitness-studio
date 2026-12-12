@@ -72,7 +72,7 @@ mvn -q compile exec:java                                                        
 ```
 
 1. **ConnectionCheck** (read-only) prints the driver version, the login, `In akoma_app_role: true`,
-   `Can DELETE member: false` and ends with `RESULT: CONNECTION OK`.
+   `Can DELETE booking: false` and ends with `RESULT: CONNECTION OK`.
 2. **Tests.** The 53 DAO and transaction tests run against the database in `.env`. Each runs in its own transaction that is **always rolled
    back**, so they leave no rows behind (identity numbers are still consumed).
    The 41 Phase 9 tests in `verification/` **commit rows on purpose**, and history can never be deleted. So run all 94 only
